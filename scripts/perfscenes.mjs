@@ -59,6 +59,7 @@ try {
     ]){d.teleport(x,z,yaw);out.push(await measure(name));}
     for(const s of g.world.rural?.shops||[]){d.teleport(s.counter.x,s.counter.z,Math.PI);out.push(await measure(`farm shop: ${s.label}`));}
     if(g.world.rural?.power){d.teleport(-335,-520,Math.PI);out.push(await measure('industry: Stoneleaf Energy Works'));}
+    if(g.world.rural?.wind){d.teleport(-1420,-65,-Math.PI/2);out.push(await measure('industry: Westbank wind maintenance'));d.teleport(-1440,-300,Math.PI);out.push(await measure('industry: Westbank ridge turbines'));}
     d.teleport(470, -92, Math.PI);
     g.weapons.arsenal.give('smg', 200); g.weapons.arsenal.select('smg');
     g.controls.input.setVirtual('Mouse0', true);

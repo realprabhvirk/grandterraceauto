@@ -31,6 +31,8 @@ import { farmPonds, farmTracks } from '../rural/farmConfig.js';
 import { TOWN } from './terrain.js';
 import { buildPowerStation } from '../industry/powerStation.js';
 import { powerPonds } from '../industry/powerConfig.js';
+import { buildWindFarm } from '../industry/windFarm.js';
+import { windPads, windGrades } from '../industry/windConfig.js';
 
 export function buildWorld(scene) {
   const t0 = performance.now();
@@ -43,7 +45,7 @@ export function buildWorld(scene) {
   // street corridors under its bridges to the streets that pass underneath.
   const hwRoad = plan.roads.find((r) => r.highway && !r.ramp);
   const hwGrade = [-6, 0, 6].map((dz) => ({ halfW: 4, samples: hwRoad.samples.filter((s) => !HWY.crossings.some((c) => Math.abs(s.x - c) < HWY.deckHalf)).map((s) => ({ ...s, z: s.z + dz })) }));
-  const terrain = new Terrain({ roads: [...network.roads, plan.link, ...plan.roads.filter((r) => r !== hwRoad), ...hwGrade, ...rural.roads, ...farmTracks(TOWN.h)], pads: network.pads, lots: [...lotPads(layout), ...landmarkLots(), ...rural.sites], depressions: [...farmPonds(TOWN.h),...powerPonds(TOWN.h)] });
+  const terrain = new Terrain({ roads: [...network.roads, plan.link, ...plan.roads.filter((r) => r !== hwRoad), ...hwGrade, ...rural.roads, ...farmTracks(TOWN.h)], pads: network.pads, lots: [...lotPads(layout), ...landmarkLots(), ...rural.sites,...windPads()], depressions: [...farmPonds(TOWN.h),...powerPonds(TOWN.h)],grades:windGrades() });
   terrain.bridges = BRIDGES;
   scene.add(terrain.mesh);
   scene.add(buildRoads(network, layout.cuts));
@@ -100,6 +102,8 @@ export function buildWorld(scene) {
   rural.npcSpots.push(...power.npcSpots);
   town.chunks.push(...power.chunks); town.places.push(...power.places); town.updaters.push(...power.updaters);
   colliders.push(...power.colliders);
+  const wind=buildWindFarm({parent:scene,terrain});rural.wind=wind.site;rural.builtSurfaces.push(...wind.surfaces);rural.sites.push(...windPads());
+  town.chunks.push(...wind.chunks);town.places.push(...wind.places);town.updaters.push(...wind.updaters);colliders.push(...wind.colliders);
   const trunks = [...trees.trunks, ...town.trunks];
   trunks.push(...farms.trunks);
   console.log(`[gta] world built in ${(performance.now() - t0).toFixed(0)} ms: ${layout.regular.length} houses, ${trunks.length} trees, hero at (${layout.hero.x.toFixed(1)}, ${layout.hero.z.toFixed(1)})`);

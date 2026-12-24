@@ -100,3 +100,23 @@ Current actual unused land75.7751002%; don't count a wind-farm bounding rectangl
 Plan only, no D2 production code. Native point/column surveys completed as above, no active browser.
 Commit this plan before D2a code. Next write windstatic missing-site acceptance, implement the smallest
 native/access/static slice, verify every checklist item, commit/push and continue D2b/full queue.
+
+### D2a first evidence / bounded access correction
+
+Plan d24247d pushed before code. Missing-site red then first static native PASS:26solids,72visible/native
+shaft rays max.000050m, yard/apron/trail ground5mm,one shadow light. Actual walking stops3.69m short of
+the first foundation,5.83m below its platform: current blend has a steep native face, and the existing
+controller permits50degrees. Do not relax controller/walk tolerances or teleport past this failure.
+
+Add three explicit pedestrian grade rectangles to the shared heightfield after lot pads, each only
+x[-1450,-1427.5],z[turbineZ-2.5,turbineZ+2.5],5m outer blend. Each plane rises linearly from existing
+road height-4.4 to that measured foundation height (~35degrees worst case); it joins the low plinth
+with no stairs/large ridge flattening. An optional `grades` terrain input leaves every default empty;
+road cores win, outside bounds+blend exact unchanged. No west-wall/perimeter change, no original-map
+height/physics/handling change. Full native terrain/protected-ground/road and all three actual walks
+must pass. Keep foundation's small2.5m blend; don't widen a circular pad over the whole ridge.
+
+Shared coverage registry now legitimately includes wind surfaces. Tag surfaces with their site owner
+and preserve power's exact five rectangles/bounds checks on its own entries, rather than demanding
+that all future industries lie inside Stoneleaf's yard. Verify both sites' real geometry/ground/maps;
+do not drop the old power assertions. Failure log `codex-004-D2a-first.log` retained.

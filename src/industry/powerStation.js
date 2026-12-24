@@ -4,7 +4,7 @@ import {PALETTE as P} from '../art/palette.js';
 import {MAT} from '../art/materials.js';
 import {paint,painted,cylinder,merge} from '../utils/geom.js';
 import {frame,makeChunk,createSignAtlas} from '../town/townKit.js';
-import {MAP} from '../world/terrain.js';
+import {buildIndustryGround} from './ground.js';
 import {POWER as C} from './powerConfig.js';
 import {FARM_NIGHT as NIGHT} from '../audio/farmAudioConfig.js';
 import {createSteamPool} from './steamPool.js';
@@ -21,18 +21,6 @@ function tower(cfg,index,y,colliders){
   }
   const mesh=new THREE.Mesh(merge(parts),MAT.solid);mesh.castShadow=mesh.receiveShadow=true;mesh.name=`cooling-tower-${index}`;
   return {...cfg,y,mesh};
-}
-
-function paving(terrain,rects=C.paving,color=P.town.carpark){
-  const positions=[];
-  for(const b of rects){
-    for(const n of [b.x0,b.x1])if(Math.abs((n-MAP.x0)/MAP.cell-Math.round((n-MAP.x0)/MAP.cell))>.00001)throw Error('Power paving must align to terrain grid');
-    for(const n of [b.z0,b.z1])if(Math.abs((n-MAP.z0)/MAP.cell-Math.round((n-MAP.z0)/MAP.cell))>.00001)throw Error('Power paving must align to terrain grid');
-    const put=(x,z)=>positions.push(x,terrain.getHeight(x,z)+.005,z);
-    for(let z=b.z0;z<b.z1;z+=MAP.cell)for(let x=b.x0;x<b.x1;x+=MAP.cell){const nx=x+MAP.cell,nz=z+MAP.cell;put(x,z);put(x,nz);put(nx,z);put(nx,z);put(x,nz);put(nx,nz);}
-  }
-  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.computeVertexNormals();
-  const mesh=new THREE.Mesh(paint(geo,color,.025,C.seed),MAT.decal);mesh.name='energy-yard-paving';mesh.receiveShadow=true;return mesh;
 }
 
 export function buildPowerStation({parent,terrain}){
@@ -87,9 +75,9 @@ export function buildPowerStation({parent,terrain}){
   const heads=[],pools=[];
   for(const p of C.lamps){block('lamp',p.x,p.z,NIGHT.housingW,NIGHT.housingH,NIGHT.housingD,p.h-NIGHT.housingH/2,P.cars.trim);const col=ch.colliders.at(-1);col.hz+=NIGHT.headD/4;col.z+=NIGHT.headD/4;heads.push(new THREE.BoxGeometry(NIGHT.headW,NIGHT.headH,NIGHT.headD).translate(p.x,y+p.h,p.z+NIGHT.housingD/2));pools.push(new THREE.CircleGeometry(NIGHT.poolRadius,20).rotateX(-Math.PI/2).translate(p.x,terrain.getHeight(p.x,p.z+1)+NIGHT.poolLift,p.z+1));}
   const lampHeads=new THREE.Mesh(merge(heads),MAT.lamp),lampPools=new THREE.Mesh(merge(pools),MAT.pool);lampPools.renderOrder=4;group.add(lampHeads,lampPools);
-  ch.finish(group);const floor=paving(terrain);group.add(floor);features.push({kind:'paving',x:C.x,z:C.z});
-  const apron=paving(terrain,[C.apron],P.town.gravel);apron.name='energy-gate-apron';group.add(apron);
+  ch.finish(group);const floor=buildIndustryGround(terrain,C.paving,P.town.carpark,C.seed,'energy-yard-paving');group.add(floor);features.push({kind:'paving',x:C.x,z:C.z});
+  const apron=buildIndustryGround(terrain,[C.apron],P.town.gravel,C.seed,'energy-gate-apron');group.add(apron);
   const steam=createSteamPool(group,towers,C.steam,C.seed+1),site={id:C.id,label:C.label,config:C,group,features,towers,water,paving:floor,apron,gate:C.gate,sign:{mesh:signMesh},steam,nightFixtures:{count:C.lamps.length,heads:lampHeads,pools:lampPools,spots:C.lamps}};
   const npcSpots=C.workers.map((b,i)=>{const route=b.route.map(([x,z])=>({x,z,y:terrain.getHeight(x,z)+.005}));return {role:'worker',area:'power',industryId:C.id,job:i,...route[0],yaw:b.workYaw,workYaw:b.workYaw,route,speed:C.workerSpeed,workTime:C.workTime,workAction:'maintenance'};});
-  return {site,chunks:[{group,x:C.x,z:C.z,r:Math.hypot(q.x1-q.x0,q.z1-q.z0)/2}],colliders:ch.colliders,npcSpots,places:[{kind:'power',x:g.x,z:g.z+4,label:C.label}],surfaces:[...C.paving,C.apron].map(p=>({...p})),water:[{x0:b.x-b.hw,x1:b.x+b.hw,z0:b.z-b.hd,z1:b.z+b.hd,y:waterY}],updaters:[(dt,{dusk})=>{atlas.mat.emissiveIntensity=.15+dusk*1.1;steam.update(dt);}]};
+  return {site,chunks:[{group,x:C.x,z:C.z,r:Math.hypot(q.x1-q.x0,q.z1-q.z0)/2}],colliders:ch.colliders,npcSpots,places:[{kind:'power',x:g.x,z:g.z+4,label:C.label}],surfaces:[...C.paving,C.apron].map(p=>({...p,owner:C.id})),water:[{x0:b.x-b.hw,x1:b.x+b.hw,z0:b.z-b.hd,z1:b.z+b.hd,y:waterY}],updaters:[(dt,{dusk})=>{atlas.mat.emissiveIntensity=.15+dusk*1.1;steam.update(dt);}]};
 }

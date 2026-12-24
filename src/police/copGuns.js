@@ -1,6 +1,6 @@
 // Armed police (3+ stars): officers on foot carry pistols (3 stars) or SMGs (4-5 stars, one
 // officer with a rifle), and patrol cars in a chase shoot from the window at 3+ stars. They only
-// fire with line of sight within ~40 m, in bursts; accuracy ~35% at 20 m, worse with distance
+2// fire with line of sight within ~40 m, in bursts; accuracy ~35% at 20 m, worse with distance
 // and the player's speed. On foot the player takes bullet damage; in a car only the car does.
 // Officers hold the gun with the same two-bone IK as the player and use the same effects.
 import * as THREE from 'three';

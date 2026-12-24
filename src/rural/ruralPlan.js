@@ -37,6 +37,8 @@ export function buildRuralPlan() {
   road('Barracks Way',-1360,50,-500,50,'base');
   road('Aviation Dr',-1360,-655,-450,-655,'base');
   road('Airfield Link',-450,-655,-450,-620,'base');
+  road('Ridge Link',-1360,180,-1420,180,'track');
+  road('Turbine Rd',-1420,180,-1420,-580,'track');
   const sites=RURAL_SITES.map(s=>({...s,rot:0,h:TOWN.h,fall:s.fall??40}));
   return {roads,sites,nodes:[],edges:[],pedLines:[],chunks:[]};
 }

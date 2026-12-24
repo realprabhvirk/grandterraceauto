@@ -80,7 +80,7 @@ export class Terrain {
    * @param {Array} opts.pads    [{ x, z, r, h }]  circular flat areas (cul-de-sac ends)
    * @param {Array} opts.lots    [{ x, z, rot, hw, hd, h, fall }] oriented flat house pads
    */
-  constructor({ roads = [], pads = [], lots = [], depressions = [] } = {}) {
+  constructor({ roads = [], pads = [], lots = [], depressions = [], grades = [] } = {}) {
     const { nx, nz, cell, x0, z0 } = MAP;
     const vn = nx + 1, vz = nz + 1, N = vn * vz;
     this.vn = vn; this.vz = vz;
@@ -153,6 +153,17 @@ export class Terrain {
             H[k] = H[k] * (1 - w) + lot.h * w; // lots never overlap meaningfully
           }
         }
+      }
+    }
+
+    // Explicit pedestrian ramp planes; bounded side blends and unchanged public road cores.
+    for(const g of grades){
+      const ix0=Math.max(0,Math.floor((g.x0-g.fall-x0)/cell)),ix1=Math.min(nx,Math.ceil((g.x1+g.fall-x0)/cell));
+      const iz0=Math.max(0,Math.floor((g.z0-g.fall-z0)/cell)),iz1=Math.min(nz,Math.ceil((g.z1+g.fall-z0)/cell));
+      for(let iz=iz0;iz<=iz1;iz++)for(let ix=ix0;ix<=ix1;ix++){
+        const x=x0+ix*cell,z=z0+iz*cell,k=iz*vn+ix,dx=Math.max(g.x0-x,0,x-g.x1),dz=Math.max(g.z0-z,0,z-g.z1);
+        const w=(1-smoothstep(0,g.fall,Math.hypot(dx,dz)))*smoothstep(CORRIDOR.flat,CORRIDOR.flat+1.5,roadDist[k]);
+        if(w>0){const t=Math.max(0,Math.min(1,(x-g.x0)/(g.x1-g.x0))),h=g.h0+(g.h1-g.h0)*t;H[k]+=(h-H[k])*w;}
       }
     }
 

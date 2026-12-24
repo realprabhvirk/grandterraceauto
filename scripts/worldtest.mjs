@@ -86,7 +86,7 @@ try{
    }
    const sign=p.sign.mesh.geometry.attributes.normal,near=w.network.index.nearest(C.sign.x,C.sign.z,70),dx=near.sample.x-C.sign.x,dz=near.sample.z-C.sign.z;
    if((sign.getX(0)*dx+sign.getZ(0)*dz)/Math.hypot(dx,dz)<.9)bad.push('sign faces away from access');
-   if(!w.rural.builtSurfaces?.length||w.rural.builtSurfaces.some(b=>!(b.x0>=-425&&b.x1<=-250&&b.z0>=-595&&b.z1<=-525)&&!(b.x0>=C.apron.x0&&b.x1<=C.apron.x1&&b.z0>=C.apron.z0&&b.z1<=C.apron.z1)))bad.push('actual paving coverage bounds');
+   const ownSurfaces=w.rural.builtSurfaces?.filter(b=>b.owner===C.id);if(ownSurfaces?.length!==C.paving.length+1||ownSurfaces.some(b=>!(b.x0>=-425&&b.x1<=-250&&b.z0>=-595&&b.z1<=-525)&&!(b.x0>=C.apron.x0&&b.x1<=C.apron.x1&&b.z0>=C.apron.z0&&b.z1<=C.apron.z1)))bad.push('actual paving coverage bounds');
    const hull=new g.RAPIER.Cuboid(.85,.7,2);for(let z=-519;z>=-531;z--)for(const x of [-337,-335,-333])g.physics.world.intersectionsWithShape({x,y:w.terrain.getHeight(x,z)+1.05,z},{x:0,y:0,z:0,w:1},hull,c=>{if(c.isEnabled()&&g.physics.tagOf(c.handle).type==='power station')bad.push('blocked gate/apron');return true;});
    return {bad,solids:native.length,lights,depth,wallSolids,towerRays,maxTowerError,maxPavingError,formerApron,road:road?.name,triangles:paving.count/3};
   });console.log('Power station native/static',JSON.stringify(r));assert.deepEqual(r.bad,[]);assert.ok(r.solids>=65);assert.equal(r.lights,1);assert.ok(r.maxTowerError<=.01);assert.ok(r.maxPavingError<=.01);
@@ -174,6 +174,31 @@ try{
   await page.evaluate(()=>__gta.debug.teleport(900,-600,0));await page.waitForTimeout(1500);const far=await rms();console.log('Distant power waveform',JSON.stringify(far));assert.ok(far.power<.0001);await page.evaluate(()=>__gta.debug.teleport(-330,-530,Math.PI));await page.waitForTimeout(1500);assert.ok((await rms()).power>.001);assert.ok(await page.evaluate(()=>{const f=__gta.powerAudio;return f.state.nodesCreated===19&&f.nodes.voices.every((v,i)=>v===__powerAudioRefs[i]);}));
   await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));assert.ok(await page.evaluate(()=>__gta.powerAudio.ready&&__gta.powerAudio.state.endedSources===0));await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:false})));await page.waitForFunction(()=>__gta.powerAudio.state.endedSources===6);await page.evaluate(()=>__gta.powerAudio.dispose());assert.ok(await page.evaluate(()=>!__gta.powerAudio.ready&&__gta.powerAudio.state.nodesCreated===19&&__gta.powerAudio.nodes.ctx.state==='running'));
   console.log('PASS powerambience: real shared-master synth waveform, distance/mute/volume/pause/duck, bounded voice identity and bfcache/disposal');
+ }
+ if(run('windstatic')){
+  await page.reload();await page.waitForFunction(()=>window.__gta?.ready,null,{timeout:90000});
+  const r=await page.evaluate(async()=>{
+   const g=__gta,w=g.world,p=w.rural.wind;if(!p)throw Error('Ridge wind farm is not built');const C=p.config,{ICON}=await import('/src/ui/mapIcons.js'),bad=[],solids=[];let shadow=0;
+   g.scene.traverse(o=>{if(o.isLight&&o.castShadow)shadow++;});g.physics.world.forEachCollider(c=>{if(g.physics.tagOf(c.handle).type==='wind farm')solids.push(c);});
+   for(const name of ['Ridge Link','Turbine Rd']){const road=w.rural.roads.find(r=>r.name===name);if(!road||!road.track||road.speedLimit!==40||Math.abs(road.length-(name==='Ridge Link'?60:760))>.001)bad.push('road '+name);}
+   if(!w.places.some(q=>q.kind==='wind'&&q.label===C.label)||ICON.wind?.label!=='Wind farm')bad.push('map registry');
+   function visualRay(a,o,d){let best=Infinity;for(let i=0;i<a.count;i+=3){const ax=a.getX(i),ay=a.getY(i),az=a.getZ(i),ex=a.getX(i+1)-ax,ey=a.getY(i+1)-ay,ez=a.getZ(i+1)-az,fx=a.getX(i+2)-ax,fy=a.getY(i+2)-ay,fz=a.getZ(i+2)-az,px=d.y*fz-d.z*fy,py=d.z*fx-d.x*fz,pz=d.x*fy-d.y*fx,det=ex*px+ey*py+ez*pz;if(Math.abs(det)<1e-9)continue;const tx=o.x-ax,ty=o.y-ay,tz=o.z-az,u=(tx*px+ty*py+tz*pz)/det;if(u<0||u>1)continue;const qx=ty*ez-tz*ey,qy=tz*ex-tx*ez,qz=tx*ey-ty*ex,v=(d.x*qx+d.y*qy+d.z*qz)/det;if(v<0||u+v>1)continue;const t=(fx*qx+fy*qy+fz*qz)/det;if(t>=0)best=Math.min(best,t);}return best;}
+   let rays=0,maxMastError=0,maxGroundError=0;
+   for(const [i,t]of p.turbines.entries()){
+    if(t.x-3<=-1460||t.x+3>=-1400||t.y<0||t.mastH<25)bad.push('ridge/boundary '+i);
+    for(const f of [.15,.5,.85])for(let k=0;k<8;k++){const a=(k+.5)*Math.PI/4,dx=Math.sin(a),dz=Math.cos(a),o={x:t.x+dx*5,y:t.y+C.foundationH+t.mastH*f,z:t.z+dz*5},d={x:-dx,y:0,z:-dz},visible=visualRay(t.mastMesh.geometry.attributes.position,o,d),hit=g.physics.world.castRay(new g.RAPIER.Ray(o,d),10,true,undefined,undefined,undefined,undefined,c=>g.physics.tagOf(c.handle).owner===`${C.id}:mast:${i}`);rays++;if(!hit||!Number.isFinite(visible))bad.push('native mast ray '+i);else maxMastError=Math.max(maxMastError,Math.abs(visible-hit.timeOfImpact));}
+    for(const name of ['foundation','mast','nacelle'])if(!solids.some(c=>g.physics.tagOf(c.handle).owner===`${C.id}:${name}:${i}`))bad.push('missing solid '+name+i);
+    const a=t.trail.geometry.attributes.position;for(let k=0;k<a.count;k++)maxGroundError=Math.max(maxGroundError,Math.abs(a.getY(k)-w.terrain.getHeight(a.getX(k),a.getZ(k))));
+   }
+   for(const mesh of [p.paving,p.apron]){const a=mesh.geometry.attributes.position;for(let k=0;k<a.count;k++)maxGroundError=Math.max(maxGroundError,Math.abs(a.getY(k)-w.terrain.getHeight(a.getX(k),a.getZ(k))));}
+   const sign=p.sign.mesh.geometry.attributes.normal,near=w.network.index.nearest(C.sign.x,C.sign.z,40),dx=near.sample.x-C.sign.x,dz=near.sample.z-C.sign.z;if((sign.getX(0)*dx+sign.getZ(0)*dz)/Math.hypot(dx,dz)<.9)bad.push('entrance sign faces away');
+   if(p.nightFixtures.count<2)bad.push('mounted lamps');return {bad,count:p.turbines.length,solids:solids.length,rays,maxMastError,maxGroundError,shadow,paths:p.turbines.map(t=>t.path),foundationH:C.foundationH};
+  });console.log('Wind ridge native/static',JSON.stringify({...r,paths:undefined}));assert.deepEqual(r.bad,[]);assert.equal(r.count,3);assert.ok(r.solids>=15&&r.rays===72&&r.maxMastError<=.01&&r.maxGroundError<=.01);assert.equal(r.shadow,1);
+  for(let i=0;i<r.paths.length;i++){
+   const path=r.paths[i],walk=await page.evaluate(async({path,i})=>{const g=__gta,t=g.world.rural.wind.turbines[i];g.debug.teleport(path[0].x,path[0].z,0);const results=[];for(const p of path.slice(1)){const out=await g.debug.walkToWorld(p.x,p.z,12000);results.push({gap:Math.hypot(out[0]-p.x,out[2]-p.z),y:out[1]});}const p=g.controls.player.position;return {results,feet:p.y-t.y-g.world.rural.wind.config.foundationH,x:p.x,z:p.z};},{path,i});console.log('Actual wind-ridge base walk',i,JSON.stringify(walk));assert.ok(walk.results.every(p=>p.gap<.7)&&Math.abs(walk.feet)<.09,'each raised foundation must be reachable by native walking');
+  }
+  for(const dusk of [0,1]){await page.evaluate(d=>{const g=__gta,p=g.world.rural.wind;g.lighting.setDusk(d);g.debug.teleport(p.config.access.x,p.config.access.z,Math.PI/2);},dusk);await page.waitForTimeout(2700);const v=await page.evaluate(()=>{const g=__gta,p=g.world.rural.wind;return {visible:p.group.visible,night:p.nightFixtures.heads.material.emissiveIntensity>1,pool:p.nightFixtures.pools.material.opacity,fps:g.stats().fps,calls:g.renderer.info.render.calls};});console.log('Wind maintenance view',dusk,JSON.stringify(v));assert.ok(v.visible&&v.fps>=45&&v.calls<600);assert.equal(v.night,dusk===1);assert.equal(v.pool>0,dusk===1);}
+  await page.evaluate(()=>__gta.mapUI.setMode(2));await page.waitForTimeout(100);assert.ok(await page.evaluate(()=>document.querySelector('[data-kind="wind"]')));await page.evaluate(()=>{__gta.mapUI.setMode(1);__gta.lighting.setDusk(0);__gta.debug.teleport(900,-200,0);});await page.waitForTimeout(250);assert.ok(await page.evaluate(()=>{const p=__gta.world.rural.wind;return !p.group.visible&&p.turbines.every(t=>!t.group.visible);}));console.log('PASS windstatic: raised/native ridge foundations, exact shafts, actual walks/ground, public roads/maps/sign, mounted night fixtures and culling/budgets');
  }
  if(run('farmstatic')){
   const r=await page.evaluate(async()=>{
@@ -403,7 +428,7 @@ try{
   assert.ok(roads.length,'requested road must exist');
   for(const name of roads)for(const dir of [1,-1]){
    const r=await page.evaluate(async({name,dir})=>{const g=__gta,c=g.controls.car,road=g.world.rural.roads.find(r=>r.name===name),S=dir===1?road.samples:[...road.samples].reverse(),points=[];
-    const fullSpur=name==='Energy Way';
+    const fullSpur=['Energy Way','Ridge Link','Turbine Rd'].includes(name);
     for(let i=fullSpur?0:1;i<S.length-1;i+=3){const s=S[i];points.push({x:s.x-s.nx*1.8*dir,z:s.z-s.nz*1.8*dir});}
     const end=S[S.length-(fullSpur?1:2)];points.push({x:end.x-end.nx*1.8*dir,z:end.z-end.nz*1.8*dir});
     // drivePoints accepts nearby waypoints; the clear apron/junction runoff makes this short
