@@ -132,3 +132,6 @@ export function flatModel(id, colours = {}, lod = 0) {
   g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('surf', new THREE.BufferAttribute(surf, 4));
   return g;
 }
+/** Raw model data for code that assembles its own geometry (characterModel.js). */
+export function rawModel(id) { const m = models.get(id); if (!m) throw new Error(`[gta] unknown model ${id}`); return m; }
+export { slotColours };

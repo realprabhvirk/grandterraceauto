@@ -1,0 +1,430 @@
+"""People: heads with faces, hair and hats, clothing and hands, in the game's rest pose.
+
+  blender -b --factory-startup --python tools/blender/people.py
+Parts are combined per outfit at load time (src/player/characterModel.js). The rest pose and joints are the
+ones in src/player/character.js: feet at 0, hips .92, shoulders (+-.235, 1.49), elbows 1.20, hip joints
+(+-.095, .84), knees .42, head pivot 1.59. The bone channel holds the chain a vertex belongs to:
+0 trunk, 1 head, 2/3 left/right arm, 4/5 left/right leg; joints blend by height in the loader.
+"""
+import sys, os, math
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from kit import *
+
+SKIN, CLOTH = 'skin@skin', 'fabric'
+RES = {0: 1.0, 1: 0.5, 2: 0.28}
+G = lambda x, s: math.exp(-(x / s) ** 2)
+
+
+def loft(P, rings, seg, slot, bone, caps=(True, True), bump=None):
+    """rings bottom to top: (y, cx, cz, rx, rz[, n]); superellipse sections. slot: str or fn(j, i)."""
+    vs, fs, ss = [], [], []
+    for j, r in enumerate(rings):
+        y, cx, cz, rx, rz = r[:5]; n = r[5] if len(r) > 5 else 2.0
+        for i in range(seg):
+            a = 2 * math.pi * i / seg; s, c = math.sin(a), math.cos(a)
+            k = 1 + (bump(y, a) if bump else 0)
+            vs.append((cx + math.copysign(abs(s) ** (2 / n), s) * rx * k, y, cz + math.copysign(abs(c) ** (2 / n), c) * rz * k))
+    m = len(rings)
+    for j in range(m - 1):
+        for i in range(seg):
+            i2 = (i + 1) % seg; fs.append((j * seg + i, j * seg + i2, (j + 1) * seg + i2, (j + 1) * seg + i)); ss.append(slot(j, i) if callable(slot) else slot)
+    s0 = slot if isinstance(slot, str) else slot(0, 0)
+    if caps[0]: fs.append(tuple(reversed(range(seg)))); ss.append(s0)
+    if caps[1]: fs.append(tuple((m - 1) * seg + i for i in range(seg))); ss.append(s0)
+    P.add(vs, fs, ss, True, None, bone)
+    return P
+
+
+def fine(keys, n):
+    """Resample ring keys smoothly to n rings, always keeping the first and last."""
+    ys = [k[0] for k in keys]; order = 1 if ys[-1] > ys[0] else -1
+    cs = [curve([(k[0] * order, k[c] if c < len(k) else 2.0) for k in keys]) for c in range(1, 6)]
+    return [(y,) + tuple(c(y * order) for c in cs) for y in (lerp(ys[0], ys[-1], i / (n - 1)) for i in range(n))]
+
+
+# ---- head ------------------------------------------------------------------------------------------
+HW = {'m': 1.0, 'f': 0.945}
+
+
+class Head:
+    def __init__(s, sex):
+        s.sex = sex; k = HW[sex]; jaw = 1.0 if sex == 'm' else 0.88
+        rows = [(1.600, .024 * jaw, .070, .040), (1.606, .036 * jaw, .080, .052), (1.620, .049 * jaw, .087, .062), (1.640, .0595 * jaw, .0885, .074), (1.662, .0665 * (jaw + 1) / 2, .0890, .086), (1.690, .0725, .0895, .096),
+                (1.720, .0765, .0890, .102), (1.748, .0785, .0920, .105), (1.780, .0790, .0915, .105), (1.812, .0745, .0840, .0985), (1.838, .0620, .0680, .0815), (1.852, .0450, .0490, .0600), (1.860, .0240, .026, .032), (1.863, .0, .0, .0)]
+        s.W = curve([(r[0], r[1] * k) for r in rows]); s.F = curve([(r[0], r[2] * k) for r in rows]); s.B = curve([(r[0], r[3] * k) for r in rows]); s.k = k
+
+    def p(s, a, y, off=0.0):
+        """Surface point at angle a (0 = face, + = left) and height y."""
+        W, F, B = s.W(y), s.F(y), s.B(y); sn, cs = math.sin(a), math.cos(a)
+        front = cs > 0; n = 2.25 if front else 2.05
+        x = math.copysign(abs(sn) ** (2 / n), sn) * W; z = math.copysign(abs(cs) ** (2 / n), cs) * (F if front else B)
+        if front:
+            d = 0.0; ax = abs(x); f = s.sex == 'f'
+            # Nose: bridge to tip, cut off sharply underneath.
+            t = clamp((1.750 - y) / .062); nose = (.006 + (.022 if f else .026) * t ** 1.5) * (1 if y > 1.690 else max(0, 1 - (1.690 - y) / .009)) * smooth(1.768, 1.748, y)
+            d += nose * G(ax, lerp(.0085, .0135 if not f else .012, t)); d += .007 * G(ax - .0125, .006) * G(y - 1.6925, .007)
+            d -= .0105 * G(ax - .0315, .0155) * G(y - 1.7335, .0125)                                     # eye sockets
+            d += (.0045 if not f else .002) * G(y - 1.7535, .008) * G(ax - .028, .030)                     # brow
+            d += (.0035 if not f else .005) * G(ax - .047, .016) * G(y - 1.703, .016)                       # cheekbones
+            d += (.0050 if not f else .0065) * G(ax, .021) * (G(y - 1.6665, .0055) + 1.1 * G(y - 1.6530, .0062)); d -= .0045 * G(ax, .024) * G(y - 1.6600, .0024)   # lips
+            d -= .0030 * G(ax, .02) * G(y - 1.6415, .006); d += .0055 * G(ax, .018) * G(y - 1.6180, .012)    # chin
+            z += d * smooth(0, .25, cs)
+        v = Vector((x, y, z))
+        if off:
+            c = Vector((0, 1.73 if y > 1.73 else y, 0)); v += (v - c).normalized() * off
+        return v
+
+    def surf_z(s, x, y):
+        a = math.asin(clamp(x / max(s.W(y), .001), -1, 1)); lo, hi = 0, math.pi / 2
+        for _ in range(24):
+            m = (lo + hi) / 2
+            if s.p(m, y).x < x: lo = m
+            else: hi = m
+        return s.p(lo, y).z
+
+    def mesh(s, P, lod):
+        nf, nb = ((30, 14), (12, 8), (6, 4))[lod]
+        A = [1.75 * math.copysign(abs(q) ** 1.35, q) for q in (lerp(-1, 1, i / nf) for i in range(nf + 1))]; A += [lerp(1.75, 2 * math.pi - 1.75, i / nb) for i in range(1, nb)]
+        if lod == 0: Y = [1.6, 1.606, 1.613, 1.62, 1.628, 1.636, 1.642, 1.647, 1.6505, 1.6535, 1.657, 1.6598, 1.6625, 1.6665, 1.671, 1.676, 1.682, 1.6865, 1.6905, 1.695, 1.701, 1.708, 1.715, 1.7215, 1.7275, 1.7335, 1.7395, 1.7455, 1.7515, 1.758, 1.766, 1.776, 1.789, 1.803, 1.818, 1.832, 1.844, 1.853, 1.859, 1.863]
+        elif lod == 1: Y = [1.6, 1.61, 1.625, 1.642, 1.654, 1.660, 1.668, 1.682, 1.692, 1.705, 1.72, 1.7335, 1.7515, 1.775, 1.805, 1.835, 1.853, 1.863]
+        else: Y = [1.6, 1.62, 1.66, 1.692, 1.73, 1.775, 1.825, 1.863]
+        n = len(A)
+        rows = [[s.p(a, y) for a in A] for y in Y]
+        def slot(j, i):
+            y = (Y[j] + Y[j + 1]) / 2; a = A[i] if i < n else 0; am = (A[i] + (A[i + 1] if i + 1 < n else A[0] + 2 * math.pi)) / 2; x = s.p(am, y).x
+            if math.cos(am) > .3 and lod < 2:
+                half = .0235 if s.sex == 'm' else .0225
+                if lod == 1 and abs(x) < half * math.sqrt(max(0, 1 - ((y - 1.6595) / .0125) ** 2)): return 'lip@skin'
+            return SKIN
+        V = [q for r in rows for q in r]; F, S = [], []
+        for j in range(len(Y) - 1):
+            for i in range(n): F.append((j * n + i, j * n + (i + 1) % n, (j + 1) * n + (i + 1) % n, (j + 1) * n + i)); S.append(slot(j, i))
+        F.append(tuple(reversed(range(n)))); S.append(SKIN)
+        q = Part(); q.add(V, F, S, True, None, 1); q._clean(); P.merge(q)
+        # Neck.
+        nr = (.056, .052) if s.sex == 'm' else (.047, .045); sg = (18, 10, 6)[lod]
+        loft(P, fine([(1.500, 0, -.012, nr[0] * 1.22, nr[1] * 1.15), (1.535, 0, -.010, nr[0] * 1.04, nr[1] * 1.02), (1.580, 0, -.008, nr[0], nr[1]), (1.640, 0, -.012, nr[0] * 1.04, nr[1] * 1.12)], (6, 4, 2)[lod]), sg, SKIN, 1, (False, False))
+        # Ears.
+        for sd in (1, -1):
+            ex = s.W(1.715) - .001; M = Matrix.Translation((sd * ex, 1.716, -.004)) @ Matrix.Rotation(sd * .42, 4, 'Y')
+            if lod == 0:
+                P.sphere(1, (sd * .005, 0, -.013), SKIN, 10, 7, (.0085, .028, .016), m=M, bone=1)
+                P.tube([(sd * (.0115 - .004 * math.cos(q * math.pi) ** 2), .0275 * math.cos(q * math.pi * 1.12) + .001, -.010 - .0165 * math.sin(q * math.pi * 1.05)) for q in (k / 10 for k in range(11))], [.0030, .0038, .0040, .0040, .0040, .0040, .0038, .0036, .0036, .0040, .0036], SKIN, 5, m=M, bone=1)
+            else: P.sphere(1, (sd * .006, 0, -.014), SKIN, 6, 4 if lod == 1 else 3, (.010, .030, .018), m=M, bone=1)
+
+    def face(s, P, lod):
+        if lod == 0:
+            hw = .0240 * s.k; full = 1.0 if s.sex == 'm' else 1.2
+            for up in (True, False):
+                rows = []
+                for j in range(5):
+                    v = j / 4; row = []
+                    for i in range(17):
+                        u = lerp(-1, 1, i / 16); mid = 1.6598 + .0012 * abs(u) ** 2.2 - .0006 * G(u, .25); e = (1 - abs(u) ** 2.4)
+                        edge = mid + (.0072 * full * e * (1 + .10 * G(abs(u) - .24, .16) - .18 * G(u, .12)) if up else -.0085 * full * e)
+                        y = lerp(mid, edge, v); row.append(Vector((u * hw, y, s.surf_z(u * hw, y) + .0009 * math.sin(math.pi * clamp(v * .9 + .1)) * e + .0002)))
+                    rows.append(row)
+                P.grid(rows, 'lip@skin', flip=not up, bone=1)
+            P.tube([(u * hw * 1.02, 1.6598 + .0012 * abs(u) ** 2.2 - .0006 * G(u, .25), s.surf_z(u * hw * 1.02, 1.6598) + .0002) for u in (lerp(-1, 1, i / 12) for i in range(13))], .0007, 'lipline@skin', 4, bone=1)
+        for sd in (1, -1):
+            x, y = .0315 * s.k, 1.7335; z = s.surf_z(x, y) - .0045; r = .0128
+            if lod == 2:
+                P.box((.022, .010, .004), (sd * x, y, z + .006), 'iris@plain', bone=1); continue
+            yaw = Matrix.Rotation(sd * .16, 3, 'Y')
+            P.sphere(r, (sd * x, y, z), 'eyewhite@glass', (14, 8)[lod], (10, 6)[lod], rot=yaw, bone=1)
+            f = yaw @ Vector((-sd * .10, -.02, 1)).normalized(); R = Vector((0, 0, 1)).rotation_difference(f).to_matrix()
+            P.lathe([(.0066, .0112), (.0058, .0122), (.0036, .0128)], (sd * x, y, z), 'iris@glass', (12, 8)[lod], 'z', False, rot=R, bone=1); P.lathe([(.0036, .0128), (0, .0133)], (sd * x, y, z), '#0b0a0a@glass', (12, 8)[lod], 'z', False, rot=R, bone=1)
+            # Lids: shells around the eyeball, upper one lower at the outer corner.
+            for lo_, hi_, tilt in ((.30, 1.75, -.06), (-1.6, -.52, .02)):
+                rows = []
+                for j in range((5, 3)[lod]):
+                    e = lerp(lo_, hi_, j / ((5, 3)[lod] - 1)); rows.append([Vector((sd * x, y, z)) + yaw @ Vector((sd * (r + .0022) * math.sin(b) * 1.22, (r + .0014) * math.sin(e + tilt * math.sin(b)) * (1 - .25 * abs(math.sin(b)) ** 3), (r + .0016) * math.cos(b) * math.cos(e * .92))) for b in (lerp(-1.45, 1.45, k / (10, 6)[lod]) for k in range((10, 6)[lod] + 1))])
+                P.grid(rows, SKIN, flip=sd < 0, bone=1)
+            if s.sex == 'f': P.tube([Vector((sd * x, y, z)) + yaw @ Vector((sd * (r + .0035) * math.sin(b) * 1.2, (r + .002) * math.sin(.30 - .06 * math.sin(b)) * (1 - .25 * abs(math.sin(b)) ** 3) + .0004, (r + .0038) * math.cos(b) * .96)) for b in (lerp(-1.2, 1.45, k / 8) for k in range(9))], .0011, '#17110f@plain', 4, bone=1)
+            # Eyebrow.
+            m = (9, 5)[lod]; th = .0042 if s.sex == 'm' else .0028; rows = [[], [], []]
+            for k in range(m):
+                u = k / (m - 1); bx = lerp(.0135, .0505, u) * s.k; by = 1.7525 + .0065 * math.sin(u * math.pi * .82) - .0035 * u; w = th * (1 - .75 * u ** 2.2) * (.75 + .25 * smooth(0, .15, u)); zz = s.surf_z(bx, by)
+                rows[0].append(Vector((sd * bx, by - w, zz + .0004))); rows[1].append(Vector((sd * bx, by, zz + .0032))); rows[2].append(Vector((sd * bx, by + w, zz + .0002)))
+            P.grid(rows, 'brow@plain', flip=sd < 0, bone=1)
+
+
+def hairline(a, style):
+    """Lowest hair height at angle a."""
+    d = abs(((a + math.pi) % (2 * math.pi)) - math.pi)
+    k = [(0, 1.806), (.45, 1.803), (.80, 1.788), (1.12, 1.757), (1.32, 1.722), (1.50, 1.712), (1.66, 1.742), (1.92, 1.728), (2.2, 1.682), (2.7, 1.655), (math.pi, 1.650)]
+    if style in ('long', 'bun'): k = [(0, 1.803), (.45, 1.802), (.80, 1.790), (1.12, 1.765), (1.32, 1.738), (1.50, 1.726), (1.66, 1.742), (1.92, 1.716), (2.2, 1.672), (2.7, 1.650), (math.pi, 1.645)]
+    if style == 'cap': k = [(0, 1.79), (.9, 1.778), (1.25, 1.745), (1.45, 1.715), (1.55, 1.712), (1.66, 1.742), (1.92, 1.728), (2.2, 1.682), (2.7, 1.655), (math.pi, 1.650)]
+    return curve(k)(d)
+
+
+def hair(H, style, lod):
+    P = Part(); na, ns = ((56, 12), (22, 6), (10, 4))[lod]
+    rnd = lambda a, y: math.sin(a * 23 + y * 60) * .5 + math.sin(a * 41 - y * 85 + 1.3) * .3 + math.sin(a * 11 + y * 33 + 4) * .4
+    top = 1.8625; base = {'short': .013, 'long': .013, 'bun': .0085, 'cap': .006}[style]
+    rows = []
+    for j in range(ns + 1):
+        s = j / ns; row = []
+        for i in range(na):
+            a = 2 * math.pi * i / na; y0 = hairline(a, style); y = lerp(y0, top, 1 - (1 - s) ** 1.55); d = abs(((a + math.pi) % (2 * math.pi)) - math.pi)
+            th = base * (.18 + .82 * smooth(0, .22, s))
+            if style == 'short': th += .016 * smooth(1.785, 1.85, y) * (1 - .35 * smooth(1.2, 3, d)) + .010 * G(d, .7) * G(y - 1.835, .022)   # volume on top, swept fringe
+            if style == 'long': th += .010 * smooth(1.76, 1.84, y) - .007 * G(math.sin(a) * H.W(y) - .012, .004) * smooth(1.80, 1.84, y)          # parting
+            if style == 'cap': th *= 1 - smooth(1.79, 1.82, y) * .8
+            if lod == 0 and s > 0: th += rnd(a, y) * (.0016 if style in ('short', 'long') else .0009) * smooth(0, .3, s)
+            row.append(H.p(a, y, th if s > 0 else .0012))
+        rows.append(row + row[:1])
+    P.grid(rows, 'hair@fabric', bone=1)
+    if style == 'long':
+        m = (34, 14, 8)[lod]; q = (9, 5, 3)[lod]; out, inn = [], []
+        for j in range(q + 1):
+            t = j / q; y = lerp(1.455, 1.765, t); ro, ri = [], []
+            for i in range(m + 1):
+                a = lerp(1.22, 2 * math.pi - 1.22, i / m); c = H.p(a, clamp(max(y, 1.69), 1.69, 1.80)); full = lerp(.022, .006, smooth(.72, 1.0, t)) + .010 * math.sin(clamp(t * 1.1) * math.pi) + (.0022 * rnd(a, y * .25) if lod == 0 else 0)
+                tuck = 1 - .10 * smooth(.35, 0, t); yy = y + .018 * G(((a + math.pi) % (2 * math.pi)) - math.pi, .8) * (1 - t) + .035 * smooth(2.2, 1.22, min(a, 2 * math.pi - a)) * (1 - t)
+                r = Vector((c.x, 0, c.z)); u = r.normalized(); ro.append(Vector((0, yy, -.004)) + (r + u * full) * tuck); ri.append(Vector((0, yy, -.004)) + (r + u * .003) * tuck)
+            out.append(ro); inn.append(ri)
+        P.grid(out, 'hair@fabric', bone=1); P.grid(inn, 'hair@fabric', flip=True, bone=1); P.grid([inn[0], out[0]], 'hair@fabric', bone=1)
+        for e in (0, -1): P.grid([[r[e] for r in inn], [r[e] for r in out]], 'hair@fabric', flip=e == 0, bone=1)
+    if style == 'bun':
+        P.sphere(.043, (0, 1.822, -.122), 'hair@fabric', (18, 10, 6)[lod], (12, 7, 4)[lod], (1.05, .95, .9), bone=1)
+        if lod == 0: P.tube([(.030 * math.sin(q), 1.808 + .030 * math.cos(q), -.098) for q in (k / 12 * 2 * math.pi for k in range(12))], .006, 'hair@fabric', 6, closed=True, bone=1)
+    return P
+
+
+def hats(H, kind, lod):
+    P = Part(); sg = (32, 16, 8)[lod]; k = H.k; hi = lod == 0
+    def dome(prof, slot, ridge=None, z=-.006, sx=1.0, sz=1.18):
+        P.lathe(prof, (0, 0, z), slot, sg, m=Matrix.Diagonal((sx * k, 1, sz * k, 1)), caps=False, bone=1)
+    if kind == 'cap':
+        dome([(.0855, 1.772), (.0875, 1.776), (.0875, 1.800), (.085, 1.825), (.074, 1.850), (.054, 1.868), (.028, 1.879), (0, 1.882)], 'cap@fabric')
+        dome([(.0862, 1.7705), (.0895, 1.7705), (.0895, 1.783), (.0868, 1.784)], 'capband@fabric')
+        rows = []
+        for t in ((0, .5, 1) if lod else (0, .25, .5, .75, 1)):
+            rows.append([Vector((k * math.sin(a) * lerp(.086, .083, t), 1.777 + .012 * math.cos(a * 1.15) - t * .020 - .012 * abs(math.sin(a)) ** 2 * (1 + t), k * (-.006 + math.cos(a) * .101 + t * .082 * max(0, math.cos(a * 1.12)) ** .6))) for a in (lerp(-1.32, 1.32, i / (14, 8, 4)[lod]) for i in range((14, 8, 4)[lod] + 1))])
+        P.grid(rows, 'cap@fabric', flip=True, bone=1); P.grid([[v - Vector((0, .004, 0)) for v in r] for r in rows], 'capunder@fabric', flip=False, bone=1); P.grid([rows[-1], [v - Vector((0, .004, 0)) for v in rows[-1]]], 'cap@fabric', flip=True, bone=1)
+        if hi:
+            P.sphere(.007, (0, 1.882, -.006), 'cap@fabric', 8, 5, (1, .5, 1), bone=1)
+            for q in range(6):
+                a = q * math.pi / 3 + math.pi / 6; P.tube([(k * .0885 * math.sin(a) * w, y, -.006 + k * 1.18 * .0885 * math.cos(a) * w) for w, y in ((1.0, 1.786), (.995, 1.802), (.965, 1.826), (.845, 1.8505), (.615, 1.8685), (.30, 1.880))], .0011, 'capband@fabric', 4, bone=1)
+    if kind == 'hardhat':
+        dome([(.100, 1.778), (.122, 1.776), (.124, 1.780), (.104, 1.788), (.0985, 1.800), (.0965, 1.830), (.086, 1.862), (.062, 1.886), (.030, 1.898), (0, 1.901)], 'cap@panel', sz=1.2)
+        dome([(.092, 1.772), (.100, 1.7775)], 'capunder@plain', sz=1.2)
+        for x in ((-.030, 0, .030) if lod < 2 else (0,)): P.tube([(x, y, -.006 + z) for z, y in ((-.100, 1.842), (-.070, 1.879), (-.02, 1.902), (.02, 1.902), (.070, 1.879), (.100, 1.842))], (.0055, .006), 'cap@panel', (8, 5, 4)[lod], bone=1)
+    if kind == 'akubra':
+        dome([(.0875, 1.780), (.0885, 1.800), (.084, 1.838), (.078, 1.866), (.066, 1.876), (.045, 1.872), (0, 1.862)], 'cap@fabric', sz=1.2)
+        dome([(.0885, 1.782), (.0905, 1.783), (.0900, 1.806), (.0875, 1.807)], 'capband@fabric', sz=1.2)
+        vs = []; m = sg
+        for q, (r, y) in enumerate(((.086, 1.781), (.118, 1.777), (.148, 1.779), (.166, 1.783))): vs.append([Vector((k * r * math.sin(a), y + (r - .086) * .42 * abs(math.sin(a)) ** 3 - (r - .086) * .18 * max(0, math.cos(a)), -.006 + k * r * 1.17 * math.cos(a))) for a in (2 * math.pi * i / m for i in range(m + 1))])
+        P.grid(vs, 'cap@fabric', flip=True, bone=1); P.grid([[v - Vector((0, .004, 0)) for v in r] for r in vs], 'cap@fabric', bone=1); P.grid([vs[-1], [v - Vector((0, .004, 0)) for v in vs[-1]]], 'cap@fabric', flip=True, bone=1)
+    if kind == 'helmet':
+        dome([(.088, 1.768), (.098, 1.772), (.101, 1.800), (.096, 1.838), (.080, 1.872), (.052, 1.893), (0, 1.901)], 'cap@panel', sz=1.28)
+        dome([(.084, 1.768), (.088, 1.768)], '#1c1d20@plain', sz=1.28)
+        if lod < 2:
+            for x in (-.045, -.015, .015, .045): P.tube([(x, 1.846 + .058 * math.sqrt(max(0, 1 - (x / .1) ** 2)) * math.cos(b) - .004, -.006 + .100 * math.sin(b)) for b in (lerp(-.95, .95, i / 8) for i in range(9))], (.0052, .004), '#1c1d20@plain', 5, bone=1)
+            for sd in (1, -1): P.tube([(sd * .080, 1.775, .02), (sd * .066, 1.69, .022), (sd * .02, 1.598, .045)], .003, '#1c1d20@plain', 5, bone=1)
+    return P
+
+
+# ---- body ------------------------------------------------------------------------------------------
+def shape(sex):
+    if sex == 'm': return [(.840, 0, .000, .165, .115, 2.6), (.900, 0, .002, .172, .121, 2.5), (.960, 0, .004, .168, .116, 2.4), (1.030, 0, .004, .160, .106, 2.4), (1.120, 0, .003, .168, .110, 2.5), (1.230, 0, .002, .188, .122, 2.6), (1.340, 0, .000, .204, .125, 2.6), (1.420, 0, -.004, .213, .114, 2.5), (1.470, 0, -.007, .212, .102, 2.4), (1.494, 0, -.009, .200, .089, 2.2), (1.512, 0, -.010, .160, .080, 2.1), (1.526, 0, -.011, .118, .074, 2.0), (1.536, 0, -.012, .092, .070, 2.0), (1.545, 0, -.012, .073, .064, 2.0)]
+    return [(.840, 0, -.002, .168, .118, 2.5), (.900, 0, -.002, .176, .122, 2.4), (.960, 0, .000, .165, .112, 2.3), (1.040, 0, .002, .139, .095, 2.2), (1.120, 0, .003, .144, .097, 2.3), (1.230, 0, .002, .163, .106, 2.4), (1.330, 0, -.002, .178, .106, 2.4), (1.415, 0, -.008, .192, .096, 2.4), (1.468, 0, -.009, .191, .088, 2.3), (1.492, 0, -.011, .178, .078, 2.1), (1.510, 0, -.012, .138, .070, 2.0), (1.523, 0, -.012, .096, .065, 2.0), (1.533, 0, -.012, .076, .062, 2.0), (1.543, 0, -.012, .062, .056, 2.0)]
+
+
+ARM_X = {'m': .235, 'f': .216}
+def folds(y, a, k=1.0): return k * (.010 * math.sin(a * 3 + y * 31) * math.sin(y * 57 + a) + .006 * math.sin(a * 7 - y * 44))
+
+
+def trunk(P, sex, y0, y1, grow, slot, lod, bust=True, wr=1.0, hem=True, neck=True):
+    sg = (36, 18, 10)[lod]; n = (26, 11, 6)[lod]; k = fine(shape(sex), 60); rings = []
+    f = [curve([(r[0], r[c]) for r in k]) for c in range(1, 6)]
+    ys = [lerp(y0, y1, i / (n - 1)) for i in range(n)]
+    loose = lambda y: grow * (1 + 1.2 * smooth(1.18, .93, y))
+    rings = [(y, 0, f[1](y), f[2](y) + loose(y), f[3](y) + loose(y), f[4](y)) for y in ys]
+    if hem: r = rings[0]; rings = [(r[0] + .002, 0, r[2], r[3] - .010, r[4] - .010, r[5]), (r[0], 0, r[2], r[3] - .003, r[4] - .003, r[5])] + rings
+    q = Part(); loft(q, rings, sg, slot, 0, (False, False), (lambda y, a: folds(y, a, wr * smooth(1.45, 1.2, y))) if lod < 2 else None)
+    out = []
+    for v in q.v:
+        x, y, z = v
+        if sex == 'f' and bust and z > 0: z += .036 * (G(abs(x) - .066, .052)) * (G(y - 1.285, .066) if y < 1.285 else G(y - 1.285, .085))
+        if sex == 'm' and z > 0: z += .010 * G(abs(x) - .075, .055) * G(y - 1.33, .07)
+        if z < 0: z += .010 * G(x, .022) * smooth(1.0, 1.1, y) * smooth(1.5, 1.4, y)    # spine
+        out.append((x, y, z))
+    q.v = out; return P.merge(q)
+
+
+ARM = [(1.507, -.034, -.004, .012, .012), (1.504, -.031, -.004, .026, .028), (1.495, -.023, -.004, .040, .043), (1.478, -.013, -.003, .0510, .0550), (1.452, -.006, -.002, .0575, .0620), (1.420, -.002, .000, .0590, .0625), (1.350, 0, .002, .0500, .0545), (1.280, 0, .002, .0455, .0480), (1.215, 0, .000, .0425, .0435), (1.180, 0, .000, .0425, .0440), (1.130, 0, .002, .0430, .0420), (1.070, 0, .002, .0375, .0365), (1.010, 0, .002, .0300, .0290), (.975, 0, .002, .0270, .0230), (.955, 0, .002, .0270, .0215)]
+
+
+def limb(keys, y0, y1, n, grow=0.0, sc=1.0):
+    k = sorted(keys); f = [curve([(r[0], r[c]) for r in k]) for c in range(1, 5)]
+    return [(y, f[0](y), f[1](y), f[2](y) * sc + grow, f[3](y) * sc + grow) for y in (lerp(y0, y1, i / (n - 1)) for i in range(n))]
+
+
+def tee_sleeve(P, sex, y0, slot, lod, grow, cuff=None, flare=.006):
+    sg = (18, 10, 6)[lod]; x = ARM_X[sex]; sc = 1 if sex == 'm' else .86; n = {0: 9 if y0 > 1.2 else 24, 1: 5 if y0 > 1.2 else 10, 2: 3 if y0 > 1.2 else 5}[lod]
+    rings = [r for r in limb(ARM, y0, 1.445, n, grow, sc)] + [limb(ARM, y, y + .001, 2, grow * lerp(1, .45, smooth(1.45, 1.50, y)), sc)[0] for y in ((1.462, 1.477, 1.489, 1.498, 1.504, 1.506) if lod == 0 else (1.475, 1.495, 1.506) if lod == 1 else (1.482, 1.506))]; rings = [(y, cx, cz, rx + flare * smooth(y0 + .12, y0, y), rz + flare * smooth(y0 + .12, y0, y)) for y, cx, cz, rx, rz in rings]
+    r = rings[0]; rings = [(r[0] + .003, r[1], r[2], r[3] - .008, r[4] - .008), (r[0], r[1], r[2], r[3] - .002, r[4] - .002)] + rings
+    for sd, b in ((1, 2), (-1, 3)):
+        c = [(y, sd * (x + cx), cz, rx, rz) for y, cx, cz, rx, rz in rings]; long = y0 < 1.2
+        loft(P, c, sg, slot, b, (False, True), (lambda y, a: folds(y, a * sd, 1.6) + (.018 * math.sin(y * 190) * G(y - 1.2, .035) * (1 if math.cos(a) > 0 else .4) if long else 0)) if lod < 2 else None)
+        if cuff and lod < 2: r = rings[2]; loft(P, [(y0 - .001, sd * (x + r[1]), r[2], r[3] + .0015, r[4] + .0015), (y0 + .003, sd * (x + r[1]), r[2], r[3] + .0035, r[4] + .0035), (y0 + .020, sd * (x + r[1]), r[2], r[3] + .003, r[4] + .003), (y0 + .023, sd * (x + r[1]), r[2], r[3], r[4])], sg, cuff, b, (False, False))
+
+
+def arms(sex, lod):
+    P = Part(); sg = (16, 9, 6)[lod]; x = ARM_X[sex]; sc = 1 if sex == 'm' else .84
+    A = Part(); loft(A, [(y, x + cx, cz, rx, rz) for y, cx, cz, rx, rz in limb(ARM, .955, 1.40, (18, 8, 4)[lod], 0, sc)], sg, SKIN, 2, (True, False))
+    # Hand, relaxed: palm towards the thigh, fingers slightly curled. Grip centre stays .29 m below the elbow.
+    h = .93 if sex == 'm' else .82; T = lambda v: (x + v[0] * h, .955 + v[1] * h, .002 + v[2] * h)
+    if lod == 2: A.box((.03 * h, .13 * h, .06 * h), T((0, -.075, .006)), SKIN, bone=2)
+    else:
+        s2 = (12, 8)[lod]
+        loft(A, [(.955 + y * h, x + cx * h, .002 + cz * h, rx * h, rz * h, 2.5) for y, cx, cz, rx, rz in ((-.098, -.003, .004, .0085, .036), (-.088, -.003, .004, .0125, .0405), (-.060, -.001, .005, .0145, .0410), (-.030, 0, .004, .0165, .0345), (-.008, 0, .001, .0200, .0245), (.004, 0, 0, .0245, .0215))], s2, SKIN, 2)
+        fs = (6, 4)[lod]
+        for z, l, r in ((.034, .072, .0088), (.0135, .080, .0092), (-.0075, .074, .0088), (-.0270, .058, .0078)):
+            pts = [T((-.002, -.088, z)), T((-.004, -.088 - l * .36, z + .001)), T((-.014, -.088 - l * .70, z + .001)), T((-.028, -.088 - l * .95, z))]
+            A.tube(pts, [r * h, r * h * .95, r * h * .88, r * h * .62], SKIN, fs, bone=2)
+        A.tube([T((-.004, -.022, .024)), T((-.012, -.048, .046)), T((-.020, -.078, .054)), T((-.026, -.098, .052))], [.0125 * h, .0125 * h, .0100 * h, .0066 * h], SKIN, fs, bone=2)
+    P.merge(A); M = Part().merge(A, Matrix.Scale(-1, 4, (1, 0, 0))); M.bone = {k: 3 for k in M.bone}; return P.merge(M)
+
+
+LEG = [(.935, 0, .004, .070, .085), (.880, 0, .002, .092, .104), (.800, .001, .002, .092, .102), (.700, .001, .004, .084, .092), (.600, -.002, .006, .071, .077), (.500, -.003, .008, .060, .064), (.440, -.003, .012, .055, .060), (.400, -.003, .010, .052, .058), (.350, -.002, .000, .052, .058), (.290, .000, -.010, .055, .061), (.230, .000, -.012, .050, .055), (.160, .000, -.010, .038, .042), (.110, .000, -.010, .032, .037), (.080, .000, -.012, .033, .040), (.050, 0, -.008, .034, .046)]
+
+
+def leg_pair(P, rows, sg, slot, bump=None, caps=(False, False)):
+    for sd, b in ((1, 4), (-1, 5)): loft(P, [(y, sd * (.095 + cx), cz, rx, rz) for y, cx, cz, rx, rz in rows], sg, slot, b, caps, (lambda y, a: bump(y, a * sd)) if bump else None)
+
+
+def pelvis(P, sex, slot, lod, grow, top=1.012):
+    trunk(P, sex, .872, top, grow, slot, lod, False, .4, False)
+    f = shape(sex); sg = (24, 12, 8)[lod]
+    loft(P, [(.842, 0, -.004, .020, .060), (.848, 0, -.002, .050, .085), (.862, 0, .000, .110, .105, 2.3), (.880, 0, .001, .168 + grow, .119 + grow, 2.5)], sg, slot, 0, (True, False))
+
+
+def bottoms(sex, kind, lod):
+    P = Part(); sg = (20, 11, 6)[lod]; sc = 1 if sex == 'm' else .97; sl = 'shorts@fabric'
+    if kind == 'pants':
+        pelvis(P, sex, sl, lod, .005)
+        K = [(y, cx, cz, max(rx * sc, .056 if y < .3 else 0) + .008 + .004 * smooth(.35, .1, y), max(rz * sc, .066 if y < .3 else 0) + .008 + .004 * smooth(.35, .1, y)) for y, cx, cz, rx, rz in LEG if y > .07]
+        K = [(.062, 0, -.004, .060, .078)] + sorted(K)
+        rows = limb(K, .062, .930, (30, 12, 6)[lod]); r = rows[0]; rows = [(r[0] + .006, r[1], r[2], r[3] - .012, r[4] - .012)] + rows
+        leg_pair(P, rows, sg, sl, (lambda y, a: folds(y, a, 1.1) + .016 * math.sin(y * 150 + math.cos(a)) * G(y - .43, .05) + .022 * math.sin(y * 170 + math.sin(a)) * G(y - .10, .045)) if lod < 2 else None)
+        if lod == 0:
+            for sd, b in ((1, 4), (-1, 5)): P.tube([(sd * (.095 + r[1] + r[3] * 1.005 + .0005), r[0], r[2]) for r in limb(K, .08, .84, 14)], .0014, 'shorts@fabric', 4, bone=b)
+    else:
+        pelvis(P, sex, sl, lod, .006)
+        y0 = .475 if sex == 'm' else .585
+        K = [(y, cx, cz, rx * sc + .009 + .016 * smooth(.80, y0, y), rz * sc + .009 + .014 * smooth(.80, y0, y)) for y, cx, cz, rx, rz in LEG]
+        rows = limb(K, y0, .930, (14, 7, 4)[lod]); r = rows[0]; rows = [(r[0] + .030, r[1], r[2], r[3] - .010, r[4] - .010), (r[0], r[1], r[2], r[3] - .003, r[4] - .003)] + rows
+        leg_pair(P, rows, sg, sl, (lambda y, a: folds(y, a, 1.7)) if lod < 2 else None)
+        if lod == 0: leg_pair(P, [(y0 + dy, r[1], r[2], r[3] + o, r[4] + o) for dy, o in ((.016, .0002), (.018, .0014), (.020, .0014), (.022, .0002))], sg, sl)
+        leg_pair(P, limb(LEG, .055, y0 + .09, (22, 9, 4)[lod], 0, sc * (.97 if sex == 'm' else .90)), sg, 'legs@skin')
+    if lod == 0:  # fly, pockets
+        P.tube([(.006, 1.005, .123 if sex == 'm' else .113), (.006, .955, .128 if sex == 'm' else .120), (.002, .905, .130 if sex == 'm' else .127)], .0018, sl, 4, bone=0)
+    return P
+
+
+def belt(sex, lod, kit=False):
+    P = Part(); k = shape(sex); f = [curve([(r[0], r[c]) for r in k]) for c in range(2, 6)]; sg = (36, 18, 10)[lod]
+    loft(P, [(y, 0, f[0](y), f[1](y) + g, f[2](y) + g, f[3](y)) for y, g in ((.978, .006), (.980, .0125), (1.012, .0125), (1.014, .006))], sg, 'belt@rubber', 0, (False, False))
+    z = f[0](.996) + f[2](.996) + .0135
+    if lod < 2: P.box((.042, .030, .006), (0, .996, z), '#b9bdbb@steel', bevel=.004, bone=0); P.box((.028, .018, .007), (0, .996, z + .0006), 'belt@rubber', bone=0)
+    if kit and lod < 2:
+        for a, w, h, d in ((.75, .045, .062, .028), (1.15, .040, .070, .030), (-.72, .040, .058, .026), (-1.62, .050, .100, .038), (1.75, .046, .078, .034), (2.5, .05, .06, .03), (-2.45, .05, .06, .03)):
+            x, zz = math.sin(a) * (f[1](.98) + .022), f[0](.98) + math.cos(a) * (f[2](.98) + .022); P.box((w, h, d), (x, .975, zz), '#1b1c1f@rubber', bevel=.006 if lod == 0 else 0, rot=Matrix.Rotation(a, 3, 'Y'), bone=0)
+    return P
+
+
+def collar(P, sex, lod, slot, spread=.030):
+    k = shape(sex)[-1]; r0, r1 = k[3] + .004, k[4] + .004; n = (22, 12, 6)[lod]; rows = []
+    for (y, g) in ((1.530, .010), (1.568, .006), (1.572, .009), (1.538, .020)):
+        rows.append([Vector((math.sin(a) * (r0 + g), y - .020 * max(0, math.cos(a)) ** 3 - (.016 if g == .020 else 0) * max(0, math.cos(a)) ** 6, -.012 + math.cos(a) * (r1 + g) + (.010 if g == .020 else 0) * max(0, math.cos(a)) ** 4)) for a in (lerp(.16, 2 * math.pi - .16, i / n) for i in range(n + 1))])
+    q = Part(); q.grid(rows, slot, bone=0); P.merge(q); q2 = Part(); q2.grid([[v * 1.0 for v in rows[3]], rows[0]], slot, bone=0); P.merge(q2)
+
+
+def front_z(sex, y, x=0.0, grow=.008):
+    q = Part(); return_ = None
+    k = shape(sex); f = [curve([(r[0], r[c]) for r in k]) for c in range(2, 6)]
+    zz = f[0](y) + (f[2](y) + grow) * max(0, 1 - (abs(x) / (f[1](y) + grow)) ** f[3](y)) ** (1 / f[3](y))
+    if sex == 'f': zz += .036 * G(abs(x) - .066, .052) * (G(y - 1.285, .066) if y < 1.285 else G(y - 1.285, .085))
+    else: zz += .010 * G(abs(x) - .075, .055) * G(y - 1.33, .07)
+    return zz
+
+
+def on_front(P, sex, x0, x1, y0, y1, slot, lift=.0025, grow=.008, n=4):
+    rows = [[Vector((x, y, front_z(sex, y, x, grow) + lift)) for x in (lerp(x0, x1, i / n) for i in range(n + 1))] for y in (lerp(y0, y1, j / n) for j in range(n + 1))]
+    P.grid(rows, slot + '!', bone=0); ring = rows[0] + [r[-1] for r in rows[1:]] + rows[-1][::-1][1:] + [r[0] for r in rows[::-1][1:]]
+    P.grid([[v - Vector((0, 0, .006)) for v in ring], ring], slot + '!', smooth=False, bone=0)
+
+
+def tops(sex, kind, lod):
+    P = Part(); S = 'shirt@fabric'; T = 'shirtTrim@fabric'
+    if kind == 'tee':
+        trunk(P, sex, .895, 1.543, .008, S, lod); tee_sleeve(P, sex, 1.315 if sex == 'm' else 1.355, S, lod, .008, cuff=T)
+        k = shape(sex)[-1]
+        if lod < 2: P.tube([(math.sin(a) * (k[3] + .006), 1.545 - .020 * max(0, math.cos(a)) ** 3 - .001, -.012 + math.cos(a) * (k[4] + .008)) for a in (2 * math.pi * i / (24, 12)[lod] for i in range((24, 12)[lod]))], (.0045, .0065), T, (6, 4)[lod], closed=True, bone=0)
+    elif kind in ('polo', 'uniform'):
+        u = kind == 'uniform'; trunk(P, sex, .990 if u else .905, 1.543, .007, S, lod, wr=.7); tee_sleeve(P, sex, 1.300 if sex == 'm' else 1.33, S, lod, .010, cuff=T if not u else S); collar(P, sex, lod, T if not u else S)
+        if lod < 2:
+            on_front(P, sex, -.014, .014, 1.34 if not u else .995, 1.525, T if not u else S, .002, .007, 10)
+            for q in range(3 if not u else 7): y = 1.50 - q * (.055 if not u else .078); P.cyl(.0045, .0045, .002, (0, y, front_z(sex, y, 0, .007) + .0022), '#efe9de@plain!', (8, 5)[lod], 'z', bone=0)
+        if u and lod < 2:
+            for sd in (1, -1):
+                on_front(P, sex, sd * .105 - .032, sd * .105 + .032, 1.290, 1.360, S, .004, .007, 4); on_front(P, sex, sd * .105 - .034, sd * .105 + .034, 1.348, 1.366, S, .0065, .007, 3)
+                P.box((.075, .008, .045), (sd * .160, 1.517, -.012), T, bevel=.003, rot=Matrix.Rotation(-sd * .38, 3, 'Z'), bone=0)
+                P.box((.004, .045, .040), (sd * (ARM_X[sex] + (.069 if sex == 'm' else .060)), 1.40, 0), T, bevel=.0015, bone=2 if sd > 0 else 3)
+            P.box((.028, .034, .004), (.105, 1.395, front_z(sex, 1.395, .105, .007) + .004), '#d9c27a@steel', bevel=.002, bone=0); P.box((.055, .012, .003), (-.105, 1.385, front_z(sex, 1.385, .105, .007) + .004), '#1b1c1f@plain', bone=0)
+    elif kind == 'shirt':
+        trunk(P, sex, .990, 1.543, .008, S, lod, wr=.9); tee_sleeve(P, sex, .978, S, lod, .0095, cuff=S, flare=.004); collar(P, sex, lod, S)
+        if lod < 2:
+            on_front(P, sex, -.014, .014, .995, 1.525, S, .002, .008, 10)
+            for q in range(7): y = 1.50 - q * .078; P.cyl(.0045, .0045, .002, (0, y, front_z(sex, y, 0, .008) + .0022), '#efe9de@plain!', (8, 5)[lod], 'z', bone=0)
+            on_front(P, sex, .072, .132, 1.290, 1.360, S, .003, .008, 4)
+    elif kind == 'vest':  # hi-vis vest over a work shirt
+        trunk(P, sex, .900, 1.543, .007, S, lod, wr=.8); tee_sleeve(P, sex, .978, 'shorts@fabric', lod, .0095, cuff='shorts@fabric', flare=.004); collar(P, sex, lod, 'shorts@fabric')
+        sg = (36, 18, 10)[lod]; k = fine(shape(sex), 60); f = [curve([(r[0], r[c]) for r in k]) for c in range(2, 6)]
+        for y0 in (1.02, 1.16): loft(P, [(y, 0, f[0](y), f[1](y) + g, f[2](y) + g + (.004 if sex == 'm' else .010), f[3](y)) for y, g in ((y0, .007), (y0 + .001, .0135), (y0 + .049, .0135), (y0 + .05, .007))], sg, T, 0, (False, False))
+        if lod < 2:
+            for sd in (1, -1): on_front(P, sex, sd * .105 - .024, sd * .105 + .024, 1.21, 1.47, T, .004, .007, 6)
+            on_front(P, sex, -.006, .006, .905, 1.52, '#2a2b2e@plain', .003, .007, 10)
+    return P
+
+
+def shoes(kind, lod):
+    P = Part(); A = Part(); sg = (18, 10, 6)[lod]; up, sole = 'shoes@fabric', 'soles@rubber'
+    # Sections along z (heel -0.075 to toe 0.20), foot centred on the hip joint line.
+    secs = [(-.081, .002, .045, .030), (-.078, .020, .060, .030), (-.066, .034, .082, .030), (-.030, .039, .094, .026), (.010, .038, .092, .024), (.050, .041, .078, .024), (.090, .046, .062, .024), (.130, .047, .051, .024), (.160, .042, .044, .026), (.182, .029, .036, .028), (.193, .010, .029, .029), (.196, .002, .026, .025)]
+    if kind == 'boot': secs = [(z, w * 1.05, h * 1.12 if z > .05 else h * 1.2, b) for z, w, h, b in secs]
+    if lod: secs = secs[::2] + secs[-1:] if lod == 1 else [secs[0], secs[2], secs[5], secs[8], secs[11]]
+    rows = []
+    for z, w, h, b in secs:
+        rows.append([Vector((w * math.copysign(abs(math.cos(a)) ** .75, math.cos(a)), .022 + (h - .022) * max(0, math.sin(a)) ** .85, z)) for a in (math.pi * i / sg for i in range(sg + 1))])
+    A.grid(rows, up, flip=False)
+    s2 = [[Vector((sd * (w + .004), y, z + (.004 if z > 0 else -.003))) for z, w, h, b in secs] for sd in (1, -1) for y in (0.0, .024)]
+    A.grid([s2[0], s2[1]], sole, flip=True); A.grid([s2[2], s2[3]], sole, flip=False); A.grid([s2[1], [Vector((v.x - .006, v.y + .001, v.z)) for v in s2[1]]], sole, flip=True); A.grid([s2[3], [Vector((v.x + .006, v.y + .001, v.z)) for v in s2[3]]], sole, flip=False); A.grid([s2[0], s2[2]], sole, flip=False)
+    A.box((.050, .024, .012), (0, .012, -.0765), sole)
+    if lod == 0:
+        for q in range(5): z = .052 + q * .017; h = curve([(s[0], s[2]) for s in secs])(z); A.tube([(-.020, h - .006, z), (0, h + .0015, z + .001), (.020, h - .006, z)], (.0032, .0022), 'laces@fabric', 5)
+        A.tube([(.030 * math.sin(a), .088 + .006 * max(0, -math.cos(a)), -.018 + .040 * math.cos(a)) for a in (2 * math.pi * i / 16 for i in range(16))], .0055, up, 6, closed=True)
+    if kind == 'boot': loft(A, [(.080, 0, -.014, .045, .056), (.120, 0, -.014, .046, .055), (.155, 0, -.014, .050, .059), (.158, 0, -.014, .046, .055)], sg, up, 0, (False, False))
+    else: loft(A, [(.060, 0, -.012, .036, .043), (.100, 0, -.012, .0355, .041), (.150, 0, -.012, .0405, .0455), (.153, 0, -.012, .037, .042)], sg, 'socks@fabric', 0, (False, False))
+    for sd, b in ((1, 4), (-1, 5)):
+        q = Part().merge(A, Matrix.Translation((sd * .095, 0, 0)) @ Matrix.Rotation(sd * .10, 4, 'Y')); q.bone = {i: b for i in range(len(q.v))}; P.merge(q)
+    return P
+
+
+if __name__ == '__main__':
+    pk = Pack('people', soft=True); L = (0, 1, 2)
+    B = lambda f, ang=50, ao=.75, d=.09, occ=None: [bake(f(l), angle=ang, ao=ao if l < 2 else None, ao_dist=d, rays=(28, 16, 8)[l], occluders=[occ(l)] if occ and l == 0 else None) for l in L]
+    for sex in 'mf':
+        H = Head(sex)
+        def head(l): P = Part(); H.mesh(P, l); H.face(P, l); return P
+        pk.add(f'head.{sex}', B(head, 60, .9, .035))
+        for st in ('short', 'long', 'bun', 'cap'): pk.add(f'hair.{st}.{sex}', B(lambda l: hair(H, st, l), 60, .8, .04))
+        for h in ('cap', 'hardhat', 'akubra', 'helmet'): pk.add(f'hat.{h}.{sex}', B(lambda l: hats(H, h, l), 50, .6, .06))
+        for k in ('tee', 'polo', 'uniform', 'shirt', 'vest'): pk.add(f'top.{k}.{sex}', B(lambda l: tops(sex, k, l)))
+        for k in ('pants', 'shorts'): pk.add(f'bottom.{k}.{sex}', B(lambda l: bottoms(sex, k, l)))
+        pk.add(f'belt.plain.{sex}', B(lambda l: belt(sex, l), 35)); pk.add(f'belt.kit.{sex}', B(lambda l: belt(sex, l, True), 35)); pk.add(f'arms.{sex}', B(lambda l: arms(sex, l), 70, .7, .03))
+    for k in ('sneaker', 'boot'): pk.add(f'feet.{k}', B(lambda l: shoes(k, l), 45, .7, .06))
+    pk.save()

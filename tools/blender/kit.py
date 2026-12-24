@@ -249,8 +249,16 @@ def bake(part, angle=38, ao=None, ao_dist=0.6, rays=40, ground=None, weld=1e-5, 
     return dict(P=P, N=N, slot=SL, src=SRC, ao=A, slots=slots, part=part)
 
 
-def _uv(b, tiles_xz=0.96):
+def _soft_uv(b):
+    """Planar uv along each face's dominant axis: neighbours on a curved panel share corners, so packs stay small."""
+    T = b['P'].reshape(-1, 3, 3); fn = np.abs(np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0])); ax = np.argmax(fn, 1)
+    u = np.where((ax == 0)[:, None], T[:, :, 2], T[:, :, 0]); v = np.where((ax == 1)[:, None], T[:, :, 2], T[:, :, 1])
+    return np.stack([u, v], 2).reshape(-1, 2)
+
+
+def _uv(b, tiles_xz=0.96, soft=False):
     """Same rule as addSurface() in src/utils/geom.js: metres on walls, slopes and flats. Curved parts keep one axis per smooth face."""
+    if soft and not b['part'].uv: return _soft_uv(b)
     P, n = b['P'], len(b['P'])
     T = P.reshape(-1, 3, 3)
     fn = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); fn /= np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-12)
@@ -267,13 +275,13 @@ def _uv(b, tiles_xz=0.96):
 
 
 class Pack:
-    def __init__(self, name): self.name, self.slots, self.models, self.blob = name, [], {}, bytearray()
+    def __init__(self, name, soft=False): self.name, self.slots, self.models, self.blob, self.soft = name, [], {}, bytearray(), soft
 
     def add(self, mid, lods, meta=None):
         """lods: list of baked dicts, best first."""
         out = []
         for b in lods:
-            uv = _uv(b); n = len(b['P']); part = b['part']
+            uv = _uv(b, soft=self.soft); n = len(b['P']); part = b['part']
             sm = []
             for s in (x.rstrip('!') for x in b['slots']):
                 if s not in self.slots: self.slots.append(s)

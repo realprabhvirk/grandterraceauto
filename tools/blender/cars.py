@@ -649,7 +649,7 @@ def extras():
 
 if __name__ == '__main__':
     only = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
-    pk = Pack('cars')
+    pk = Pack('cars', soft=True)
     for typ in ['hatch', 'sedan', 'ute', 'suv', 'van', 'bus']:
         if only and typ not in only: continue
         lods, band, meta = build(typ) if typ != 'bus' else bus()
