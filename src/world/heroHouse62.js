@@ -14,7 +14,8 @@
 import * as THREE from 'three';
 import { PALETTE } from '../art/palette.js';
 import { MAT } from '../art/materials.js';
-import { box, boxB, cylinder, icosa, painted, trisGeometry, merge } from '../utils/geom.js';
+import { box, boxB, cylinder, painted, trisGeometry, merge } from '../utils/geom.js';
+import { plantTree, plantSmall } from './plants.js';
 import { addWindow, hipRoof } from './houseParts.js';
 import { wallSlab } from './wallSlab.js';
 import { buildInterior, INTERIOR } from './house62Interior.js';
@@ -114,41 +115,12 @@ function weatherboards(out, face, at, from, to, y0, y1) {
   }
 }
 
-function cordyline(out, x, z, s = 1) {
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * Math.PI * 2;
-    const g = new THREE.ConeGeometry(0.07 * s, 0.75 * s, 3);
-    g.translate(0, 0.36 * s, 0);
-    g.rotateZ(0.5 + (i % 2) * 0.2);
-    g.rotateY(a);
-    out.push(painted(g, i % 3 === 0 ? '#7a2532' : H.cordyline, x, 0.05, z, 0.12));
-  }
-}
-function grassClump(out, x, z, s = 1) {
-  for (let i = 0; i < 6; i++) {
-    const g = new THREE.ConeGeometry(0.05 * s, 0.6 * s, 3);
-    g.translate(0, 0.28 * s, 0);
-    g.rotateZ(0.25 + (i % 3) * 0.12);
-    g.rotateY((i / 6) * Math.PI * 2);
-    out.push(painted(g, H.grass, x, 0.05, z, 0.12));
-  }
-}
-function shrub(out, x, z, r, color) {
-  out.push(icosa(r, 1, x, r * 0.72, z, color, { sy: 0.82, jitter: 0.12 }));
-}
-
-function gumTree(out, x, z, s) {
-  out.push(cylinder(0.16 * s, 0.24 * s, 5.5 * s, 7, x, 0, z, H.gumTrunk, { jitter: 0.05 }));
-  for (const [dx, dz] of [[0.8, 0.3], [-0.7, 0.2], [0.1, -0.6]]) {
-    const g = new THREE.CylinderGeometry(0.06 * s, 0.1 * s, 2.2 * s, 5);
-    g.translate(0, 1.1 * s, 0);
-    g.rotateZ(-dx * 0.5);
-    g.rotateX(dz * 0.5);
-    out.push(painted(g, H.gumTrunk, x, 4.4 * s, z, 0.05));
-  }
-  const crowns = [[0, 7.4, 0, 2.2], [1.4, 6.6, 0.6, 1.6], [-1.3, 6.8, 0.3, 1.7], [0.3, 8.6, -0.4, 1.4], [-0.4, 6.2, -1.1, 1.3]];
-  crowns.forEach(([dx, dy, dz, r], i) => out.push(icosa(r * s, 1, x + dx * s, dy * s, z + dz * s, H.gumLeaf[i % 3], { sy: 0.72, jitter: 0.12 })));
-}
+// Garden plants are collected in lot space and planted once the house stands on its lot.
+const garden = [];
+const cordyline = (x, z, s = 1) => garden.push({ id: 'cordyline', x, z, y: 0.05, scale: s, tint: garden.length % 3 ? H.cordyline : '#8a3040' });
+const grassClump = (x, z, s = 1) => garden.push({ id: 'lomandra', x, z, y: 0.05, scale: s, tint: H.grass });
+const shrub = (x, z, r, tint, bloom = null) => garden.push({ id: bloom ? 'shrub.bloom' : 'shrub', x, z, y: 0.02, scale: r * 1.15, tint, bloom });
+const gumTree = (x, z, s) => garden.push({ id: 'tree.gum', x, z, y: -0.1, scale: s, tint: H.gumLeaf[garden.length % 3] });
 
 function wheelieBin(out, x, z, lid) {
   out.push(boxB(0.58, 0.95, 0.7, x, 0, z, H.binBody, { jitter: 0.04 }));
@@ -295,11 +267,7 @@ export function buildHeroHouse(lot, terrain) {
   lamps.push(new THREE.BoxGeometry(0.22, 0.03, 0.22).translate(dr.x, GH - 0.02, (En.z1 + P.z1) / 2 - 0.4));
   // Pot plant by the door (as in the photo).
   solid.push(cylinder(0.2, 0.15, 0.36, 8, dr.x - 0.85, 0.15, En.z1 + 0.45, H.pot));
-  for (let i = 0; i < 6; i++) {
-    const g = new THREE.ConeGeometry(0.05, 0.55, 3);
-    g.translate(0, 0.27, 0); g.rotateZ(0.5); g.rotateY((i / 6) * Math.PI * 2);
-    solid.push(painted(g, H.grass, dr.x - 0.85, 0.5, En.z1 + 0.45, 0.1));
-  }
+  garden.push({ id: 'cordyline', x: dr.x - 0.85, z: En.z1 + 0.45, y: 0.5, scale: 0.85, tint: H.grass });
 
   // ---- Garage door (dark, slim horizontal slats) -------------------------------------
   const gd = DIM.garageDoor, gz = Ga.z1 + 0.005;
@@ -367,20 +335,20 @@ export function buildHeroHouse(lot, terrain) {
   solid.push(boxB(Lv.x1 - Lv.x0 + 0.3, 0.1, 0.12, (Lv.x0 + Lv.x1) / 2, 0, bedZ1 + 0.05, H.edging));
   for (let x = Lv.x0 + 0.4; x < Lv.x1 - 0.2; x += 0.75) {
     const z = (bedZ0 + bedZ1) / 2 + (rng() - 0.5) * 0.5, r = rng();
-    if (r < 0.28) cordyline(solid, x, z, 0.8 + rng() * 0.4);
-    else if (r < 0.55) grassClump(solid, x, z, 0.9 + rng() * 0.4);
-    else shrub(solid, x, z, 0.26 + rng() * 0.16, PALETTE.tree.leaves[Math.floor(rng() * 5)]);
-    if (rng() < 0.35) solid.push(icosa(0.09, 0, x + 0.2, 0.42, z + 0.2, H.flowers[Math.floor(rng() * 4)], { jitter: 0.05 }));
+    if (r < 0.28) cordyline(x, z, 0.8 + rng() * 0.4);
+    else if (r < 0.55) grassClump(x, z, 0.9 + rng() * 0.4);
+    else shrub(x, z, 0.26 + rng() * 0.16, PALETTE.tree.leaves[Math.floor(rng() * 5)]);
+    if (rng() < 0.35) shrub(x + 0.2, z + 0.25, 0.17, PALETTE.tree.leaves[1], H.flowers[Math.floor(rng() * 4)]);
   }
   // Right-hand bed between the driveway and the side fence.
   const rbx0 = dwX1 + 0.25, rbx1 = DIM.sideFence.x1 - 0.2;
   solid.push(boxB(rbx1 - rbx0, 0.08, BOUNDARY_Z - 0.5 - (Ga.z1 + 0.5), (rbx0 + rbx1) / 2, 0, (BOUNDARY_Z - 0.5 + Ga.z1 + 0.5) / 2, COL.mulch, { jitter: 0.1 }));
   for (let z = Ga.z1 + 1.0; z < BOUNDARY_Z - 0.8; z += 1.1) {
     const x = (rbx0 + rbx1) / 2 + (rng() - 0.5) * 0.8, r = rng();
-    if (r < 0.35) cordyline(solid, x, z, 1.0 + rng() * 0.4);
-    else shrub(solid, x, z, 0.4 + rng() * 0.3, PALETTE.tree.leaves[Math.floor(rng() * 5)]);
+    if (r < 0.35) cordyline(x, z, 1.0 + rng() * 0.4);
+    else shrub(x, z, 0.4 + rng() * 0.3, PALETTE.tree.leaves[Math.floor(rng() * 5)]);
   }
-  shrub(solid, rbx1 - 0.6, BOUNDARY_Z - 1.4, 0.9, PALETTE.tree.leaves[2]);
+  shrub(rbx1 - 0.6, BOUNDARY_Z - 1.4, 0.9, PALETTE.tree.leaves[2]);
   // Garden spike lights.
   for (const x of [-6.3, -3.5, -0.9]) lamps.push(new THREE.BoxGeometry(0.07, 0.12, 0.07).translate(x, 0.16, bedZ1 - 0.15));
 
@@ -398,7 +366,7 @@ export function buildHeroHouse(lot, terrain) {
   hillsHoist(solid, 4.0, -8.6);
   wheelieBin(solid, F.x0 + 0.6, -1.0, H.binLidRed);
   wheelieBin(solid, F.x0 + 0.6, -1.9, H.binLidYellow);
-  for (const [x, z, s] of DIM.gums) gumTree(solid, x, z, s);
+  for (const [x, z, s] of DIM.gums) gumTree(x, z, s);
 
   // ---- Draped ground details: lawn stripes, side path, driveway joints ------------------
   {
@@ -438,6 +406,10 @@ export function buildHeroHouse(lot, terrain) {
   });
   group.add(doors.group);
   group.updateMatrixWorld(true);
+  for (const p of garden.splice(0)) {
+    const w = group.localToWorld(new THREE.Vector3(p.x, p.y, p.z)), o = { scale: p.scale, rot: lot.rot + p.x * 3.7 + p.z * 1.9, tint: p.tint, bloom: p.bloom || undefined };
+    if (p.id === 'tree.gum') plantTree('gum', w.x, w.y, w.z, o); else plantSmall(p.id, w.x, w.y, w.z, o);
+  }
 
   // ---- Colliders (world space boxes) ------------------------------------------------------
   const c = Math.cos(lot.rot), s = Math.sin(lot.rot);

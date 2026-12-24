@@ -48,6 +48,7 @@ import { createJitterMonitor } from './utils/jitterMonitor.js';
 import { createCutscene } from './camera/cutscene.js';
 import { addEmergencyKit } from './vehicles/emergency.js';
 import { updatePeopleView } from './player/characterModel.js';
+import { updateScatter, scatterStats } from './world/scatter.js';
 import { updateVehicleView } from './vehicles/vehicleView.js';
 import { hideProp } from './town/townKit.js';
 import { createPlayerWeapons } from './weapons/playerWeapons.js';
@@ -84,7 +85,7 @@ document.getElementById('app').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.25, 2000);
 
-await Promise.all([loadSurfaces(renderer), loadPack('cars'), loadPack('people')]);
+await Promise.all([loadSurfaces(renderer), loadPack('cars'), loadPack('people'), loadPack('plants')]);
 const lighting = createLighting(scene, renderer);
 const pipeline = createPipeline(renderer, { sun: lighting.sun, lighting });
 const world = buildWorld(scene);
@@ -234,7 +235,7 @@ window.addEventListener('resize', () => {
 
 window.__gta = {
   pipeline, music, musicUi, farmMachinery, farmAudio, industryMachinery, powerAudio,
-  ready: false, stats: () => overlay.stats(), world, scene, renderer, camera, controls, physics, RAPIER, vehicles, lighting, peds, traffic, mirrors, combat, breakables, wallet, particles, spawns, wanted, police, theft, minimap, cyclists, viewmodel, cutscene, weapons, copGuns, crimes, nav, mapUI, gunShop, shopMenu, landmarks, airport, jitter, speeding, limitHud, speedCams, trafficCops, pullOver, skyLife, ambience, shopLight, dayCycle,
+  ready: false, stats: () => overlay.stats(), world, scatterStats, scene, renderer, camera, controls, physics, RAPIER, vehicles, lighting, peds, traffic, mirrors, combat, breakables, wallet, particles, spawns, wanted, police, theft, minimap, cyclists, viewmodel, cutscene, weapons, copGuns, crimes, nav, mapUI, gunShop, shopMenu, landmarks, airport, jitter, speeding, limitHud, speedCams, trafficCops, pullOver, skyLife, ambience, shopLight, dayCycle,
   debug: createDebugApi({ world, vehicles, controls, camera, lighting }),
 };
 const timer = new THREE.Timer();
@@ -302,6 +303,7 @@ renderer.setAnimationLoop(() => {
   musicUi.update(rdt, musicDriving, controls.input.pointerLocked, controls.cameraMode === 'cinematic', cutscene.active, musicMenuOpen());
   controls.input.endFrame();
   updateVehicleView(scene, camera);
+  updateScatter(scene, camera);
   updatePeopleView(camera);
   renderer.info.reset();
   pipeline.render(scene, camera, rdt);

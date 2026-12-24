@@ -86,6 +86,11 @@ export const PALETTE = {
     trunk: '#6b5140',
     trunkPale: '#b7a58e',
     leaves: ['#5b7f3c', '#6f8f43', '#4c6e3b', '#879a5a', '#7a9a62'],
+    jacaranda: '#9a86cf',     // flowering jacaranda crown
+    pine: ['#47683f', '#527447', '#3f5f3d'],
+    palm: ['#5f9a48', '#6fa14c', '#558a42'],
+    palmTrunk: '#8f7a60',
+    bloom: ['#e07ab0', '#f2d23a', '#f4f1e8', '#d8553e'],
   },
 
   // 62 Grand Terrace, matched to the reference photo (reference/house62/).

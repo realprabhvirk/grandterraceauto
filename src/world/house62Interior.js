@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { PALETTE } from '../art/palette.js';
 import { MAT } from '../art/materials.js';
 import { box, boxB, cylinder, icosa, merge } from '../utils/geom.js';
+import { flatModel } from '../art/assets.js';
 import { partition } from './wallSlab.js';
 
 const I = PALETTE.interior;
@@ -82,7 +83,7 @@ function wardrobe(s, x, y, z, w, d) {
 }
 function plant(s, x, y, z, r = 0.3) {
   s.push(cylinder(0.16, 0.12, 0.3, 8, x, y, z, I.pot));
-  s.push(icosa(r, 1, x, y + 0.3 + r * 0.8, z, I.plant, { sy: 1.2, jitter: 0.12 }));
+  s.push(flatModel('cordyline', { paint: I.plant, paintb: '#6f9a4a' }, 0).scale(r * 2.9, r * 3.4, r * 2.9).translate(x, y + 0.27, z));
 }
 
 function furniture(s, lamps) {

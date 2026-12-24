@@ -2,10 +2,12 @@
 // signs. Static: bus shelters. Also builds the pedestrian loops round every block.
 import * as THREE from 'three';
 import { MAT } from '../art/materials.js';
-import { box, boxB, cylinder, icosa, merge } from '../utils/geom.js';
+import { box, cylinder, merge } from '../utils/geom.js';
 import { PALETTE } from '../art/palette.js';
 import { T } from './townPlan.js';
 import { frame } from './townKit.js';
+import { ModelSet } from '../world/scatter.js';
+import { treeColours } from '../world/plants.js';
 
 function instanced(geo, mat, items, shadow = true) {
   const mesh = new THREE.InstancedMesh(geo, mat === MAT.solid ? MAT.instanced : mat, Math.max(1, items.length));
@@ -49,14 +51,8 @@ export function buildTownProps({ plan, rng, chunk, atlas, avoid }) {
 
   // --- Street trees ------------------------------------------------------------------------------
   const trees = spots(kerb + 1.1, 16).filter((p) => !(Math.abs(p.z - Z[1]) < 12 && p.x > X[0] && p.x < X[1] && p.z > Z[1])).map((p) => ({ ...p, y, s: rng.range(0.85, 1.15), rot: rng.range(0, 6.28) }));
-  const treeGeo = merge([
-    cylinder(0.13, 0.18, 3.2, 6, 0, 0, 0, PALETTE.tree.trunk),
-    boxB(1.1, 0.12, 1.1, 0, 0, 0, '#6d5a48'),
-    icosa(1.7, 0, 0, 4.2, 0, '#5f8a45', { sy: 0.9 }),
-    icosa(1.2, 0, 0.6, 5.2, 0.3, '#6f9a52', { sy: 0.85 }),
-  ]);
-  const treeMesh = instanced(treeGeo, MAT.solid, trees);
-  group.add(treeMesh);
+  const treeMesh = new ModelSet('tree.street', treeColours('tree.street'));
+  trees.forEach((t, i) => { const m = new THREE.Matrix4().makeRotationY(Math.round(t.rot / (Math.PI / 2)) * (Math.PI / 2)).scale(new THREE.Vector3(t.s, t.s, t.s)).setPosition(t.x, t.y, t.z); treeMesh.add(m, PALETTE.tree.leaves[i % 2]); });
   defs.push({ name: 'streetTree', meshes: [{ mesh: treeMesh, mode: 'follow' }], items: trees, r: 0.2, h: 3.2, toughness: 9, carDamage: 18 });
 
   // --- Street lights (kerb side, opposite phase to the trees) -----------------------------------

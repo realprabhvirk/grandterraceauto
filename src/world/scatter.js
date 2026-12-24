@@ -1,0 +1,104 @@
+// Every small thing that stands around the world in numbers (plants, street furniture): instances of
+// Blender models, drawn with one call per model, detail level and light range. Placement code calls
+// place() or keeps a ModelSet (breakables move their own matrices); updateScatter() decides each frame
+// what is worth drawing from where the camera is.
+import * as THREE from 'three';
+import { modelGeometry, setLod, modelMeta } from '../art/assets.js';
+import { MAT } from '../art/materials.js';
+import { SCATTER } from './scatterConfig.js';
+
+const sets = [], shared = new Map();
+const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _c = new THREE.Color();
+const Y = new THREE.Vector3(0, 1, 0), _cp = new THREE.Vector3(), _f = new THREE.Frustum(), _pv = new THREE.Matrix4();
+
+/**
+ * A growing list of matrices for one model + colour scheme. It answers to the parts of InstancedMesh that
+ * placement and breakable code use (setMatrixAt, getMatrixAt, instanceMatrix.needsUpdate, count).
+ */
+export class ModelSet {
+  constructor(id, colours = {}, { material = MAT.instancedPaint, shadow = true, kind = null, group = null } = {}) {
+    this.id = id; this.colours = colours; this.material = material; this.shadow = shadow; this.group = group;
+    this.view = SCATTER[kind || id] || SCATTER[id.split('.')[0]] || SCATTER.default;
+    this.matrices = []; this.tints = []; this.count = 0; this.visible = true; this.isModelSet = true; this.userData = {};
+    this.instanceMatrix = { needsUpdate: false };
+    this.name = `scatter-${id}`;
+    sets.push(this);
+  }
+  add(m, tint = null) { this.matrices.push(m.clone()); this.tints.push(tint == null ? null : new THREE.Color(tint)); return this.count++; }
+  setMatrixAt(i, m) { while (this.count <= i) this.add(_m.identity()); this.matrices[i].copy(m); }
+  getMatrixAt(i, m) { m.copy(this.matrices[i]); }
+  setColorAt(i, c) { this.tints[i] = new THREE.Color(c); }
+  computeBoundingSphere() {}
+}
+
+/** Stand one model at x, y, z. Returns { set, i } so the caller can move or hide it later. */
+export function place(id, x, y, z, { rot = 0, scale = 1, tint = null, colours, group = null } = {}) {
+  const key = `${id}|${colours ? JSON.stringify(colours) : ''}|${group?.uuid || ''}`;
+  let set = shared.get(key);
+  if (!set) shared.set(key, (set = new ModelSet(id, colours, { group })));
+  _q.setFromAxisAngle(Y, rot);
+  _s.set(...(Array.isArray(scale) ? scale : [scale, scale, scale]));
+  return { set, i: set.add(_m.compose(_p.set(x, y, z), _q, _s), tint) };
+}
+/** Collision height etc. baked with the model. */
+export const metaOf = (id) => modelMeta(id);
+
+const out = new Map(); // material uuid | id | colours -> [mesh per lod]
+let parent = null;
+function meshes(set) {
+  const key = `${set.id}|${JSON.stringify(set.colours)}|${set.material.uuid}|${set.shadow}`;
+  let e = out.get(key);
+  if (!e) {
+    const cap = Math.max(1, sets.filter((s) => s.id === set.id && s.material === set.material && s.shadow === set.shadow && JSON.stringify(s.colours) === JSON.stringify(set.colours)).reduce((n, s) => n + s.count, 0));
+    const probe = modelGeometry(set.id, set.colours), n = probe.userData.lods.length;
+    e = { r: probe.boundingSphere.radius, c: probe.boundingSphere.center.clone(), lods: [] };
+    for (let l = 0; l < n; l++) {
+      const g = l ? new THREE.BufferGeometry() : probe; // every level draws from the same buffers
+      if (l) { for (const k in probe.attributes) g.setAttribute(k, probe.attributes[k]); g.setIndex(probe.index); g.userData.lods = probe.userData.lods; }
+      setLod(g, l);
+      const m = new THREE.InstancedMesh(g, set.material, cap);
+      m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      m.setColorAt(0, _c.set('#ffffff')); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
+      m.castShadow = set.shadow; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.visible = false;
+      m.name = `${set.name}-${l}`;
+      parent.add(m);
+      e.lods.push(m);
+    }
+    out.set(key, e);
+  }
+  return e;
+}
+
+const last = { p: new THREE.Vector3(1e9, 0, 0), d: new THREE.Vector3(), fov: 0 }, _d = new THREE.Vector3();
+let ticks = 0;
+/** Refill the instance lists when the view has moved enough to matter (or something was moved). */
+export function updateScatter(scene, camera) {
+  if (!parent) { parent = new THREE.Group(); parent.name = 'scatter'; scene.add(parent); }
+  camera.getWorldPosition(_cp); camera.getWorldDirection(_d);
+  let dirty = ticks++ % 30 === 0 || last.p.distanceToSquared(_cp) > 1 || last.d.dot(_d) < 0.9986 || Math.abs(last.fov - camera.fov) > 1;
+  for (const s of sets) if (s.instanceMatrix.needsUpdate) { dirty = true; s.instanceMatrix.needsUpdate = false; }
+  if (!dirty) return;
+  last.p.copy(_cp); last.d.copy(_d); last.fov = camera.fov;
+  const zoom = Math.tan(THREE.MathUtils.degToRad(Math.min(camera.fov, 75)) / 2) / Math.tan(Math.PI / 6);
+  camera.updateMatrixWorld();
+  _f.setFromProjectionMatrix(_pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  for (const e of out.values()) for (const m of e.lods) m.count = 0;
+  const pl = _f.planes;
+  for (const s of sets) {
+    if (!s.count || !s.visible || (s.group && !s.group.visible)) continue;
+    const e = meshes(s), v = s.view, M = s.matrices, white = _c.set('#ffffff');
+    for (let i = 0; i < s.count; i++) {
+      const a = M[i].elements, sx = Math.hypot(a[0], a[1], a[2]);
+      if (sx < 1e-4) continue;
+      const x = a[12], y = a[13] + e.c.y * sx, z = a[14], flat = Math.hypot(x - _cp.x, y - _cp.y, z - _cp.z), d = flat * zoom;
+      if (d > v.far) continue;
+      const r = e.r * sx + 1.5;
+      // Behind the camera only matters while its shadow can still fall into view.
+      if (flat > r + SCATTER.shadowKeep) { let seen = true; for (let k = 0; k < 6 && seen; k++) if (k !== 4 && pl[k].normal.x * x + pl[k].normal.y * y + pl[k].normal.z * z + pl[k].constant < -r - 4) seen = false; if (!seen) continue; }
+      const lod = d < v.near ? 0 : d < v.mid ? 1 : 2, m = e.lods[Math.min(lod, e.lods.length - 1)];
+      m.setMatrixAt(m.count, M[i]); m.setColorAt(m.count++, s.tints[i] || white);
+    }
+  }
+  for (const e of out.values()) for (const m of e.lods) { m.visible = m.count > 0; if (m.visible) { m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, m.count * 16); m.instanceMatrix.needsUpdate = true; m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, m.count * 3); m.instanceColor.needsUpdate = true; } }
+}
+export const scatterStats = () => ({ sets: sets.length, instances: sets.reduce((n, s) => n + s.count, 0), drawn: [...out.values()].flatMap((e) => e.lods).reduce((n, m) => n + m.count, 0), calls: [...out.values()].flatMap((e) => e.lods).filter((m) => m.visible).length });

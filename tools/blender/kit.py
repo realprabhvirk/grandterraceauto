@@ -20,6 +20,7 @@ class Part:
     def __init__(self):
         self.v, self.f, self.s, self.sm = [], [], [], []
         self.uv, self.sway, self.bone = {}, {}, {}
+        self.nrm, self.shade = {}, {}  # optional fixed normals and occlusion per vertex (foliage)
 
     def add(self, verts, faces, slot, smooth=True, sway=None, bone=None, uvs=None):
         o = len(self.v)
@@ -44,7 +45,8 @@ class Part:
         for f, s, sm in zip(other.f, other.s, other.sm):
             g = tuple(o + k for k in f)
             self.f.append(g[::-1] if flip else g); self.s.append(s); self.sm.append(sm)
-        for a, b in ((self.uv, other.uv), (self.sway, other.sway), (self.bone, other.bone)):
+        for k, val in other.nrm.items(): self.nrm[o + k] = (m.to_3x3() @ Vector(val)).normalized() if m else val
+        for a, b in ((self.uv, other.uv), (self.sway, other.sway), (self.bone, other.bone), (self.shade, other.shade)):
             for k, val in b.items(): a[o + k] = val
         return self
 
@@ -245,6 +247,9 @@ def bake(part, angle=38, ao=None, ao_dist=0.6, rays=40, ground=None, weld=1e-5, 
                     occ += 1 - best / ao_dist
                 memo[key] = max(ao_floor, 1 - ao * occ / len(H))
             A[i] = memo[key]
+    for i in range(ntri * 3):
+        if SRC[i] in part.nrm: N[i] = part.nrm[SRC[i]]
+        if SRC[i] in part.shade: A[i] = part.shade[SRC[i]]
     bm.free(); bpy.data.meshes.remove(me)
     return dict(P=P, N=N, slot=SL, src=SRC, ao=A, slots=slots, part=part)
 
@@ -289,7 +294,7 @@ class Pack:
             slot = np.array(sm)[b['slot']]
             layer = np.array([LAYERS.index(s.split('@')[1]) if '@' in s else 0 for s in self.slots])[slot]
             sway = np.array([part.sway.get(s, 0) for s in b['src']]); bone = np.array([part.bone.get(s, 0) for s in b['src']])
-            if not part.bone: bone = np.array([255 if s.startswith('paint@') else 0 for s in self.slots])[slot]  # tint mask for instanced copies
+            if not part.bone: bone = np.array([255 if s.split('@')[0] in ('paint', 'paintb') else 0 for s in self.slots])[slot]  # tint mask for instanced copies
             q = np.rint(np.clip(b['N'], -1, 1) * 32767).astype('<i2')
             aoq = np.rint(np.clip(1 - b['ao'], 0, 1) * 255).astype('u1')
             rec = np.zeros(n, dtype=[('p', '<f4', 3), ('n', '<i2', 4), ('uv', '<f4', 2), ('s', 'u1', 4), ('c', '<u2')])

@@ -4,6 +4,8 @@ import { PALETTE as P } from '../art/palette.js';
 import { MAT } from '../art/materials.js';
 import { box,boxB,cylinder,icosa,paint,painted,merge } from '../utils/geom.js';
 import { makeRng } from '../utils/rng.js';
+import { ModelSet } from '../world/scatter.js';
+import { treeColours } from '../world/plants.js';
 import { makeChunk,frame,createSignAtlas } from '../town/townKit.js';
 import { buildHouses } from '../world/houses.js';
 import { gableRoof } from '../world/houseParts.js';
@@ -11,16 +13,7 @@ import { FARM } from './farmConfig.js';
 import { FARM_NIGHT as NIGHT } from '../audio/farmAudioConfig.js';
 import { buildFarmShop } from './farmShop.js';
 
-const cropGeometry=new Map();
-function cropGeo(kind){
-  if(cropGeometry.has(kind))return cropGeometry.get(kind);
-  const colour=kind==='wheat'?P.town.yellow:kind==='maize'?P.ground.grassDark:P.tree.leaves[1];
-  const parts=[boxB(.09,1,.09,0,0,0,colour)];
-  if(kind==='vegetables')parts.push(icosa(.35,0,0,.3,0,colour,{sy:.6}));
-  else if(kind==='wheat')parts.push(icosa(.14,0,0,1.05,0,colour,{sy:1.8}));
-  else for(const side of [-1,1])parts.push(box(.7,.1,.2,side*.24,.65,0,colour,{rotY:side*.5}));
-  const geo=merge(parts);cropGeometry.set(kind,geo);return geo;
-}
+const CROP={wheat:{crop:P.town.yellow,ear:P.ground.grassDry},maize:{crop:P.ground.grassDark,ear:P.town.yellow},vegetables:{crop:P.tree.leaves[1],ear:P.tree.leaves[4]}};
 
 export function buildFarms({parent,terrain,hooks={}}){
   const out={farms:[],chunks:[],colliders:[],trunks:[],places:[],updaters:[],cultivated:[],water:[],npcSpots:[],shops:[],doors:[],toggles:[],targets:[]},staff=[];
@@ -88,19 +81,18 @@ export function buildFarms({parent,terrain,hooks={}}){
       fence(b.x0,b.z1,mid-gap,b.z1);fence(mid+gap,b.z1,b.x1,b.z1);feature('paddock',{x:mid,z:(b.z0+b.z1)/2});
     }
     for(const b of cfg.fields){
-      const countX=Math.floor((b.x1-b.x0)/FARM.plantStep),countZ=Math.floor((b.z1-b.z0)/FARM.plantStep),count=countX*countZ;
-      const mesh=new THREE.InstancedMesh(cropGeo(b.kind),MAT.instanced,count);mesh.name=`crop-${cfg.id}-${b.kind}`;mesh.receiveShadow=true;
+      const countX=Math.floor((b.x1-b.x0)/FARM.rowStep),countZ=Math.floor((b.z1-b.z0)/FARM.plantStep),cr=makeRng(FARM.seed+fi*17+Math.round(b.x0));
+      const mesh=new ModelSet(`crop.${b.kind}`,CROP[b.kind],{shadow:false,group});
       for(let iz=0;iz<countZ;iz++)for(let ix=0;ix<countX;ix++){
-        const x=b.x0+(ix+.5)*(b.x1-b.x0)/countX,z=b.z0+(iz+.5)*(b.z1-b.z0)/countZ;
-        position.set(x,terrain.getHeight(x,z),z);q.setFromAxisAngle(Y,r.range(-.3,.3));scale.set(r.range(.7,1.05),r.range(.55,b.kind==='maize'?1.9:1.2),r.range(.7,1.05));matrix.compose(position,q,scale);mesh.setMatrixAt(iz*countX+ix,matrix);
-      }mesh.computeBoundingSphere();group.add(mesh);fields.push({mesh,bounds:{...b},kind:b.kind});
+        const x=b.x0+(ix+.5)*(b.x1-b.x0)/countX+cr.range(-.08,.08),z=b.z0+(iz+.5)*(b.z1-b.z0)/countZ+cr.range(-.18,.18);
+        position.set(x,terrain.getHeight(x,z),z);q.setFromAxisAngle(Y,cr.range(0,6.28));scale.set(cr.range(.85,1.15),cr.range(.8,b.kind==='maize'?1.7:1.15),cr.range(.85,1.15));if(b.kind==='vegetables')scale.multiplyScalar(1.15);matrix.compose(position,q,scale);mesh.add(matrix);
+      }fields.push({mesh,bounds:{...b},kind:b.kind});
       const f=F((b.x0+b.x1)/2,(b.z0+b.z1)/2);ch.box(f,b.x1-b.x0,.004,b.z1-b.z0,0,.002,0,P.ground.soil);feature('crop',{x:f.cx,z:f.cz});out.cultivated.push({...b});
     }
-    const treeGeo=merge([cylinder(.15,.22,1.8,6,0,0,0,P.tree.trunk),icosa(1.5,0,0,2.25,0,P.tree.leaves[2],{sy:.8}),icosa(1.15,0,.55,2.65,.2,P.tree.leaves[1],{sy:.8}),icosa(.12,0,.9,1.9,.8,P.town.fuelRed),icosa(.12,0,-.8,2.5,-.5,P.town.yellow)]);
     const orchardSpots=[],o=cfg.orchard;
     for(let z=o.z0+2;z<=o.z1-2;z+=o.step)for(let x=o.x0+2;x<=o.x1-2;x+=o.step)orchardSpots.push({x,z});
-    const orchardMesh=new THREE.InstancedMesh(treeGeo,MAT.instanced,orchardSpots.length),trunks=[];orchardMesh.name=`orchard-${cfg.id}`;orchardMesh.castShadow=orchardMesh.receiveShadow=true;
-    orchardSpots.forEach((p,i)=>{const y=terrain.getHeight(p.x,p.z),s=r.range(.88,1.12);position.set(p.x,y,p.z);q.setFromAxisAngle(Y,r.range(0,6.28));scale.setScalar(s);matrix.compose(position,q,scale);orchardMesh.setMatrixAt(i,matrix);trunks.push({x:p.x,y,z:p.z,r:.22*s,h:1.8*s});});orchardMesh.computeBoundingSphere();group.add(orchardMesh);out.trunks.push(...trunks);feature('orchard',{x:(o.x0+o.x1)/2,z:(o.z0+o.z1)/2});
+    const orchardMesh=new ModelSet('tree.fruit',treeColours('tree.fruit'),{group}),trunks=[];
+    orchardSpots.forEach((p,i)=>{const y=terrain.getHeight(p.x,p.z),s=r.range(.88,1.12);position.set(p.x,y,p.z);q.setFromAxisAngle(Y,r.range(0,6.28));scale.setScalar(s);matrix.compose(position,q,scale);orchardMesh.add(matrix,P.tree.leaves[i%3]);trunks.push({x:p.x,y,z:p.z,r:.22*s,h:1.8*s});});out.trunks.push(...trunks);feature('orchard',{x:(o.x0+o.x1)/2,z:(o.z0+o.z1)/2});
 
     for(let k=0;k<6;k++){const x=cfg.hay.x+(k%3)*1.6,z=cfg.hay.z+Math.floor(k/3)*1.5,f=F(x,z);block('hay',f,1.2,.9,1.1,0,0,0,P.ground.grassDry);ch.box(f,.07,.94,1.13,-.3,0,0,P.town.wood);ch.box(f,.07,.94,1.13,.3,0,0,P.town.wood);}feature('hay',cfg.hay);
     {const p=cfg.scarecrow,f=F(p.x,p.z);block('scarecrow',f,.1,2.5,.1,0,0,0,P.tree.trunk);ch.box(f,1.5,.12,.12,0,1.7,0,P.tree.trunk);ch.box(f,.55,.7,.3,0,1.3,0,P.npc.shirts[2]);ch.solid.push(icosa(.2,0,p.x,f.y+2.25,p.z,P.npc.skins[1]));ch.solid.push(cylinder(.35,.35,.06,8,p.x,f.y+2.45,p.z,P.ground.grassDry));feature('scarecrow',p);}

@@ -6,6 +6,7 @@ import { MAT } from '../art/materials.js';
 import { box, boxB, cylinder, icosa, merge, painted } from '../utils/geom.js';
 import { PALETTE } from '../art/palette.js';
 import { T } from './townPlan.js';
+import { plantTree } from '../world/plants.js';
 
 const C = PALETTE.town;
 
@@ -14,8 +15,9 @@ function bench(list, x, y, z, rot) {
   const m = new THREE.Matrix4().makeRotationY(rot).setPosition(x, y, z);
   for (const q of g) list.push(q.applyMatrix4(m));
 }
-function tree(list, x, y, z, s = 1, tint = '#5f8a45') {
-  list.push(cylinder(0.16 * s, 0.22 * s, 3.6 * s, 6, x, y, z, PALETTE.tree.trunk), icosa(2.2 * s, 0, x, y + 4.6 * s, z, tint, { sy: 0.85 }), icosa(1.5 * s, 0, x + 0.8 * s, y + 5.6 * s, z + 0.4 * s, '#6f9a52', { sy: 0.8 }));
+function tree(k, x, y, z, s = 1, tint = '#5f8a45') {
+  const kind = k % 4 === 3 ? 'gum' : 'shade';
+  plantTree(kind, x, y - 0.05, z, { scale: s * (kind === 'gum' ? 0.85 : 1.1), rot: k * 2.4, tint: k % 5 === 2 ? PALETTE.tree.jacaranda : tint });
 }
 
 /** Central Gardens: x 429..511, z -56..35.7 (behind the south shops of Terrace Pde). */
@@ -43,7 +45,7 @@ export function buildCentralGardens(ch, atlas, rng) {
     const x = rng.range(x0 + 3, x1 - 3), z = rng.range(z0 + 4, z1 - 3);
     if (Math.abs(x - cx) < 4 || Math.abs(z - cz) < 4 || Math.hypot(x - cx, z - cz) < 16 || Math.hypot(x - bx, z - bz) < 8) continue;
     const s = rng.range(0.9, 1.25);
-    tree(S, x, y, z, s);
+    tree(k, x, y, z, s);
     trunks.push({ x, y, z, r: 0.22 * s, h: 3.6 * s });
   }
   atlas.sign({ rot: 0, y, toW: (lx, lz) => ({ x: cx + lx, z: z1 - 0.2 + lz }) }, atlas.row('CENTRAL GARDENS', '#2f6b5a', '#f4f1e8'), 6, 0.6, 0, 2.2, 0.12);
@@ -113,7 +115,7 @@ export function buildWattlePark(site, terrain, atlas, rng) {
     const x = cx + Math.cos(a) * rx * r, z = cz + Math.sin(a) * rz * r;
     if (Math.hypot(x - sx, z - sz) < 6) continue;
     const s = rng.range(0.85, 1.2);
-    tree(S, x, H(x, z), z, s, '#6a8f3e');
+    tree(k, x, H(x, z), z, s, '#6a8f3e');
     trunks.push({ x, y: H(x, z), z, r: 0.22 * s, h: 3.6 * s });
   }
   const signX = cx - rx - 3, signZ = cz, signY = H(signX, signZ);

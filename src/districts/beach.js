@@ -8,30 +8,16 @@ import { staticCar } from '../town/townBuildings.js';
 import { BEACH, WATER_Y, beachHeight, TOWN } from '../world/terrain.js';
 import { cylinder, paint, merge } from '../utils/geom.js';
 import { makeRng } from '../utils/rng.js';
+import { PALETTE } from '../art/palette.js';
+import { plantTree } from '../world/plants.js';
 
 export const PIER = { x: 800, z0: BEACH.prom - 1, z1: 205, w: 5.2, y: TOWN.h };
 const SAND = '#e6d3a3', WOOD = '#9a7650', RAIL = '#e8e4d8';
 
 function palm(ch, x, z, y, rng) {
-  const h = 6 + rng.next() * 3, lean = (rng.next() - 0.5) * 0.5, segs = 5;
-  let px = x, pz = z, py = y;
-  const dirA = rng.next() * Math.PI * 2;
-  for (let k = 0; k < segs; k++) {
-    const t = (k + 1) / segs, nx = x + Math.cos(dirA) * lean * h * t * t, nz = z + Math.sin(dirA) * lean * h * t * t, ny = y + h * t;
-    const len = Math.hypot(nx - px, ny - py, nz - pz);
-    const g = new THREE.CylinderGeometry(0.17 - k * 0.015, 0.22 - k * 0.015, len, 6);
-    g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(nx - px, ny - py, nz - pz).normalize()));
-    g.translate((px + nx) / 2, (py + ny) / 2, (pz + nz) / 2);
-    ch.solid.push(paint(g, '#8a6a48', 0.06));
-    px = nx; py = ny; pz = nz;
-  }
-  for (let f = 0; f < 7; f++) {
-    const a = (f / 7) * Math.PI * 2 + rng.next() * 0.3;
-    const leaf = new THREE.ConeGeometry(0.55, 3.4, 4).rotateX(Math.PI / 2).translate(0, 0, 1.7);
-    leaf.scale(1, 0.25, 1);
-    leaf.rotateX(0.35).rotateY(a).translate(px, py, pz);
-    ch.solid.push(paint(leaf, f % 2 ? '#4f8a3e' : '#5f9a48', 0.08));
-  }
+  const h = 6 + rng.next() * 3, lean = (rng.next() - 0.5) * 0.5, dirA = rng.next() * Math.PI * 2;
+  for (let f = 0; f < 7; f++) rng.next(); // keep the seeded stream of everything placed after the palms
+  plantTree('palm', x, y - 0.03, z, { scale: [0.6 + Math.abs(lean) * 2.4, h / 6.6, 0.6 + Math.abs(lean) * 2.4].map((v, i) => (i === 1 ? v : Math.max(0.95, v))), rot: dirA, tint: PALETTE.tree.palm[Math.floor(h * 10) % 3] });
   ch.colliders.push({ x, y: y + 2, z, hx: 0.25, hy: 2, hz: 0.25, rot: 0 });
 }
 

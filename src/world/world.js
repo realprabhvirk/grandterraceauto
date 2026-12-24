@@ -62,7 +62,6 @@ export function buildWorld(scene) {
   const ruralIndex = new RoadIndex(rural.roads);
   const clearOfRural = p => !ruralIndex.nearest(p.x, p.z, 12);
   const trees = buildTrees([...layout.treeSpots, ...bushSpots(network, layout).filter(clearOfPark)].filter(clearOfRural), terrain);
-  scene.add(trees.group);
 
   const hero = buildHeroHouse(layout.hero, terrain);
   if (hero) scene.add(hero.group);
