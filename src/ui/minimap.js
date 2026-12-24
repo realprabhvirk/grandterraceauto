@@ -89,7 +89,7 @@ export function createMinimap(world) {
       if (route.length > 1) drawRoute(g, route, nav, (x, z) => P(x, z), 3);
       if (waypoint) { const [x, z] = P(waypoint.x, waypoint.z), [fx, fz] = edge(x, z, 7); g.fillStyle = '#ffcf4a'; g.strokeStyle = '#241e1a'; g.lineWidth = 1.5; g.beginPath(); g.arc(fx, fz, 5, 0, Math.PI * 2); g.fill(); g.stroke(); }
       g.font = '700 13px "Bahnschrift Condensed",Bahnschrift,"Arial Narrow",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      drawStreetNames(g, world.network.allRoads, (x, z) => P(x, z), { major: true, w: SIZE, h: SIZE, scale: 1 });
+      drawStreetNames(g, kept ? world.abroadRoads || [] : world.network.allRoads, (x, z) => P(x, z), { major: true, w: SIZE, h: SIZE, scale: 1 });
       markers.length = 0;
       for (const pl of sortPlaces((world.places || []).filter((q) => !ICON[q.kind]?.fullOnly))) {
         const [x, z] = P(pl.x, pl.z);

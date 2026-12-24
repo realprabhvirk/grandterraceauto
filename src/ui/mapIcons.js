@@ -28,6 +28,9 @@ export const ICON = {
   airport: { c: '#2f6fc0', label: 'Airport', pri: 9 },
   lake: { c: '#3f8fb0', label: 'Lakes', pri: 4 },
   boat: { c: '#2a6f98', label: 'Boats', pri: 6 },
+  hotel: { c: '#c0622a', label: 'Hotel, villas', pri: 7 },
+  valet: { c: '#b8862a', label: 'Valet: your car', pri: 8 },
+  train: { c: '#8a6a1a', label: 'Metro', pri: 5 },
   army: { c: '#5c6340', label: 'Army base', pri: 8 },
   ramp: { c: '#3a8a4a', label: 'Highway on/off ramp', pri: 5 },
 };
@@ -39,6 +42,8 @@ export const GLYPH = {
   home: 'M12 3L2 12h3v8h5v-6h4v6h5v-8h3z', police: 'M12 2l8 3v6c0 5-3.4 9-8 11-4.600-2-8-6-8-11V5zM12 7l-1.300 3H7.500l2.600 2-1 3.200 2.900-2 2.900 2-1-3.200 2.600-2h-3.200z', hospital: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z', chemist: 'M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z',
   guns: 'M2 7h18l2 2v3h-9l-1 3H9l-2 6H3l2-9H2z', store: 'M4 8h16l-1 13H5zM8 8a4 4 0 0 1 8 0h-2a2 2 0 0 0-4 0z', shop: 'M3 4h18l1 6h-2v10H4V10H2zM7 12v5h4v-5zM13 12v8h4v-8z', food: 'M5 2h2v6h1V2h2v6h1V2h2v7a3 3 0 0 1-2.500 3V22h-3V12A3 3 0 0 1 5 9zM16 2c3 1 4 5 3 11h-1v9h-2z',
   clothes: 'M8 3l4 2 4-2 6 4-3 5-2-1v10H7V11l-2 1-3-5z', petrol: 'M4 3h10v9h2a2 2 0 0 1 2 2v3h1V9l-3-3 1.500-1.500L21 8v9a2.500 2.500 0 0 1-5 0v-3h-2v7H4zM6 5v5h6V5z', park: 'M12 2l6 8h-3l4 6h-6v6h-2v-6H5l4-6H6z', landmark: 'M12 2l10 5v2H2V7zM4 10h3v8H4zM10.500 10h3v8h-3zM17 10h3v8h-3zM2 19h20v3H2z',
+  hotel: 'M2 5h2.500v7H11V8h7a4 4 0 0 1 4 4v8h-2.500v-3.500h-15V20H2zM7.700 7a2 2 0 1 0 .01 0z',
+  valet: 'M5 5h14l2.500 6v8h-3.500v-2H6v2H2.500v-8zM6.500 7L5 11h14l-1.500-4zM6 12.500a1.300 1.300 0 1 0 .01 0zM18 12.500a1.300 1.300 0 1 0 .01 0z', train: 'M7 2h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3l2 4h-2.500l-1-2h-7l-1 2H5l2-4a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3zM6.500 5v5h11V5zM8 12.500a1.500 1.500 0 1 0 .01 0zM16 12.500a1.500 1.500 0 1 0 .01 0z',
   beach: 'M13 3a9 9 0 0 1 8 8l-7.500-2L18 21h-2.500L11 8.500 4 7a9 9 0 0 1 9-4zM2 21h20v1.500H2z', lake: 'M2 8q2.500-3 5 0t5 0 5 0 5 0v3q-2.500 3-5 0t-5 0-5 0-5 0zM2 15q2.500-3 5 0t5 0 5 0 5 0v3q-2.500 3-5 0t-5 0-5 0-5 0z', school: 'M12 4L1 9l11 5 8-3.600V17h2V9zM5 13v4c4 3.500 10 3.500 14 0v-4l-7 3.200z', industry: 'M2 21V9l6 4V9l6 4V3h6v18zM5 15v3h3v-3zM11 15v3h3v-3z',
   camera: 'M3 7h4l2-3h6l2 3h4v13H3zM12 9.500a4 4 0 1 0 .01 0z', radar: 'M12 3a9 9 0 0 1 9 9h-3a6 6 0 0 0-6-6zM12 8a4 4 0 0 1 4 4h-4zM9 13l3 3-4 6H4z', airport: 'M12 2c1.200 0 2 1.500 2 4v3.500l8 5V17l-8-2.500v4l2.500 2V22L12 21l-4.500 1v-1.500l2.500-2v-4L2 17v-2.500l8-5V6c0-2.500.8-4 2-4z', boat: 'M11 2h2v3h5v5l3 1.500-3 7.500q-1.500 1.500-3 0t-3 0-3 0-3 0L3 11.500 6 10V5h5zM8 7v2.300l4-1.300 4 1.300V7z',
   army: 'M12 2l2.600 6.800 7.300.3-5.700 4.600 2 7L12 16.700 5.800 20.700l2-7L2 9.100l7.400-.3z', power: 'M13 1L4 14h6l-1 9 10-14h-7z', wind: 'M11 11.500L10 23h4l-1-11.500zM12 9.500L11 1h2zM13 11l8 4-1 1.700-7.500-4.500zM11 11l-8 4 1 1.700 7.500-4.500z', farm: 'M12 22V9M11 22h2V13q5 0 6-5-5 0-6 4V8q3-2 0-6-3 4 0 6v4q-1-4-6-4 1 5 5 5z', ramp: 'M9 22V12L4 7V2h3v4l5 5 5-5V2h3v5l-5 5v10z',

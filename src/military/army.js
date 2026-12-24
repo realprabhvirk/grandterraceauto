@@ -12,6 +12,7 @@ import { createUnits } from './units.js';
 import { createHelis } from './helis.js';
 import { createTroops } from './troops.js';
 import { createJetWeapons } from './jetWeapons.js';
+import { createWounds } from './wounds.js';
 import { ARMY as C } from './militaryConfig.js';
 
 const STATIC_ONLY = groups(GROUP.PLAYER, GROUP.STATIC), G_PARK = groups(GROUP.STATIC, 0xffff), Y = new THREE.Vector3(0, 1, 0);
@@ -21,7 +22,7 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export function createArmy(ctx) {
   const { scene, physics, world, camera, puffs, particles, vehicles, traffic, police, peds, controls, combat, wanted, audio, weapons, copGuns, flight, hud } = ctx;
   const { RAPIER } = physics, W = physics.world, site = world.garrison, booms = flight.booms, sound = flight.sound, fx = weapons.fx, graph = traffic.graph, ear = () => controls.focus();
-  const st = { level: 0, t: 0, aware: 0, wave: 0, jetT: 0, shots: 0, raised: 0, nextMsl: 0, last: new THREE.Vector3() }, lost = [];
+  const st = { level: 0, t: 0, aware: 0, wave: 0, jetT: 0, shots: 0, raised: 0, nextMsl: 0, hunt: false, stage: 0, heat: 0, armyT: 0, last: new THREE.Vector3() }, lost = [];
   const ground = (x, z) => world.farLand.groundAt(x, z) ?? world.terrain.getHeight(x, z);
   const los = (from, to) => { _d.subVectors(to, from); const d = _d.length(); if (d < 2) return true; const h = W.castRay(new RAPIER.Ray(from, _d.divideScalar(d)), d, true, undefined, STATIC_ONLY); return !h || h.timeOfImpact > d - 2.5; };
 
@@ -39,7 +40,8 @@ export function createArmy(ctx) {
   /** The same, but only while somebody knows where that is. */
   const seen = () => (st.aware > 0 ? live : null);
 
-  const ordnance = createOrdnance({ scene, physics, world, puffs, booms, sound, controls, peds, police, vehicles, traffic, particles, quarry: () => live });
+  const ordnance = createOrdnance({ scene, physics, world, puffs, booms, sound, controls, peds, police, vehicles, traffic, particles, quarry: () => live, onCivil: (kind, p, n) => { if (kind === 'building' && n) wounds.add(p, n); offence(C.offence[kind] || 0); } });
+  const wounds = createWounds({ scene, puffs, ear }); wounds.ground = ground;
   const units = createUnits({ physics, world, booms, puffs, onHurt: () => raise(2) });
   const arms = createJetWeapons({ flight, ordnance, booms, controls, sound, world });
 
@@ -81,7 +83,7 @@ export function createArmy(ctx) {
   }
   function fight(u, dt, q) {
     const K = u.K; if (!K || u.dead) return; u.samT -= dt; u.shellT -= dt; const reach = Math.max(K.gun?.range || 0, K.sam?.range || 0), d = q ? u.pos.distanceTo(q.pos) : 1e9;
-    const ok = q && d < reach && st.t > plan().delay && !(u.home && st.level < 2 && K.sam) && !(K.sam && q.kind !== 'air'); if (!ok) { u.los = false; u.gunS.left = 0; return; } if (!u.mG) return;
+    const ok = q && d < reach && st.t > plan().delay && !(u.home && st.level < 2 && K.sam) && !(u.home && st.hunt && !plan().ground.length) && !(K.sam && q.kind !== 'air'); if (!ok) { u.los = false; u.gunS.left = 0; return; } if (!u.mG) return;
     units.muzzle(u, u.gunS.k, _b); if ((u.losT -= dt) <= 0) { u.losT = 0.4; u.los = los(_b, q.pos); }
     const shell = K.shell && q.kind !== 'air' && d < K.shell.range; lead(_b, q, shell ? K.shell.v : K.gun?.v || C.samMissile.v * 1.4, shell ? 1 : 0, _c); const off = units.aim(u, _c, dt); if (!u.los) return;
     if (K.gun) { units.barrel(u, _d.set(0, 0, 0)); shoot(u.gunS, K.gun, _b, q, dt, d < K.gun.range && off < 0.07, _c.copy(_d)); }
@@ -145,22 +147,29 @@ export function createArmy(ctx) {
   const troops = createTroops({ scene, world, spots: site.soldiers, copGuns, los, ordnance, fx, audio, onHurt: () => raise(2) });
 
   // --- Raising the alarm, waves, standing down --------------------------------------------------------------
-  const plan = () => (st.level > 1 ? C.army : C.plane);
-  function raise(level) { if (!C.hostile || level <= st.level) return; st.level = level; st.t = 0; st.nextMsl = C.kinds.sam.sam.first; st.wave = 0; st.jetT = 0; st.aware = 6; st.raised++; st.last.copy(ear()); hud.message(level > 1 ? 'The army is after you' : 'The army has been called', 4, '#ff8a7a'); }
-  function standDown() { st.level = 0; st.t = 0; ordnance.clear(); }
-  flight.onSteal((b) => raise(b.cfg.class === 'fighter' ? 2 : 1)); combat.on('respawn', standDown);
+  const plan = () => (st.level > 1 ? C.army : st.hunt ? C.hunt[st.stage] : C.plane), inJet = () => controls.plane?.cfg.class === 'fighter';
+  /** Something bad done from a fighter: the more of it, the more they send. */
+  function offence(n) {
+    if (!C.hostile || !n || !inJet() || st.level > 1) return; controls.plane.hot = true; if (!st.hunt) hunt(); st.heat += n; let s = st.stage; while (s + 1 < C.hunt.length && st.heat >= C.hunt[s + 1].at) s++;
+    if (wanted.stars) wanted.raiseTo(Math.max(wanted.stars, C.hunt[s].stars)); if (s > st.stage) { st.stage = s; st.jetT = Math.min(st.jetT, 2.5); st.aware = 6; st.last.copy(ear()); hud.message(C.hunt[s].say, 4, '#ff8a7a'); }
+  }
+  function hunt() { Object.assign(st, { level: 1, hunt: true, stage: 0, heat: 0, t: 0, wave: 0, jetT: 0, aware: 6, nextMsl: C.kinds.sam.sam.first }); st.raised++; if (controls.plane) controls.plane.hot = true; st.last.copy(ear()); if (!wanted.stars) wanted.raiseTo(C.hunt[0].stars); hud.message(C.hunt[0].say, 5, '#ff8a7a'); }
+  /** level 1 = an aeroplane was stolen, 2 = the whole army. From a fighter it is a hunt instead, unless `whole`. */
+  function raise(level, whole = false) { if (!C.hostile) return; if (!whole && inJet()) { if (!st.hunt && st.level < 2) hunt(); if (level > 1 && st.t - st.armyT > C.offence.armyGap) { st.armyT = st.t; offence(C.offence.army); } return; } if (level <= st.level) return; st.hunt = false; st.level = level; st.t = 0; st.nextMsl = C.kinds.sam.sam.first; st.wave = 0; st.jetT = 0; st.aware = 6; st.raised++; st.last.copy(ear()); hud.message(level > 1 ? 'The army is after you' : 'The army has been called', 4, '#ff8a7a'); }
+  function standDown() { st.level = 0; st.t = 0; st.hunt = false; st.stage = st.heat = st.armyT = 0; ordnance.clear(); }
+  flight.onSteal((b) => (b.cfg.class === 'fighter' ? hunt() : raise(1))); combat.on('respawn', standDown);
 
   const warn = { t: 0 };
   const api = {
-    st, units, helis, troops, jets, parked, ordnance, arms, raise, standDown, site, prey: () => live, launchJet, config: C,
+    st, units, helis, troops, jets, parked, ordnance, arms, wounds, raise, offence, standDown, site, prey: () => live, launchJet, config: C,
     /** Things on the road for the traffic to stop behind. */
     movers: () => units.list.filter((u) => !u.home).map((u) => ({ x: u.pos.x, z: u.pos.z, fx: Math.sin(u.yaw), fz: Math.cos(u.yaw), speed: u.v, len: u.L.box[2] * 2, w: u.L.box[0] * 2 })),
     update(dt, cars) {
       if (dt <= 0) return; const e = ear(); st.t += dt;
       if (st.level && st.t > 4 && !wanted.stars) standDown();
-      look(); const P = plan(), R = world.radar;
+      look(); const P = plan(), R = world.radar; if (st.hunt && !P.radar && R) { R.seen = false; R.nearest = Infinity; } // no radar on you yet: get away from them and they lose you
       if (live) { // does anybody see it? Radar above the hills, eyes everywhere else.
-        let eyes = !!R?.seen; if (!eyes) for (const u of units.list) if (!u.dead && u.los && u.pos.distanceTo(live.pos) < 450) eyes = true; for (const h of helis.list) if (h.state === 'fly' && !h.dead && h.los) eyes = true; for (const j of jets) if (!j.b.dead && j.los && j.b.pos.distanceTo(live.pos) < 900) eyes = true; for (const o of troops.list) if (o.state === 'fight' && o.sees) eyes = true;
+        let eyes = !!R?.seen; if (!eyes) for (const u of units.list) if (!u.dead && u.los && u.pos.distanceTo(live.pos) < 450) eyes = true; for (const h of helis.list) if (h.state === 'fly' && !h.dead && h.los && (!st.hunt || h.pos.distanceTo(live.pos) < 520)) eyes = true; for (const j of jets) if (!j.b.dead && j.los && j.b.pos.distanceTo(live.pos) < 900) eyes = true; for (const o of troops.list) if (o.state === 'fight' && o.sees) eyes = true;
         st.aware = eyes ? 5 : st.aware - dt; if (st.aware > 0) st.last.copy(live.pos); if (eyes && R && !R.seen) { R.seen = true; R.nearest = 0; }
       }
       const q = seen();
@@ -180,7 +189,7 @@ export function createArmy(ctx) {
       for (const j of [...jets]) { const d = j.b.pos.distanceTo(e); if (!flight.bodies.includes(j.b)) jets.splice(jets.indexOf(j), 1); else if (!j.b.dead && !st.level && d > 1100) { flight.remove(j.b); jets.splice(jets.indexOf(j), 1); } else if (!j.b.dead && d > 4200) { flight.remove(j.b); jets.splice(jets.indexOf(j), 1); } }
       helis.update(dt, { want: call && st.t > P.heliAfter ? P.helis : 0, prey: q, last: st.level ? st.last : null, ear: e });
       const S = C.site, inside = e.x > S.x0 && e.x < S.x1 && e.z > S.z0 && e.z < S.z1; troops.update(dt, { ear: e, prey: st.level > 1 ? q : null, cars });
-      ordnance.update(dt);
+      ordnance.update(dt); wounds.update(dt);
       // Shelters fill up again; far ones are not drawn. Gates open for whoever is close.
       for (const p of parked) { const d = Math.hypot(p.x - e.x, p.z - e.z); if (p.m) p.m.group.visible = d < 900; else if ((p.t -= dt) <= 0 && d > 300) fill(p); }
       for (const g of site.booms) { let n = Math.hypot(e.x - g.x, e.z - g.z) < 16 ? 1 : 0; if (!n) for (const c of cars) if (Math.hypot(c.x - g.x, c.z - g.z) < 15) { n = 1; break; } g.near = n; }

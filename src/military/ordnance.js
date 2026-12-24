@@ -10,7 +10,7 @@ const STATIC_ONLY = groups(GROUP.PLAYER, GROUP.STATIC), Z = new THREE.Vector3(0,
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), HIDE = new THREE.Matrix4().makeScale(0, 0, 0);
 
 /** quarry(): what the army is after right now, { pos, vel, r, hit(n, by), kind } or null. */
-export function createOrdnance({ scene, physics, world, puffs, booms, sound, controls, peds, police, vehicles, traffic, particles, quarry, onFlesh }) {
+export function createOrdnance({ scene, physics, world, puffs, booms, sound, controls, peds, police, vehicles, traffic, particles, quarry, onFlesh, onCivil }) {
   const { RAPIER } = physics, W = physics.world, st = { rounds: 0, hits: 0, missiles: 0, struck: 0, fooled: 0 };
   const ground = (x, z) => world.farLand.groundAt(x, z) ?? world.terrain.getHeight(x, z);
 
@@ -25,13 +25,15 @@ export function createOrdnance({ scene, physics, world, puffs, booms, sound, con
   }
   /** Distance from point c to the segment a -> a + d (length l, unit u). */
   const segDist = (a, u, l, c) => { _c.subVectors(c, a); const t = Math.max(0, Math.min(l, _c.dot(u))); return Math.hypot(_c.x - u.x * t, _c.y - u.y * t, _c.z - u.z * t); };
-  function strike(q, p, solid) {
-    q.life = 0;
+  /** What a static collider is to the player's weapons: a civilian building or nothing special. */
+  const built = (h, p) => { const s = C.site; if (!h?.collider || (p.x > s.x0 && p.x < s.x1 && p.z > s.z0 && p.z < s.z1)) return false; const t = physics.tagOf(h.collider.handle).type; if (t === 'terrain' || t === 'boundary' || t === 'tree' || t === 'pole') return false; const e = h.collider.shape.halfExtents, y = e ? e.y : h.collider.shape.halfHeight, w = e ? Math.max(e.x, e.z) : h.collider.shape.radius; return y > 1.3 && w > 1.8; };
+  function strike(q, p, solid, hit = null) {
+    q.life = 0; if (q.mine && solid && built(hit, p)) onCivil?.(q.shell ? 'building' : 'round', p, hit.normal);
     if (q.shell) { booms.blast(p, q.shell.r, q.shell.dmg, q.mine ? 'player' : 'army', q.skip); return; }
     if (solid) { if (Math.random() < 0.35) puffs.dust(p, 0.7); else if (Math.random() < 0.5) particles.sparks(p, 3); }
     if (!q.mine) return;
-    for (const list of [vehicles.cars, traffic.cars, police.cars]) for (const c of list) { const o = c.position || c.pos; if (!c.impounded && c !== controls.car && Math.abs(o.x - p.x) < 2.6 && Math.abs(o.z - p.z) < 2.6 && Math.abs(o.y - p.y) < 3) { damageCar(c, q.dmg); particles.sparks(p, 5); return; } }
-    for (const o of peds.peds) if (!o.gone && o.state !== 'dead' && o.ch.root.visible && Math.hypot(o.pos.x - p.x, o.pos.z - p.z) < 1.3 && Math.abs(o.pos.y - p.y) < 2.2) { peds.shoot(o, q.dmg * 4, p); return; }
+    for (const list of [vehicles.cars, traffic.cars, police.cars]) for (const c of list) { const o = c.position || c.pos; if (!c.impounded && c !== controls.car && Math.abs(o.x - p.x) < 2.6 && Math.abs(o.z - p.z) < 2.6 && Math.abs(o.y - p.y) < 3) { onCivil?.('round', p); damageCar(c, q.dmg); particles.sparks(p, 5); return; } }
+    for (const o of peds.peds) if (!o.gone && o.state !== 'dead' && o.ch.root.visible && Math.hypot(o.pos.x - p.x, o.pos.z - p.z) < 1.3 && Math.abs(o.pos.y - p.y) < 2.2) { onCivil?.('person', p); peds.shoot(o, q.dmg * 4, p); return; }
     for (const o of police.foot.officers) if (o.state !== 'dead' && Math.hypot(o.pos.x - p.x, o.pos.z - p.z) < 1.3) { police.foot.damage(o, q.dmg * 4); return; }
   }
   function stepRounds(dt) {
@@ -42,7 +44,7 @@ export function createOrdnance({ scene, physics, world, puffs, booms, sound, con
       if (q.mine) { for (const t of booms.targets) { if (t === q.skip || t.dead?.()) continue; const o = t.pos(); if (segDist(q.p, _a, l, o) < (t.r || 1.2) + 0.5) { t.hit(q.shell ? 0 : q.dmg, q.p, 'player'); st.hits++; if (!q.shell) particles.sparks(o, 5); strike(q, o, false); done = true; break; } } }
       else if (prey && segDist(q.p, _a, l, prey.pos) < prey.r) { st.hits++; if (!q.shell) { prey.hit(q.dmg, 'army'); if (prey.kind !== 'foot') particles.sparks(prey.pos, 4); else onFlesh?.(); } strike(q, prey.pos, false); done = true; }
       if (done) continue;
-      if (q.p.y - ground(q.p.x, q.p.z) < 75) { const hit = W.castRay(new RAPIER.Ray(q.p, _a), l, true, undefined, STATIC_ONLY); if (hit) { strike(q, _b.copy(q.p).addScaledVector(_a, hit.timeOfImpact), true); continue; } }
+      if (q.p.y - ground(q.p.x, q.p.z) < 75) { const hit = W.castRayAndGetNormal(new RAPIER.Ray(q.p, _a), l, true, undefined, STATIC_ONLY); if (hit) { strike(q, _b.copy(q.p).addScaledVector(_a, hit.timeOfImpact), true, hit); continue; } }
       if (q.shell) { q.v.y -= 9.8 * dt; q.sp = q.v.length(); }
       q.p.addScaledVector(_a, l); q.len = Math.min(q.shell ? 3 : C.tracerLen, q.len + l * 0.6);
       _q.setFromUnitVectors(Z, _a); const w = q.shell ? 2.6 : 1; mesh.setMatrixAt(n, _m.compose(_b.copy(q.p).addScaledVector(_a, -q.len / 2), _q, _s.set(w, w, q.len))); mesh.setColorAt(n++, q.shell ? BIG : q.mine ? HOT : COOL);
@@ -68,7 +70,7 @@ export function createOrdnance({ scene, physics, world, puffs, booms, sound, con
     m.p.copy(p); m.d.copy(dir).normalize(); m.v = v; m.t = 0; m.life = cfg.life; m.near = 1e9; m.target = target; m.cfg = cfg; m.mine = mine; m.skip = skip; m.fooled = false; m.smoke = 0; m.set = sam ? big : small; st.missiles++;
     sound.launch(p, controls.focus()); return m;
   }
-  function burst(m) { m.life = 0; m.set.setMatrixAt(m.i, HIDE); m.set.instanceMatrix.needsUpdate = true; const hit = m.target && m.p.distanceTo(m.target.pos) < m.cfg.r + (m.target.r || 0); if (hit && !m.fooled) st.struck++; booms.blast(m.p, m.cfg.r, m.cfg.dmg, m.mine ? 'player' : 'army', m.skip); }
+  function burst(m) { m.life = 0; m.set.setMatrixAt(m.i, HIDE); m.set.instanceMatrix.needsUpdate = true; const hit = m.target && m.p.distanceTo(m.target.pos) < m.cfg.r + (m.target.r || 0); if (hit && !m.fooled) st.struck++; if (m.mine && onCivil) { const near = (o) => o.distanceTo?.(m.p) < m.cfg.r || Math.hypot(o.x - m.p.x, o.y - m.p.y, o.z - m.p.z) < m.cfg.r; for (const list of [vehicles.cars, traffic.cars]) for (const c of list) if (!c.impounded && !c.cfg?.army && near(c.position || c.pos)) onCivil('car', m.p); for (const o of peds.peds) if (!o.gone && o.state !== 'dead' && near(o.pos)) onCivil('person', m.p); } booms.blast(m.p, m.cfg.r, m.cfg.dmg, m.mine ? 'player' : 'army', m.skip); }
   function stepMissiles(dt) {
     for (const m of M) {
       if (m.life <= 0) continue;
@@ -80,8 +82,8 @@ export function createOrdnance({ scene, physics, world, puffs, booms, sound, con
         if (ang > 1.9 && d > 40) m.target = null; // it has flown past: lost
         if (m.t > m.cfg.armT && (d < m.cfg.fuse + (T.r || 0) * 0.5 || (d > m.near + 1.5 && m.near < m.cfg.r * 1.4))) { burst(m); continue; } m.near = Math.min(m.near, d);
       }
-      const l = m.v * dt, hit = m.p.y - ground(m.p.x, m.p.z) < 90 ? W.castRay(new RAPIER.Ray(m.p, m.d), l, true, undefined, STATIC_ONLY) : null;
-      if (hit && m.t > 0.12) { m.p.addScaledVector(m.d, Math.max(0, hit.timeOfImpact - 0.4)); burst(m); continue; }
+      const l = m.v * dt, hit = m.p.y - ground(m.p.x, m.p.z) < 90 ? W.castRayAndGetNormal(new RAPIER.Ray(m.p, m.d), l, true, undefined, STATIC_ONLY) : null;
+      if (hit && m.t > 0.12) { m.p.addScaledVector(m.d, Math.max(0, hit.timeOfImpact - 0.4)); if (m.mine && built(hit, m.p)) onCivil?.('building', m.p, hit.normal); burst(m); continue; }
       m.p.addScaledVector(m.d, l); if (m.life <= 0 || m.p.y < ground(m.p.x, m.p.z) + 0.3) { burst(m); continue; }
       m.set.setMatrixAt(m.i, _m.compose(m.p, _q.setFromUnitVectors(Z, m.d), _s.setScalar(1.25))); m.set.instanceMatrix.needsUpdate = true;
       m.smoke -= dt; if (m.smoke <= 0) { m.smoke = 0.035; _b.copy(m.p).addScaledVector(m.d, -1.8); puffs.trail(_b, 1.0, 2.0); if (m.t < 3.2) puffs.flame(_b, 0.5); }

@@ -61,7 +61,7 @@ export function createMapUI({ world, minimap, nav, input, canvas: gameCanvas, ge
       st.markers.push({ kind: pl.kind, label: pl.label, x, y, inView: x >= 0 && y >= 0 && x <= cv.width && y <= cv.height });
     }
     // Street names (major roads always, minor ones once zoomed in), then marker labels (collision-culled).
-    st.streetNames = drawStreetNames(g, world.network.allRoads, toScreen, { w, h, scale: st.scale });
+    st.streetNames = drawStreetNames(g, world.abroadRoads ? [...world.network.allRoads, ...world.abroadRoads] : world.network.allRoads, toScreen, { w, h, scale: st.scale });
     st.labels = drawLabels(g, st.markers.filter((m) => m.inView));
     if (nav.waypoint && nav.distance != null) { const [x, y] = toScreen(nav.waypoint.x, nav.waypoint.z); g.font = '700 14px "Bahnschrift Condensed",Bahnschrift,"Arial Narrow",sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#0b0c0e'; const t = nav.distance >= 1000 ? (nav.distance / 1000).toFixed(1) + ' km' : Math.round(nav.distance) + ' m'; g.strokeText(t, x, y - 32); g.fillStyle = '#ffcf4a'; g.fillText(t, x, y - 32); }
     for (const c of s.police) { const [x, y] = toScreen(c.x, c.z); g.fillStyle = Math.floor(performance.now() / 250) % 2 ? '#2a6bff' : '#ff3b2f'; g.fillRect(x - 4, y - 4, 8, 8); }

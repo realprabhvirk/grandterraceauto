@@ -85,10 +85,12 @@ export function createNavigation({ scene, camera, traffic, terrain }) {
     /** Straight-line metres to the pin. */
     get distance() { return st.dist ?? null; },
     FADE: NAV.fade,
+    /** Another country's way finder: (from, to) -> points. */
+    abroad: null,
     astar,
     set(x, z, label = null, from = null) {
       st.wp = { x, z, label };
-      st.route = from && x < 4000 ? astar(from, st.wp) : []; // no road network abroad
+      st.route = !from ? [] : x < 4000 ? astar(from, st.wp) : api.abroad?.(from, st.wp) ?? [];
       measure();
       st.checkT = from ? NAV.check : 0;
       save();
@@ -103,7 +105,7 @@ export function createNavigation({ scene, camera, traffic, terrain }) {
       st.checkT -= dt;
       if (st.checkT <= 0) {
         st.checkT = NAV.check;
-        if (st.wp.x < 4000 && (!st.route.length || offRoute(p) > NAV.reroute)) { st.route = astar(p, st.wp); measure(); st.reroutes++; }
+        if ((st.wp.x < 4000 || api.abroad) && (st.wp.x < 4000) === (p.x < 4000) && (!st.route.length || offRoute(p) > NAV.reroute)) { st.route = st.wp.x < 4000 ? astar(p, st.wp) : api.abroad(p, st.wp); measure(); st.reroutes++; }
       }
       if (st.route.length > 1) {
         const pr = project(p);

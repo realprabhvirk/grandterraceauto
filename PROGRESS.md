@@ -11,6 +11,20 @@ Timestamped log of the autonomous Phase 1 build.
 
 ## CODEX LOG
 
+### 25 Dec 2026 - Task 023.2-.6 (Claude): a hunt that grows, Yahu's photos, comments move the Larp Meter, a fuller Dubai
+- **Stealing the fighter** is 3 stars and two helicopters (48 m/s) with no radar on you: fly off and they lose you. Hits on buildings, cars, people
+  or the army are offence points (militaryConfig `hunt`, `offence`); each step brings more fighters, up to five. Buildings you hit keep a burn, drop
+  rubble and burn for 45 s (src/military/wounds.js); they do not collapse. The full army still answers attacks on foot or in a stolen tank.
+- **Big Yahu's photos** (src/story/spyShot.js): at random moments, from a spot with a clear line to Harmz; he is drawn once in a marker colour to count
+  how much of him is visible, and the picture is refused below 72 %. Exposure for shade, green night mode.
+- **Larp Meter**: a post alone changes nothing, every comment moves it up or down (src/phone/flex.js, DOUBT in subjects.js), shown on screen
+  (src/story/larpHud.js). About 8 good posts to 80 %, a quarter of the comments cost you.
+- **Dubai** (src/dubai/dubaiFill.js, models tools/blender/dubai2.py): shops under every tower, 14 blocks and arcades, old quarter with stalls, 20 villas
+  with pools, metro with a moving train, The Eye (ride it, E), beach club, kiosks, benches, crossings, kerbs, two rings of traffic, dressed apron.
+  Map with street names, buildings and routes (dubaiMap.js). A chauffeur waits with the Monarch V12 on arrival, four valets bring it (dubaiServices.js).
+- **Fixed**: a comment in phone/subjects.js hid the check that ignores tiny far-away subjects; lintcomments finds that pattern now. The HUD disappears
+  during WASTED / BUSTED (`gta-quiet` had no style).
+
 ### 25 Dec 2026 - Task 023.1 (Claude): the fighter is easy to fly
 - **Easy flying** (src/flight/assist.js, numbers in flightConfig EASY, J switches it off): on the ground W is a pedal, steering is tight and full power
   comes only when lined up on a runway (or Shift); it lifts off by itself. In the air A / D turn and up / down climb; let go and it flies level. It

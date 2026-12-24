@@ -65,6 +65,7 @@ inspired by Woodlands Estate, Waterford QLD, built around the hero house
     gold, dinner, jet cabin. No police, no guns, no crime. After the mission you can also fly your own aircraft east to get there.
   - **Hoodlands** (west of the stadium) and Harmz's rides: the black Kurrawa RS and a quad bike outside 62, more in Hoodlands. Test: `ridetest`.
   - **Fighter jet**: easy flying (J turns it off). W to roll and go, A / D to turn, let go to fly level, S low down to land. Tests: `jettest`, `jetsim`.
+  - **Dubai**: limousine at the airport, valets on the map (E) bring it anywhere, metro, The Eye, old souk, villas; comments move the Larp Meter.
   - **Voices**: Harmz, Sunny, SL Cleaner and others speak their lines, and Harmz comments on what he does. Recordings are in `public/voices`
     (made on this computer with Kokoro by `tools/voices/make.mjs`; put your own in `public/voices/own`, see the README there).
 - **Lakes, a river, boats, swimming; fist fighting and a weapon wheel; drive any vehicle** (tractors, harvester, buses, tanks, helicopters...).

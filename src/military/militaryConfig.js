@@ -42,6 +42,19 @@ export const ARMY = {
   // plane: a stolen aeroplane. army: a stolen fighter. n = units on the ground near you, delay = s until the first shot.
   plane: { delay: 7, ground: ['aa', 'jeep', 'aa'], jets: 1, jetAfter: 28, helis: 1, heliAfter: 18, jetMissiles: false },
   army: { delay: 3, ground: ['aa', 'sam', 'tank', 'jeep', 'aa', 'sam'], jets: 3, jetAfter: 10, helis: 2, heliAfter: 16, jetMissiles: true },
+  /** A stolen fighter: it starts small and grows with what you do. at = offence points that bring the next step, stars = wanted level then.
+   *  radar false: you are only seen by what is near you, so you can outrun it. */
+  hunt: [
+    { at: 0, stars: 3, delay: 6, ground: [], jets: 0, jetAfter: 0, helis: 2, heliAfter: 5, jetMissiles: false, radar: false, say: 'Two helicopters are after you. You are faster.' },
+    { at: 4, stars: 4, delay: 2, ground: [], jets: 1, jetAfter: 2, helis: 2, heliAfter: 2, jetMissiles: false, radar: false, say: 'They are sending a fighter' },
+    { at: 10, stars: 4, delay: 2, ground: [], jets: 2, jetAfter: 2, helis: 2, heliAfter: 2, jetMissiles: false, radar: true, say: 'Two fighters now' },
+    { at: 18, stars: 5, delay: 2, ground: ['aa'], jets: 3, jetAfter: 2, helis: 2, heliAfter: 2, jetMissiles: true, radar: true, say: 'Three fighters, with missiles' },
+    { at: 28, stars: 5, delay: 2, ground: ['aa', 'jeep', 'aa'], jets: 4, jetAfter: 2, helis: 2, heliAfter: 2, jetMissiles: true, radar: true, say: 'Four fighters. They mean it.' },
+    { at: 42, stars: 5, delay: 2, ground: ['aa', 'sam', 'tank', 'aa', 'sam'], jets: 5, jetAfter: 2, helis: 2, heliAfter: 2, jetMissiles: true, radar: true, say: 'The whole army is after you' },
+  ],
+  /** Offence points: a missile or a cannon round into a building, a car or a person hit, one of theirs shot at (at most every armyGap s). */
+  offence: { building: 2.5, round: 0.12, car: 1, person: 1, army: 1, armyGap: 1.2 },
+  wounds: { max: 24, burn: 45, size: [9, 13] }, // marks and fires on buildings you hit: how many, s, m
   spawnMin: 170, spawnMax: 520, dropDist: 900, replace: 11, driveV: 17,
 
   // --- The player's fighter --------------------------------------------------------------------------

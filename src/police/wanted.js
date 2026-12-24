@@ -6,7 +6,7 @@
 //   'none'     no wanted level. Death / busted clear it at once.
 import { WANTED_CFG as W } from './wantedConfig.js';
 
-export const HEAT = { theftPolice: 60, theftAmbulance: 30, shotsFired: 10, shootCiv: 50, killCiv: 80, shootCop: 100, killCop: 150, theft: 25, theftPlane: 200, theftJet: 300, carjack: 40, pedHit: 30, pedHitRepeat: 15, prop: 10, policeDamage: 50, ramCop: 60, footpathScare: 10 };
+export const HEAT = { theftPolice: 60, theftAmbulance: 30, shotsFired: 10, shootCiv: 50, killCiv: 80, shootCop: 100, killCop: 150, theft: 25, theftPlane: 200, theftJet: 120, carjack: 40, pedHit: 30, pedHitRepeat: 15, prop: 10, policeDamage: 50, ramCop: 60, footpathScare: 10 };
 
 export function createWanted(hud) {
   const st = { heat: 0, stars: 0, phase: 'none', grace: 0, hidden: 0, flashT: 0, nearest: Infinity, lastPedHit: -99, t: 0 };

@@ -58,6 +58,31 @@ if want('ride.saloon'):
     lods, meta = saloon()
     for name, k in (('body', 0), ('glass', 1), ('head', 2), ('tail', 3), ('rev', 4)): pk.add(f'ride.saloon.{name}', [bake(l[k], angle=32 if k == 0 else 50, ao=.95 if k == 0 else None, ao_dist=.55, rays=36 if i == 0 else 20, ground=0.0) for i, l in enumerate(lods)], meta if k == 0 else None)
 
+# ---- the limousine that waits in Dubai: long, upright, two colours, cream inside ---------------------------------------------------------
+ROYALE = dict(L=5.62, W=1.98, wheelBase=3.42, track=1.68, wheelR=.39, wheelW=.255, frontOverhang=.90, clearance=.17, belt=1.05, roof=1.61, cabin=[-1.45, 1.10], roofSpan=[-1.05, .42], seat=[-.40, .50, .10], drive='rear')
+def royale():
+    C, T, D = cars.CFG['cars'], cars.STYLE, cars.DESIGN; keep = C['sedan'], T['sedan'], D['sedan']
+    C['sedan'] = {**keep[0], **ROYALE}; T['sedan'] = {**keep[1], 'nose': .075, 'tail': .10, 'n': 4.6, 'nr': 3.6, 'rz': .30, 'rr': .46, 'bow': .05, 'roofarc': .05, 'cab0': 1.02, 'roof0': 1.86, 'cab1': 1.14, 'roof1': .46, 'flare': .012, 'tumble': .14}
+    D['sedan'] = dict(name='MONARCH', trim='V12', plate='DXB 1', grille=(.40, .34, .90), intake=(.50, .07, .20), lamp=(.52, .97, (.60, .63), (.80, .82)), fog=(.66, .86, .10, .20), tail=(.56, .985, .60, .84), gate=(.50, .46), step=.36)
+    try: lods, _, meta = cars.build('sedan'); B = cars.Body('sedan'); cars.shell(B, 0)
+    finally: C['sedan'], T['sedan'], D['sedan'] = keep
+    for i, (P, G, head, tail, rev) in enumerate(lods):
+        hi = i == 0; P.s = [s.replace('#3a3c40@fabric', '#e8dcc4@fabric').replace('#6f6e6b@fabric', '#f4ecda@fabric').replace('#4a4b4f@fabric', '#d9c8a8@fabric') for s in P.s]; out = []
+        for f, s in zip(P.f, P.s):   # second colour on everything that looks at the sky: bonnet, roof, boot lid
+            if s.startswith(PAINT): v = [Vector(P.v[k]) for k in f]; n = sum((v[k].cross(v[(k + 1) % len(v)]) for k in range(len(v))), Vector((0, 0, 0))); up = n.length > 1e-9 and n.normalized().y > .52 and min(q.y for q in v) > B.belt - .16; s = 'paintb@carpaint' if up else s
+            out.append(s)
+        P.s = out
+        for sd in (1, -1):
+            if hi: [cars.patch(P, B, 'f', t, t + .010, .36, .885, cars.CHROME, .030, 1, 5, sd) for t in [.012 + k * .026 for k in range(15)]]
+            for a0, a1, y0, y1 in ((0, .41, .885, .925), (0, .41, .325, .355), (.395, .412, .33, .92)): cars.patch(P, B, 'f', a0, a1, y0, y1, cars.CHROME, .040, 8 if hi else 2, 4 if hi else 1, sd)
+            q = Part(); zz = [lerp(B.axles[0] - B.ra - .02, B.axles[1] + B.ra + .02, k / 10) for k in range(11)]; q.grid([[B.side(z, B.yb + y, o) for z in zz] for y, o in ((.105, .004), (.105, .020), (.135, .020), (.135, .004))], cars.CHROME, flip=False); P.merge(q, None if sd > 0 else MIR)      # chrome along the sill
+            q = Part(); zz = [lerp(B.zcf - .02, B.zcr + .02, k / 24) for k in range(25)]; q.grid([[B.side(z, min(B.belt - .055, B.ysh(z) - .05) + dy, o) for z in zz] for dy, o in ((-.006, .002), (0, .010), (.006, .002))], '#d8a742@steel', flip=False); P.merge(q, None if sd > 0 else MIR)                # gold coachline
+        if hi: p = cars.deckpt(B, 0, B.zcf + .10, .0)[0]; P.prism([(p.z + .06, p.y - .005), (p.z - .10, p.y + .105), (p.z - .13, p.y + .10), (p.z - .06, p.y - .005)], -.012, .012, '#d8a742@steel', 'x', .004)
+    return lods, meta
+if want('ride.royale'):
+    lods, meta = royale()
+    for name, k in (('body', 0), ('glass', 1), ('head', 2), ('tail', 3), ('rev', 4)): pk.add(f'ride.royale.{name}', [bake(l[k], angle=32 if k == 0 else 50, ao=.95 if k == 0 else None, ao_dist=.55, rays=36 if i == 0 else 20, ground=0.0) for i, l in enumerate(lods)], meta if k == 0 else None)
+
 # ---- quad bike ------------------------------------------------------------------------------------------------------
 FA, RA, FT, RT, FR, RR = .62, -.60, .45, .43, .27, .28   # axles, half tracks, wheel radii (vehicleTypes.js uses the same numbers)
 def coil(P, a, b, r, w, turns, slot, seg):

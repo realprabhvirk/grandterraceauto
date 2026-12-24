@@ -59,7 +59,7 @@ export const FLIGHT = {
   hitMin: 2.2, wingBreak: 5.5, tailBreak: 7, wreckDv: 19, hpPerDv: 5.2, scrape: 0.10, gearBreakSink: 9,
   fireT: 5.5, wreckLife: 60, partLife: 26, maxParts: 14, hurtDv: 14,
   // Where you may fly.
-  stars: { plane: 4, fighter: 5 }, radarAlt: 25, ceiling: 900, edgeWarn: 700, edgeTurn: 1100,
+  stars: { plane: 4, fighter: 3 }, radarAlt: 25, ceiling: 900, edgeWarn: 700, edgeTurn: 1100,
   // Getting in and out.
   boardRange: 4.5, boardTime: 1.1, breakIn: 1.2, leaveSpeed: 4, chuteOpenAlt: 9, chuteSink: 5, chuteDrift: 9, chuteDelay: 0.9,
   respawnGate: 40,

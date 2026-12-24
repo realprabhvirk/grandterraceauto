@@ -1,0 +1,17 @@
+// The Larp Meter on screen in Dubai: the bar moves with every comment, and the comment that moved it shows underneath.
+import { UI, injectStyles, esc } from '../ui/uiStyle.js';
+export function createLarpHud({ goal = 80, audio }) {
+  injectStyles(); const el = document.createElement('div'); el.className = 'gta-hud'; el.style.cssText = `position:fixed;left:50%;top:16px;width:min(400px,38vw);transform:translateX(-50%);z-index:11;pointer-events:none;display:none;color:${UI.paper};font:600 14px/1.35 ${UI.body}`;
+  el.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:baseline" class="gta-out"><span class="gta-d" style="font-size:24px">Larp Meter</span><span class="gta-d" data-n style="font-size:30px"></span></div><div style="position:relative;height:16px;background:rgba(8,9,11,.8);border:2px solid #0b0c0e"><div data-b style="position:absolute;inset:0;width:0;background:linear-gradient(90deg,#d8472a,#e9a92f 55%,#7fce86);background-size:400px 100%"></div><div data-g style="position:absolute;top:0;bottom:0;width:0"></div><i style="position:absolute;left:${goal}%;top:-5px;width:3px;height:22px;background:${UI.paper};box-shadow:0 0 0 1px #0b0c0e"></i></div><div data-c style="margin-top:7px;min-height:44px;background:rgba(8,9,11,.84);padding:8px 12px;opacity:0;border-left:5px solid"></div>`; document.body.appendChild(el);
+  const $ = (k) => el.querySelector(`[data-${k}]`), num = $('n'), bar = $('b'), ghost = $('g'), box = $('c'); let shown = 0, want = 0, hold = 0, on = false, pop = 0;
+  const blip = (up) => { const c = audio.ctx, m = audio.master; if (!c || !m) return; const t = c.currentTime; (up ? [660, 880] : [330, 247]).forEach((f, i) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t + i * 0.07); g.gain.exponentialRampToValueAtTime(0.16, t + i * 0.07 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + i * 0.07 + 0.2); o.connect(g); g.connect(m); o.start(t + i * 0.07); o.stop(t + i * 0.07 + 0.22); }); };
+  return {
+    el, get value() { return want; },
+    /** larp = 0..100 now, d = change, c = the comment { who, text }. */
+    say(larp, d, c) { want = larp; hold = 3.4; pop = d < 0 ? -1 : 1; const col = d > 0 ? UI.money : d < 0 ? UI.bad : UI.dim; box.style.borderColor = col; box.innerHTML = `<div style="display:flex;gap:10px;justify-content:space-between"><b style="opacity:.75">${esc(c.who)}</b><b class="gta-d" style="font-size:22px;line-height:1;color:${col}">${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)}%</b></div>${esc(c.text)}`; box.animate([{ opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 160 }); box.style.opacity = 1; blip(d >= 0); },
+    update(dt, show, larp) {
+      if (show !== on) { on = show; el.style.display = on ? 'block' : 'none'; shown = want = larp; } if (!on) return; want = larp; const was = shown; shown += (want - shown) * Math.min(1, dt * 5); if (Math.abs(want - shown) < 0.05) shown = want; bar.style.width = `${shown}%`; const t = `${Math.round(shown)}%`; if (num.textContent !== t) num.textContent = t;
+      const lo = Math.min(shown, want), hi = Math.max(shown, want); ghost.style.left = `${lo}%`; ghost.style.width = `${hi - lo}%`; ghost.style.background = want < shown ? UI.bad : UI.money; num.style.color = Math.abs(want - was) < 0.05 ? UI.paper : pop < 0 ? UI.bad : UI.money; if (hold > 0 && (hold -= dt) <= 0) box.style.opacity = 0;
+    },
+  };
+}

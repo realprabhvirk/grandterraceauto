@@ -194,3 +194,5 @@ One line per judgment call made during the autonomous build.
 - 022: the knock-out screen says WASTED (owner's wish); people are still only knocked out, never killed.
 - 022: the sports sedan and quad are fictional makes (Kurrawa RS), although the loading pictures show a real badge.
 - 023: easy flying is only for the player's fighter; the light plane and the airliners already level themselves.
+- 023: buildings hit from the fighter burn and are marked but do not collapse: the city is merged geometry.
+- 023: the light plane and airliners keep their old army response; the owner asked for a softer one for the fighter.
