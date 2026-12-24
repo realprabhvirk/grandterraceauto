@@ -61,7 +61,7 @@ export function createThirdPerson({ physics, scene, spawn }) {
     fpFov: FP_FOV.def,
     lockT: 0,               // stumble / cutscene: ignore movement input
     chute: null,            // { t, open } while falling after leaving an aircraft
-    aim: null,              // set by the weapons: { on } (over-the-shoulder / ADS)
+    aim: { on: false, blend: 0, scope: 0, sway: null }, // set by the weapons (over-the-shoulder / ADS / field of view of a scope)
   };
   const pos = new THREE.Vector3();
   const camTarget = new THREE.Vector3();
@@ -86,6 +86,10 @@ export function createThirdPerson({ physics, scene, spawn }) {
 
   /** Where the walk camera wants to be (no side effects except the blocked-ray test). */
   function cameraPose(outPos, outTarget) {
+    if (state.aim?.scope) { // through the scope: from the eye, exactly where the crosshair was
+      const p = state.pitch - (state.recoil || 0) * 0.8 + (state.aim.sway?.y || 0), y = state.yaw + (state.aim.sway?.x || 0), c = Math.cos(p); outPos.set(pos.x + Math.sin(y) * 0.3, pos.y + (state.crouch ? 1.12 : 1.6), pos.z + Math.cos(y) * 0.3);
+      outTarget.set(outPos.x + Math.sin(y) * c * 10, outPos.y - Math.sin(p) * 10, outPos.z + Math.cos(y) * c * 10); state.pull = null; return;
+    }
     outTarget.copy(pos).y += state.camHeight;
     // Over-the-shoulder while aiming: target slides right + closer camera.
     const ab = state.aim?.blend || 0;
@@ -200,10 +204,11 @@ export function createThirdPerson({ physics, scene, spawn }) {
     /** Per-frame: animation + camera (when `active` drives the camera). */
     update(dt, input, camera, active, seated = null) {
       syncVisual();
+      if (state.faceTo != null) { const d = state.faceTo - state.facing; state.facing += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 10); } // turned to something by a game (basketball)
       state.camHeight += ((state.crouch ? CAM.crouchHeight : CAM.height) - state.camHeight) * Math.min(1, dt * 8);
       character.animate({
         dt, speed: state.speed, grounded: state.grounded, crouch: state.crouch,
-        action: seated ? seated.pose || 'seated' : state.strike ? state.strike.pose : state.swim ? 'swim' : state.action || (state.guard && state.speed < 0.6 ? 'guard' : null), k: !seated && state.strike ? state.strike.k : null, steer: seated ? seated.steer : 0, ...(seated?.pose ? { speed: Math.abs(seated.speed) } : null),
+        action: seated ? seated.pose || 'seated' : state.strike ? state.strike.pose : state.swim ? 'swim' : state.action || (state.guard && state.speed < 0.6 ? 'guard' : null), k: !seated && state.strike ? state.strike.k : null, hold: seated ? null : state.pose, holdK: state.poseK, steer: seated ? seated.steer : 0, ...(seated?.pose ? { speed: Math.abs(seated.speed) } : null),
       });
       if (!active) return;
       // Edge-triggered keys are read per frame (physics may run 0 or 2 steps in a frame).
@@ -213,12 +218,13 @@ export function createThirdPerson({ physics, scene, spawn }) {
       }
       const look = input.look(dt);
       state.lastLook = look;
+      const fine = state.aim?.scope ? state.aim.scope / 60 : 1; look.x *= fine; look.y *= fine; // slower through a scope
       state.yaw -= look.x * 0.0028;
       if (state.firstPerson) {
         // First person: eye at the head (head bone hidden), pitch +-85 deg, subtle walk bob.
         state.fpPitch = THREE.MathUtils.clamp(state.fpPitch + look.y * 0.0022, -1.48, 1.48);
-        if (!input.wheelOpen) state.fpFov = THREE.MathUtils.clamp(state.fpFov + input.wheel() * 4, FP_FOV.min, FP_FOV.max);
-        setFov(camera, state.fpFov * (state.aim?.on ? 0.78 : 1), dt);
+        if (!input.wheelOpen && !state.aim?.scope) state.fpFov = THREE.MathUtils.clamp(state.fpFov + input.wheel() * 4, FP_FOV.min, FP_FOV.max);
+        if (state.aim?.scope) { camera.fov = state.aim.scope; camera.updateProjectionMatrix(); } else setFov(camera, state.fpFov * (state.aim?.on ? 0.78 : 1), dt);
         state.bob += dt * state.speed * 2.2;
         character.eyeWorld(camera.position);
         camera.position.y += Math.sin(state.bob) * 0.025 * Math.min(1, state.speed / 4);
@@ -228,8 +234,8 @@ export function createThirdPerson({ physics, scene, spawn }) {
         return;
       }
       state.pitch = THREE.MathUtils.clamp(state.pitch + look.y * 0.0022, CAM.pitchMin, CAM.pitchMax);
-      if (!input.wheelOpen) state.dist = THREE.MathUtils.clamp(state.dist + input.wheel() * 0.6, CAM.min, CAM.max);
-      setFov(camera, state.aim?.on ? 52 : 60, dt);
+      if (!input.wheelOpen && !state.aim?.scope) state.dist = THREE.MathUtils.clamp(state.dist + input.wheel() * 0.6, CAM.min, CAM.max);
+      if (state.aim?.scope) { if (camera.fov !== state.aim.scope) { camera.fov = state.aim.scope; camera.updateProjectionMatrix(); } } else { if (camera.fov < 40) { camera.fov = 52; camera.updateProjectionMatrix(); } setFov(camera, state.aim?.on ? 52 : 60, dt); }
       cameraPose(camera.position, camTarget);
       if (state.jolt > 0.01) { state.jolt *= Math.exp(-dt * 4); camera.position.x += (Math.random() - 0.5) * state.jolt * 0.35; camera.position.y += (Math.random() - 0.5) * state.jolt * 0.3; }
       camera.lookAt(camTarget);

@@ -13,6 +13,8 @@ import { solveArm, handWorld } from './ik.js';
 import { createWeaponHud } from '../ui/weaponHud.js';
 import { createWeaponWheel } from '../ui/weaponWheel.js';
 import { damageCar } from '../combat/carDamage.js';
+import { createScope } from '../ui/scope.js';
+import { createRockets } from './rockets.js';
 
 const RIGHT_POLE = new THREE.Vector3(-0.7, -1, -0.35), LEFT_POLE = new THREE.Vector3(0.7, -1, -0.35);
 const Y = new THREE.Vector3(0, 1, 0), Zv = new THREE.Vector3(0, 0, 1);
@@ -28,7 +30,7 @@ export function createPlayerWeapons({ scene, camera, controls, physics, world, p
   const fx = createGunFx(scene);
   const hitscan = createHitscan({ physics, world, peds, police, vehicles, traffic, breakables });
   const player = controls.player, ch = player.character, B = ch.bones, ps = player.state;
-  const input = controls.input;
+  const input = controls.input, scope = createScope(), rockets = createRockets({ scene, hitscan, world, onHit: () => { heat('explosion'); } });
 
   // In-hand (world) guns, holstered guns (on bones) and viewmodel guns, one of each per weapon.
   const hand = {}, holster = {}, vm = {};
@@ -41,7 +43,7 @@ export function createPlayerWeapons({ scene, camera, controls, physics, world, p
       B.hips.add(h); h.position.set(-0.2, -0.02, 0.03); h.rotation.set(Math.PI / 2, 0, 0); // on the right hip, muzzle down
     } else {
       B.torso.add(h);
-      const k = ORDER.indexOf(id) - 1; // 0..2
+      const k = Math.min(3, ORDER.indexOf(id) - 1); // side by side on the back
       h.position.set(0.02 - k * 0.03, 0.3, -0.16 - k * 0.035);
       h.quaternion.setFromUnitVectors(Zv, new THREE.Vector3(k % 2 ? -0.5 : 0.5, 0.86, 0).normalize()); // slung across the back
       h.rotateZ(Math.PI / 2);
@@ -51,7 +53,7 @@ export function createPlayerWeapons({ scene, camera, controls, physics, world, p
 
   const st = {
     aimBlend: 0, armedBlend: 0, recoil: 0, kick: 0, lastFireT: -9, t: 0, shotsFiredHeat: 0, lastHeatT: -9, copCarHeatT: -9,
-    shot: new Set(), lastHit: null, fired: 0, hits: 0, lastShot: null, viewItem: null, tracerN: 0,
+    scoped: false, wasScoped: false, zoom: 0, sway: { x: 0, y: 0 }, shot: new Set(), lastHit: null, fired: 0, hits: 0, lastShot: null, viewItem: null, tracerN: 0,
   };
   const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), aimPoint = new THREE.Vector3(), grip = new THREE.Vector3(), dirV = new THREE.Vector3();
   const camFwd = new THREE.Vector3(), origin = new THREE.Vector3(), muzzleW = new THREE.Vector3(), basis = new THREE.Matrix4(), xAx = new THREE.Vector3(), yAx = new THREE.Vector3();
@@ -134,7 +136,8 @@ export function createPlayerWeapons({ scene, camera, controls, physics, world, p
     // Start the ray level with the player (skip anything between the camera and the player).
     const skip = Math.max(0, playerChest().sub(camera.position).dot(camFwd));
     origin.copy(camera.position).addScaledVector(camFwd, skip);
-    const spread = arsenal.spread(move) * (st.aimBlend > 0.5 ? 0.7 : 1);
+    const spread = arsenal.spread(move) * (st.aimBlend > 0.5 ? 0.7 : 1) + (W.hip && !st.scoped ? W.hip : 0);
+    if (W.rocket) { const h = hitscan.cast(origin, camFwd, W.range); dirV.subVectors(h.point, muzzleW); if (h.kind === 'none' || dirV.length() < 2) dirV.copy(camFwd); rockets.launch(W.rocket, muzzleW, jitter(dirV.normalize(), spread, new THREE.Vector3())); fx.muzzle(muzzleW, dirV, { scale: 1.6 }); audio.gunshot(W.sound, 1); st.kick = 1; st.recoil = Math.min(0.2, st.recoil + W.kick); peds.alarm?.(player.position, 40); return; }
     let firstHit = null;
     for (let i = 0; i < n; i++) {
       const d = jitter(camFwd, n > 1 ? spread : spread * (i === 0 ? 1 : 1), dirV);
@@ -212,7 +215,7 @@ export function createPlayerWeapons({ scene, camera, controls, physics, world, p
   }
 
   const api = {
-    arsenal, wheel, hud, fx, hitscan, st, hand, holster, vm,
+    arsenal, wheel, hud, fx, hitscan, st, hand, holster, vm, rockets, scope,
     get aiming() { return st.aimBlend > 0.5; },
     /** Test helper: one shot of weapon `id` along a ray (damage, heat, effects - no ammo used). */
     debugShot(o, d, id = arsenal.weapon.id) {
@@ -242,14 +245,16 @@ export function createPlayerWeapons({ scene, camera, controls, physics, world, p
       let trig = false, trigP = false, rel = false;
       if (wheel.update(rdt, walk && !ps.action && !ps.swim && !world.peaceful && !input.locked)) arsenal.toggleHolster();
       if (walk && !ps.action && !ps.swim && !world.peaceful) {
-        if (!input.down('KeyG')) for (let k = 1; k <= 4; k++) if (input.pressed(`Digit${k}`)) { if (!arsenal.select(k) && arsenal.state.owned.size) hud.state.note = 'not owned'; }
+        if (!input.down('KeyG')) for (let k = 1; k <= ORDER.length; k++) if (input.pressed(`Digit${k}`)) { if (!arsenal.select(k) && arsenal.state.owned.size) hud.state.note = 'not owned'; }
         trig = !wheel.st.open && input.down('Mouse0'); trigP = !wheel.st.open && input.pressed('Mouse0'); rel = input.pressed('KeyR');
       }
       const W = arsenal.weapon, armed = walk && arsenal.armed;
       const aimHeld = armed && input.down('Mouse2');
       st.aimBlend += ((aimHeld ? 1 : 0) - st.aimBlend) * Math.min(1, dt * 10);
       st.armedBlend += ((armed ? 1 : 0) - st.armedBlend) * Math.min(1, dt * 8);
-      ps.aim = { on: aimHeld, blend: st.aimBlend };
+      // Through the scope: the view, the sway and the dark tube round it.
+      st.scoped = !!(W.scope && aimHeld && st.aimBlend > 0.72 && !arsenal.state.reloading && !ps.action); if (st.scoped) { if (!st.zoom) st.zoom = W.scope[0]; const w = input.wheel(); if (w) st.zoom = Math.max(W.scope[1], Math.min(W.scope[0], st.zoom + Math.sign(w) * 2.5)); const s = W.hold * (ps.crouch ? 0.4 : 1) * 0.004; st.sway.x = Math.sin(st.t * 0.9) * s + Math.sin(st.t * 2.3) * s * 0.3; st.sway.y = Math.sin(st.t * 1.3 + 1) * s * 0.8; } else st.zoom = 0;
+      ps.aim.on = aimHeld; ps.aim.blend = st.aimBlend; ps.aim.scope = st.scoped ? st.zoom : 0; ps.aim.sway = st.sway; if (st.wasScoped !== st.scoped) { st.wasScoped = st.scoped; scope.show(st.scoped); if (controls.cameraMode !== 'first') player.character.mesh.visible = !st.scoped; } if (st.scoped) scope.update(st.zoom, W.scope[0]);
       ps.faceCam = armed && (aimHeld || st.t - st.lastFireT < 1.2 || trig);
       const move = Math.min(1, ps.speed / 7.6);
       // ---- aim point (crosshair target) ---------------------------------------------------
@@ -257,7 +262,7 @@ export function createPlayerWeapons({ scene, camera, controls, physics, world, p
         camera.getWorldDirection(camFwd);
         const skip = Math.max(0, playerChest().sub(camera.position).dot(camFwd));
         origin.copy(camera.position).addScaledVector(camFwd, skip);
-        const h = hitscan.cast(origin, camFwd, 150);
+        const h = hitscan.cast(origin, camFwd, Math.max(150, W.range));
         aimPoint.copy(h.point);
       }
       // ---- weapon logic -------------------------------------------------------------------
@@ -272,8 +277,8 @@ export function createPlayerWeapons({ scene, camera, controls, physics, world, p
       const inHandId = armed ? W.id : null;
       for (const id of ORDER) {
         const owned = arsenal.owns(id);
-        hand[id].group.visible = !fp && id === inHandId;
-        holster[id].group.visible = owned && id !== inHandId && controls.mode !== 'drive' && controls.mode !== 'pilot' && !fp && !world.peaceful;
+        hand[id].group.visible = !fp && !st.scoped && id === inHandId; if (id === 'launcher') hand[id].empty = vm[id].empty = holster[id].empty = owned && !arsenal.state.ammo[id].mag;
+        holster[id].group.visible = owned && id !== inHandId && controls.mode !== 'drive' && controls.mode !== 'pilot' && !fp && !st.scoped && !world.peaceful;
       }
       const reloadK = arsenal.reloadProgress, pumpK = arsenal.pumpProgress;
       st.kick = Math.max(0, st.kick - dt * 9);
@@ -288,7 +293,7 @@ export function createPlayerWeapons({ scene, camera, controls, physics, world, p
       if (!fp && inHandId) poseThirdPerson(W, dt, reloadK);
       if (inHandId) animateGun(hand[inHandId], { kick: st.kick, pump: pumpK, magOut: reloadK != null && !W.perShell ? Math.sin(reloadK * Math.PI) : 0 });
       // ---- first-person viewmodel ----------------------------------------------------------
-      const vmItem = fp && inHandId ? vm[inHandId] : null;
+      const vmItem = fp && inHandId && !st.scoped ? vm[inHandId] : null;
       if (st.viewItem !== vmItem) { viewmodel.setItem(vmItem ? vmItem.group : null, vmItem ? vmItem.spec : null); st.viewItem = vmItem; }
       if (vmItem) animateGun(vmItem, { kick: st.kick, pump: pumpK, magOut: reloadK != null && !W.perShell ? Math.sin(reloadK * Math.PI) : 0 });
       viewmodel.update({
@@ -296,11 +301,11 @@ export function createPlayerWeapons({ scene, camera, controls, physics, world, p
         kick: ev.fired ? Math.min(1, W.gunKick + 0.3) : 0, reload: reloadK, reloadKind: W.perShell ? 'pump' : 'mag', pump: pumpK,
         dusk: world.lighting?.dusk || 0, aspect: camera.aspect, holster: !armed,
       });
-      fx.update(dt);
+      fx.update(dt); rockets.update(dt);
       // ---- HUD -----------------------------------------------------------------------------
       const a = arsenal.ammo;
       const spreadPx = (arsenal.spread(move) / Math.tan((camera.fov * Math.PI) / 360)) * (window.innerHeight / 2);
-      hud.update(dt, { visible: walk && arsenal.state.owned.size > 0 && armed, crosshair: armed && !fp ? true : armed && st.aimBlend < 0.5, name: W.name, mag: a.mag, reserve: a.reserve, magSize: W.mag, reloading: arsenal.state.reloading, spreadPx });
+      hud.update(dt, { visible: walk && arsenal.state.owned.size > 0 && armed, crosshair: armed && !st.scoped && (!fp || st.aimBlend < 0.5), name: W.name, mag: a.mag, reserve: a.reserve, magSize: W.mag, reloading: arsenal.state.reloading, spreadPx });
       void before;
     },
   };

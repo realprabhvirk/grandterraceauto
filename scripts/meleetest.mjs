@@ -17,7 +17,7 @@ try {
   // --- the wheel ---
   const w = await page.evaluate(async () => {
     const g = __gta, W = g.weapons.wheel, A = g.weapons.arsenal, out = {}; calm(); await tap('KeyQ', 60); await wait(150); out.tapDraws = A.armed; await tap('KeyQ', 60); await wait(150); out.tapHolsters = !A.armed;
-    key('KeyQ', true); await wait(400); out.open = W.st.open; out.slow = W.timeScale; const y0 = g.controls.player.state.yaw, a = 2 / 5 * Math.PI * 2; g.controls.input.wheelMouse.x = Math.sin(a) * 120; g.controls.input.wheelMouse.y = -Math.cos(a) * 120; await wait(150); out.pick = W.slots[W.st.pick]; return out; });
+    key('KeyQ', true); await wait(400); out.open = W.st.open; out.slow = W.timeScale; const y0 = g.controls.player.state.yaw, a = W.slots.indexOf('smg') / W.slots.length * Math.PI * 2; g.controls.input.wheelMouse.x = Math.sin(a) * 120; g.controls.input.wheelMouse.y = -Math.cos(a) * 120; await wait(150); out.pick = W.slots[W.st.pick]; return out; });
   await shot('wheel');
   Object.assign(w, await page.evaluate(async () => { const g = __gta, A = g.weapons.arsenal; key('KeyQ', false); await wait(250); const out = { gun: A.armed && A.weapon.id, closed: !g.weapons.wheel.st.open, speed: g.weapons.wheel.timeScale }; key('KeyQ', true); await wait(400); g.controls.input.wheelMouse.y = -150; await wait(120); key('KeyQ', false); await wait(200); out.fists = !A.armed; return out; }));
   check('quick tap of Q draws and puts away', w.tapDraws && w.tapHolsters, w); check('holding Q opens the wheel in slow motion, mouse picks, letting go equips', w.open && w.slow < 0.5 && w.pick === 'smg' && w.gun === 'smg' && w.closed && w.speed === 1, w); check('fists slot puts the gun away', w.fists, w);

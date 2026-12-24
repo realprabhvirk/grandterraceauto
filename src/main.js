@@ -38,9 +38,15 @@ import { createLampLight } from './world/lampLight.js';
 import { createRespray } from './vehicles/respray.js';
 import { createRobbery } from './story/robbery.js';
 import { createProperty } from './story/property.js';
+import { addContacts } from './story/contacts.js';
+import { createChases } from './story/chases.js';
+import { createHoops } from './story/hoops.js';
+import { createCashVan } from './story/cashVan.js';
+import { createRaces } from './story/races.js';
 import { createEncounters } from './story/encounters.js';
 import { createTaxiRide } from './traffic/taxiRide.js';
 import { createPoliceHeli } from './police/policeHeli.js';
+import { trimScene } from './render/sceneTrim.js';
 import { createPopulation } from './npc/population.js';
 import { createWeather } from './world/weather.js';
 import { createStunts } from './vehicles/stunts.js';
@@ -283,20 +289,25 @@ window.addEventListener('resize', () => {
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
-world.traffic = traffic; world.blast = (p, r, power) => flight.booms.blast(p, r, power, 'car');
+world.traffic = traffic; world.puffs = puffs; world.blast = (p, r, power, by = 'car') => flight.booms.blast(p, r, power, by);
 const weather = createWeather({ scene, lighting, physics, camera, audio, vehicles }); const respray = createRespray({ scene, physics, world, controls, wanted, police, wallet, hud: statusHud, audio, combat }), robbery = createRobbery({ world, controls, weapons, wanted, wallet, hud: statusHud, audio, clock: story.clock, subtitles: (who, text) => story.stage.say(who, text) });
 const taxi = createTaxiRide({ world, controls, traffic, police, nav, wallet, hud: statusHud, wanted, clock: story.clock, audio, combat });
+const calls = addContacts({ phone: story.phone, controls, vehicles, traffic, world, wallet, wanted, police, combat, arsenal: weapons.arsenal, taxi, hud: statusHud, dubai: story.inDubai });
 const polair = world.policeHeli = createPoliceHeli({ scene, physics, world, controls, wanted, copGuns, puffs, audio, lampLight, lighting, combat });
 const life = createPopulation({ peds, traffic, camera, world, weather }); const property = world.property = createProperty({ world, controls, wallet, hud: statusHud, save: story.save, clock: story.clock, stage: story.stage });
+const chases = createChases({ world, controls, nav, traffic, wallet, hud: statusHud, wanted, missions: story.missions, audio, life });
+const hoops = createHoops({ scene, world, controls, audio, hud: statusHud, wallet, arsenal: weapons.arsenal, save: story.save });
+const cashVan = createCashVan({ scene, world, controls, traffic, wallet, hud: statusHud, particles, audio, puffs });
+const races = createRaces({ world, controls, nav, traffic, wallet, hud: statusHud, wanted, missions: story.missions, stage: story.stage, audio, save: story.save, police });
 const encounters = createEncounters({ scene, world, peds, controls, stage: story.stage, hud: statusHud, wallet, wanted, missions: story.missions, life }); weather.st.auto = life.st.on = !params.has('cam') || params.has('weather'); // tests and photographs stay dry unless they ask
 window.__gta = {
-  rides, stunts, weather, life, dolls, respray, robbery, taxi, polair, encounters, property, tyreTracks, lampLight, story, boot, homeSpawn: spawn, afloat, melee, rigs, takeAnything, VEHICLE_TYPES, pipeline, flight, army, puffs, airport, music, musicUi, farmMachinery, farmAudio, industryMachinery, powerAudio,
+  rides, stunts, weather, life, dolls, respray, robbery, taxi, polair, encounters, property, races, calls, cashVan, hoops, chases, tyreTracks, lampLight, story, boot, homeSpawn: spawn, afloat, melee, rigs, takeAnything, VEHICLE_TYPES, pipeline, flight, army, puffs, airport, music, musicUi, farmMachinery, farmAudio, industryMachinery, powerAudio,
   ready: false, stats: () => overlay.stats(), world, scatterStats, scene, renderer, camera, controls, physics, RAPIER, vehicles, lighting, peds, traffic, mirrors, combat, breakables, wallet, particles, spawns, wanted, police, theft, minimap, cyclists, viewmodel, cutscene, weapons, copGuns, crimes, nav, mapUI, gunShop, shopMenu, landmarks, airport, jitter, speeding, limitHud, speedCams, trafficCops, pullOver, skyLife, ambience, shopLight, dayCycle,
   debug: createDebugApi({ world, vehicles, controls, camera, lighting }),
 };
 const timer = new THREE.Timer();
 let frames = 0, idle = 0;
-warmScatter(scene); camera.updateMatrixWorld();
+warmScatter(scene); if (!params.has('notrim')) trimScene(scene); camera.updateMatrixWorld();
 boot.progress(0.9); await breathe(); await pipeline.warm(scene, camera);
 renderer.setAnimationLoop(() => {
   timer.update(); if (boot.open && frames > 4 && ++idle % 12) return; // behind the menu the game only ticks over
@@ -367,7 +378,7 @@ renderer.setAnimationLoop(() => {
   musicUi.update(rdt, musicDriving, controls.input.pointerLocked, controls.cameraMode === 'cinematic', cutscene.active, musicMenuOpen());
   if (!paused) weather.update(dt || 0, { clock: story.clock, away: controls.focus().x > 4000, inCar: controls.mode === 'drive' && controls.cameraMode === 'cabin' });
   if (!paused) life.update(rdt, { focus: controls.focus(), hour: story.clock.running ? story.clock.hour : lighting.dusk > 0.5 ? 21 : 13 });
-  if (!paused) { taxi.update(dt, rdt); encounters.update(dt); property.update(dt); }
+  if (!paused) { taxi.update(dt, rdt); encounters.update(dt); property.update(dt); races.update(dt); calls.update(dt); cashVan.update(dt); hoops.update(dt); chases.update(dt); }
   story.update(dt, rdt); // before the pictures are drawn, after everything moved
   if (story.trip.cinema.active) { world.town.showAround(camera.position); world.terrain.updateVisibility(camera.position, scene.fog.far); filmEye.copy(camera.position); } else filmEye.y = -1e9; // a film may be somewhere else entirely
   controls.input.endFrame();

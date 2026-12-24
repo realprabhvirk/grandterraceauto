@@ -123,7 +123,7 @@ export class Car {
     if (!this.renderPos) this.renderPos = new THREE.Vector3();
     this.renderPos.copy(this.group.position);
     if (this.cfg.two) this.leanInto();
-    this.group.updateMatrixWorld(true);
+    this.group.updateWorldMatrix(true, false); this.model.updateWorldMatrix(false, false); // the parts follow when the frame is drawn
     const st = this.body.state;
     this.tailMesh.material = st.braking || this.body.parked && this.driver ? CAR_MAT.tailBrake : this.lights ? CAR_MAT.tailRun : CAR_MAT.tailOff;
     this.revMesh.material = st.reversing ? CAR_MAT.revOn : CAR_MAT.revOff;

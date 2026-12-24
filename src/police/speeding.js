@@ -19,7 +19,7 @@ export function createSpeeding({ world, controls, wallet, hud, audio }) {
   /** Why a catcher can't fine right now ('' = it can). */
   function blocked(s, id) {
     if (!s) return 'on foot';
-    if ((world.wanted?.stars || 0) > 0) return 'wanted';
+    if ((world.wanted?.stars || 0) > 0) return 'wanted'; if (world.racing) return 'racing';
     if (s.car.emergency?.on) return 'siren';
     if (!s.over) return 'not speeding';
     if ((cool.get(id) ?? -1e9) > st.t) return 'cooldown';

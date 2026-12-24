@@ -28,8 +28,22 @@ export const WEAPONS = {
     spread: { base: 0.002, move: 0.03, shot: 0.01, max: 0.045, recover: 0.08 },
     long: true, sound: { pitch: 0.9, body: 0.85, tail: 0.35 }, price: { ammo: 80, pack: 40, gun: 1200 },
   },
+  // scope: field of view (degrees) when looking through it; the wheel zooms between the two.
+  sniper: {
+    id: 'sniper', slot: 5, name: 'Sniper Rifle', dmg: 95, mag: 5, reserveCap: 40, startReserve: 10,
+    rate: 1, auto: false, pump: 0.95, reload: 2.6, range: 700, kick: 0.07, gunKick: 1.0, scope: [18, 6], hold: 0.9, // hold: how much the scope sways
+    spread: { base: 0.0002, move: 0.03, shot: 0.004, max: 0.04, recover: 0.05 }, hip: 0.03,                          // hip: spread added without the scope
+    long: true, sound: { pitch: 0.62, body: 1.1, tail: 0.75 }, price: { ammo: 120, pack: 10, gun: 3500 },
+  },
+  // rocket: { v m/s, r m, power, life s }; it flies, it does not arrive at once.
+  launcher: {
+    id: 'launcher', slot: 6, name: 'Rocket Launcher', dmg: 100, mag: 1, reserveCap: 12, startReserve: 3,
+    rate: 1, auto: false, reload: 2.4, range: 400, kick: 0.05, gunKick: 0.8, rocket: { v: 62, r: 8, power: 150, life: 6, arm: 3 },
+    spread: { base: 0.003, move: 0.03, shot: 0, max: 0.04, recover: 0.1 },
+    long: true, sound: { pitch: 0.5, body: 0.9, tail: 0.9 }, price: { ammo: 400, pack: 2, gun: 9000 },
+  },
 };
-export const ORDER = ['pistol', 'smg', 'shotgun', 'rifle'];
+export const ORDER = ['pistol', 'smg', 'shotgun', 'rifle', 'sniper', 'launcher'];
 export const HEADSHOT = 2;
 /** Damage cops deal to an on-foot player per hit (Step 3). */
 export const COP_DMG = { pistol: 8, smg: 5, rifle: 10 };

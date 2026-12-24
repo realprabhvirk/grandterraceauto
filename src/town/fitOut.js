@@ -23,6 +23,7 @@ export function fitGunShop(fit) {
   fit.add('shop.guns', 0, 0, 0); const B = 8.6, side = Math.PI / 2;
   ['rifle', 'shotgun', 'rifle', 'shotgun', 'smg', 'shotgun', 'smg', 'rifle', 'smg'].forEach((id, k) => { const x = -2.25 + (k % 3) * 2.25, y = 1.36 + Math.floor(k / 3) * 0.5; fit.gun(id, x - (id === 'smg' ? 0.1 : 0.2), y, -B + 0.12, side); });
   ['pistol', 'pistol', 'smg', 'pistol', 'pistol', 'smg', 'pistol', 'pistol'].forEach((id, k) => fit.gun(id, -3.3 + k * 0.94, 0.685, -5.2, side + (k % 2 ? 0.25 : -0.2), true));
+  fit.gun('sniper', 0.0, 2.86, -B + 0.12, side); fit.gun('launcher', -2.45, 2.86, -B + 0.16, side);
   fit.gun('rifle', 7.35, 0.93, -3.5, 0.15, true);
   for (const z of [-2.7, -1.7, -5.4, -4.4]) fit.add('food.armour', -7.68, 0.70, z, side);
 }

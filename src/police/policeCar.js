@@ -91,7 +91,7 @@ export class PoliceCar extends TrafficCar {
     this.fwd.set(fx, 0, fz);
     this.group.position.set(x, y, z);
     this.group.rotation.set(-Math.atan2(hF - hR, c.wheelBase), yaw, 0, 'YXZ');
-    this.group.updateMatrixWorld(true);
+    this.group.updateWorldMatrix(true, false); this.model.updateWorldMatrix(false, false); // the parts follow when the frame is drawn
     this.body.setNextKinematicTranslation({ x, y, z });
     const q = this.group.quaternion;
     this.body.setNextKinematicRotation({ x: q.x, y: q.y, z: q.z, w: q.w });

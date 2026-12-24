@@ -38,7 +38,7 @@ export function createWeaponHud() {
         $('name').textContent = s.name; const pic = GUN_ICON[Object.keys(WEAPONS).find((k) => WEAPONS[k].name === s.name)]; if (pic && $('pic').getAttribute('src') !== pic) $('pic').src = pic;
         $('mag').textContent = s.mag;
         $('res').textContent = ` / ${s.reserve}`;
-        const low = s.mag <= Math.ceil(s.magSize * 0.25);
+        const low = s.mag <= (s.magSize < 4 ? 0 : Math.ceil(s.magSize * 0.25));
         $('mag').style.color = low && Math.floor(t * 4) % 2 === 0 ? UI.bad : UI.paper;
         $('note').textContent = s.reloading ? 'Reloading' : s.mag === 0 && s.reserve === 0 ? 'No ammo' : low ? 'Low, press R' : '';
         st.text = `${s.name} ${s.mag}/${s.reserve}`;

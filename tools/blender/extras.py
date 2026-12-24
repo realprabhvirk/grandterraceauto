@@ -156,5 +156,37 @@ def board(L, txt, col):
     P = Part(); b = lambda v: BV(L, v); [P.box((.07, 1.75, .07), (x, .875, 0), WOOD, b(.008)) for x in (-.62, .62)]; P.box((1.36, .80, .045), (0, 1.28, 0), '#f6f2e8@paintedmetal', b(.01)); P.box((1.36, .16, .05), (0, 1.60, 0), col + '@paintedmetal', b(.01)); P.box((1.0, .05, .05), (0, 1.02, 0), col + '@paintedmetal')
     for s in (1, -1): V, F = letters(txt, .20 if len(txt) > 5 else .34); M = turn(0 if s > 0 else math.pi); q = Part(); q.add([(x, y + 1.21, .028) for x, y in V], F, col + '@plain!', False); P.merge(q, M)
     return P
-put('ex.forsale', lambda L: board(L, 'FOR SALE', '#c8322a')); put('ex.sold', lambda L: board(L, 'SOLD', '#1f7a4a')); put('ex.spray', spray, dict(ao=.8, ao_dist=1.2, rays=20, ground=0)); put('ex.spray.door', spray_door); put('ex.ramp', ramp); put('ex.rail', rail); put('ex.roll', roll); put('ex.stand', stand); [put(f'ex.rock{k}', rock(k)) for k in range(3)]; put('ex.log', log); put('ex.trough', trough); put('ex.cafe', cafe); put('ex.cafe2', lambda L: cafe(L, '#1f6b5a')); put('ex.planter', planter); put('ex.flag', flag, {}); put('ex.sculpture', sculpture, angle=45); put('ex.cart', cart); put('ex.bikerack', bikerack); put('ex.bbq', bbq); put('ex.surf', surf); put('ex.towels', towels); put('ex.castle', castle); put('ex.skip', bins)
+def raceboard(L):
+    """Start board of a street race: chequered panel between two posts, RACE underneath, both sides."""
+    P = Part(); b = lambda v: BV(L, v); [P.box((.08, 2.7, .08), (x, 1.35, 0), '#1b1d22@paintedmetal', b(.01)) for x in (-.86, .86)]; P.box((1.7, .58, .05), (0, 1.62, 0), '#f6f2e8@paintedmetal', b(.01))
+    for i in range(10):
+        for j in range(4): P.box((.17, .17, .056), (-.765 + i * .17, 2.62 - j * .17, 0), ('#1b1d22' if (i + j) % 2 else '#f6f2e8') + '@paintedmetal')
+    for s in (1, -1): V, F = letters('RACE', .42); q = Part(); q.add([(x, y + 1.46, .03) for x, y in V], F, '#c8322a@plain!', False); P.merge(q, turn(0 if s > 0 else math.pi))
+    return P
+def cashkit(L):
+    """What makes a delivery van a cash van: armour plates with lettering, a beacon bar, a barred rear and a strong bumper. Van space."""
+    P = Part(); b = lambda v: BV(L, v); PL, GO = '#2b3138@paintedmetal', '#d9a93c@paintedmetal'
+    for s in (1, -1):
+        P.box((.03, 1.02, 2.72), (s * 1.0, 1.62, -1.12), PL, b(.02)); P.box((.036, .05, 2.72), (s * 1.0, 1.16, -1.12), GO); P.box((.036, .05, 2.72), (s * 1.0, 2.08, -1.12), GO)
+        if L < 2:
+            for z in (-2.36, -1.12, .12): [P.box((.045, .03, .03), (s * 1.0, y, z), '#8e9298@steel') for y in (1.28, 1.96)]
+        V, F = letters('STRONGBOX', .40); q = Part(); q.add([(x, y, .0) for x, y in V], F, '#f2c95a@plain!', False); P.merge(q, Matrix.Translation((s * 1.024, 1.42, -1.12)) @ Matrix.Rotation(s * math.pi / 2, 4, 'Y'))
+    P.box((1.5, .05, .16), (0, 2.39, .42), '#1b1d22@paintedmetal', b(.01)); [P.cyl(.055, .05, .10, (x, 2.46, .42), '#ffb11f@paintedmetal', 12 if L < 2 else 7) for x in (-.62, .62)]
+    P.box((1.72, .16, .12), (0, .46, -2.80), '#1b1d22@paintedmetal', b(.02)); [P.box((.03, .95, .03), (x, 1.62, -2.79), '#8e9298@steel') for x in (-.62, -.36, .36, .62)]
+    P.box((.10, .14, .05), (.09, 1.30, -2.79), GO, b(.008)); return P
+def moneybag(L):
+    """A tied canvas sack with a dollar sign."""
+    P = Part(); n = 18 if L < 1 else 10; P.lathe([(0, 0), (.17, .005), (.225, .06), (.235, .15), (.20, .27), (.12, .36), (.055, .40), (.075, .44), (.11, .49), (.07, .47), (0, .455)], (0, 0, 0), '#b79a62@fabric', n, 'y', False)
+    P.lathe([(.058, .385), (.072, .395), (.072, .412), (.058, .422)], (0, 0, 0), '#6b4a2a@fabric', n, 'y', False)
+    for s in (1, -1): V, F = letters('$', .26); q = Part(); q.add([(x, y, 0) for x, y in V], F, '#1f5a34@plain!', False); P.merge(q, turn(0 if s > 0 else math.pi) @ Matrix.Translation((0, .06, .243)))
+    return P
+def ball(L):
+    """Basketball, 12 cm radius, with its dark seams."""
+    P = Part(); P.sphere(.12, (0, 0, 0), '#d8692a@rubber', S(L, 28, 16, 10), S(L, 18, 10, 7)); n = S(L, 40, 20, 12); R = .1205
+    c = lambda f: P.tube([f(2 * math.pi * k / n) for k in range(n)], .0026, '#1b1a1c@rubber', S(L, 6, 4, 3), closed=True)
+    if L < 2:
+        c(lambda a: (R * math.cos(a), 0, R * math.sin(a))); c(lambda a: (0, R * math.cos(a), R * math.sin(a)))
+        for s in (1, -1): c(lambda a: (s * (.062 + .030 * math.cos(2 * a)), math.sqrt(max(0, R * R - (.062 + .030 * math.cos(2 * a)) ** 2)) * math.cos(a), math.sqrt(max(0, R * R - (.062 + .030 * math.cos(2 * a)) ** 2)) * math.sin(a)))
+    return P
+put('ex.ball', ball); put('ex.cashkit', cashkit); put('ex.moneybag', moneybag); put('ex.race', raceboard); put('ex.forsale', lambda L: board(L, 'FOR SALE', '#c8322a')); put('ex.sold', lambda L: board(L, 'SOLD', '#1f7a4a')); put('ex.spray', spray, dict(ao=.8, ao_dist=1.2, rays=20, ground=0)); put('ex.spray.door', spray_door); put('ex.ramp', ramp); put('ex.rail', rail); put('ex.roll', roll); put('ex.stand', stand); [put(f'ex.rock{k}', rock(k)) for k in range(3)]; put('ex.log', log); put('ex.trough', trough); put('ex.cafe', cafe); put('ex.cafe2', lambda L: cafe(L, '#1f6b5a')); put('ex.planter', planter); put('ex.flag', flag, {}); put('ex.sculpture', sculpture, angle=45); put('ex.cart', cart); put('ex.bikerack', bikerack); put('ex.bbq', bbq); put('ex.surf', surf); put('ex.towels', towels); put('ex.castle', castle); put('ex.skip', bins)
 pk.save()

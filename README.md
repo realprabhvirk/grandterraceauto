@@ -68,6 +68,10 @@ inspired by Woodlands Estate, Waterford QLD, built around the hero house
   - **Weather**: seeded forecast with clouds, rain and thunderstorms; wet roads mirror the city and have less grip.
   - **Crime**: hold up shops (aim at the keeper), lose the police at **Spray N Pray**; from three stars a police helicopter hunts you.
   - **Taxis**: **B** whistles for one, set a waypoint on the map, **E** gets in and skips the ride, **F** gets out.
+  - **Sniper rifle** (5) and **rocket launcher** (6) from Barrel & Bolt. Test: `guntest`.
+  - **Phone > Calls**: a mechanic brings your car, a lawyer drops the charges, ammunition by courier.
+  - **Cash van** ($ on the map), **police chases** passing by, **basketball** in the Hoodlands (E, then hold and release the left button).
+  - **Street races**: chequered RACE boards (flags on the map); drive up in any car or bike and press **E**. Test: `racetest`.
   - **Businesses**: look for the FOR SALE boards; they pay every midnight.
   - **Motorbikes**: the red Kurrawa R9 stands outside 62, more are parked in town. Crash hard and you fly.
   - **Street encounters**: chase down bag snatchers (red ! on the map).

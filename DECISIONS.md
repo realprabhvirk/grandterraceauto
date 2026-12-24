@@ -2,6 +2,8 @@
 
 One line per judgment call made during the autonomous build.
 
+- Races: rivals are cars from the traffic pool (no extra physics bodies); police ignore speeding while a race is on, other crimes still count.
+- Weapons: the old rule "hitscan guns only, no explosions" was widened by the owner's later wishes (tanks, missiles, "as close to GTA as possible"): the rocket launcher uses the same blast as those.
 - Setup: Plan A (portable Node v26.13.0 LTS in .tools/node, SHA256-verified); no Plan B needed.
 - Setup: Vite scaffolded via create-vite into a temp folder and moved in, so dev.cmd/.gitignore were never overwritten.
 - Setup: git identity set repo-local only (not global) because none was configured.

@@ -15,7 +15,7 @@ import { addServiceVehicles, SERVICE_COUNT } from './serviceVehicles.js';
 import { addFarmTraffic } from '../rural/farmTraffic.js';
 import { FARM_TRAFFIC_COUNT } from '../rural/farmTrafficConfig.js';
 /** Extra traffic: type (vehicleTypes.js), colour, cruising speed km/h. */
-const EXTRAS = [['saloon', '#15171b', 46], ['moto', '#2456c8', 50], ['supercar', '#e2711d', 52], ['saloon', '#d9dcdd', 42], ['moto', '#c8281f', 47], ['hypercar', '#e9e6de', 50]];
+const EXTRAS = [['saloon', '#15171b', 46], ['moto', '#2456c8', 50], ['supercar', '#e2711d', 52], ['saloon', '#d9dcdd', 42], ['moto', '#c8281f', 47], ['hypercar', '#e9e6de', 50], ['van', '#2b3138', 36]]; // the last one is the cash van (story/cashVan.js)
 export const PATROL_CRUISERS = 2; // traffic cops cruising the motorway / ring road at the limit
 
 const COUNT = 14; // 6 start on Grand Terrace, the rest spread over the town + downtown grid

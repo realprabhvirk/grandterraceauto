@@ -79,6 +79,7 @@ export class TrafficCar {
     const base = this.lane.road?.highway ? (this.lane.road.ramp ? 20 : 25) : this.cruise * (this.panicT > 0 ? 1.75 : 1); // motorway 90 km/h, ramps 72
     let target = base * Math.max(0.42, 1 - turn * 1.1) * (this.lane.slow ? 0.6 : 1);
 
+    const R = this.race; if (R) { const i = Math.min(R.pace.length - 1, Math.round(this.s / Math.max(1, this.lane.len) * (R.pace.length - 1))); target = R.go ? R.pace[i] * R.k * R.boost : 0; } // street race (story/races.js)
     // --- Obstacles ahead: keep a gap, swing out round parked cars ------------------------
     const fx = P0.tx, fz = P0.tz, rx = -fz, rz = fx; // right of travel
     let latWant = 0, gapV = Infinity, blockedByPlayer = false, yieldTo = false;
@@ -86,6 +87,10 @@ export class TrafficCar {
       if (o.self === this) continue;
       const dx = o.x - P0.x, dz = o.z - P0.z;
       const ahead = dx * fx + dz * fz, lat = dx * rx + dz * rz;
+      if (R) { // racing: go round whatever is in the way, on the side with more room
+        if (ahead < 0 || ahead > R.room.look || Math.abs(lat - this.latOff) > R.room.room + 0.6) { if (Math.abs(ahead) < 7 && Math.abs(lat - this.latOff) < 3.4) latWant = this.latOff; continue; }
+        latWant = lat > this.latOff + 0.4 && lat > 0.8 ? lat - R.room.lane : lat + R.room.lane; latWant = Math.max(-1.6, Math.min(4.6, latWant)); const gap = ahead - (cfg.L + (o.len || 4.5)) / 2; if (gap < 9 && Math.abs(lat - this.latOff) < R.room.room) gapV = Math.min(gapV, Math.max(0, o.speed || 0) + Math.max(0, gap - 1) * 1.6); continue;
+      }
       // A siren close by, from either end: over to the kerb and slow down until it has gone.
       if (o.siren && !this.isPolice && Math.abs(ahead) < 38 && Math.abs(lat) < 8) { yieldTo = true; if (ahead < 0) continue; }
       // On a call: pull out to the right of whoever is in the way.
@@ -99,7 +104,7 @@ export class TrafficCar {
     }
     if (yieldTo) { latWant = -1.35; target = Math.min(target, 3.5); }
     target = Math.min(target, gapV);
-    this.latOff += (latWant - this.latOff) * Math.min(1, dt * (this.urgent ? 2.6 : 1.4));
+    this.latOff += (latWant - this.latOff) * Math.min(1, dt * (R ? 3.2 : this.urgent ? 2.6 : 1.4));
 
     // --- Give way when pulling out of a side road ------------------------------------------
     if (this.lane.giveWay && this.s < 1.5) {
@@ -124,7 +129,7 @@ export class TrafficCar {
 
     // --- Accelerate / brake, honk once if the player blocks us for >6 s ---------------------
     const dv = target - this.v;
-    this.v += Math.max(-7 * dt, Math.min(2.6 * dt, dv));
+    this.v += R ? Math.max(-11 * dt, Math.min(6.5 * dt, dv)) : Math.max(-7 * dt, Math.min(2.6 * dt, dv));
     this.v = Math.max(0, this.v);
     this.braking = dv < -0.5;
     if (this.v < 0.3 && blockedByPlayer) {
@@ -181,7 +186,7 @@ export class TrafficCar {
     _e.set(this.pitch, yaw, this.roll);
     this.group.position.set(x, y, z);
     this.group.quaternion.setFromEuler(_e);
-    this.group.updateMatrixWorld(true);
+    this.group.updateWorldMatrix(true, false); this.model.updateWorldMatrix(false, false); // the parts follow when the frame is drawn
     this.body.setNextKinematicTranslation({ x, y, z });
     const q = this.group.quaternion;
     this.body.setNextKinematicRotation({ x: q.x, y: q.y, z: q.z, w: q.w });

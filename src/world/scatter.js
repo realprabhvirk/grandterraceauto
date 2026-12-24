@@ -2,6 +2,7 @@
 // Blender models, drawn with one call per model, detail level and light range. Placement code calls
 // place() or keeps a ModelSet (breakables move their own matrices); updateScatter() decides each frame
 // what is worth drawing from where the camera is.
+import { ownShadow } from '../render/sceneTrim.js';
 import * as THREE from 'three';
 import { modelGeometry, setLod, modelMeta } from '../art/assets.js';
 import { MAT } from '../art/materials.js';
@@ -65,6 +66,8 @@ const shown = (g) => { for (; g; g = g.parent) if (!g.visible) return false; ret
 
 const out = new Map(); // material uuid | id | colours -> [mesh per lod]
 let parent = null;
+/** Every mesh in here stands at the origin (the instances carry the places), so the group never needs positioning. */
+function root(scene) { parent = new THREE.Group(); parent.name = 'scatter'; parent.updateMatrixWorld = () => {}; scene.add(parent); }
 function meshes(set) {
   const key = `${set.id}|${JSON.stringify(set.colours)}|${set.material.uuid}|${set.shadow}|${!!set.tintsB}`;
   let e = out.get(key);
@@ -84,7 +87,7 @@ function meshes(set) {
       m.shades = m.castShadow = set.shadow && l < (set.view.shade ?? 2); m.receiveShadow = true; // distant small things do not need their own shadow passes
       m.count = 0; m.visible = false; m.lo = new THREE.Vector3(); m.hi = new THREE.Vector3(); m.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); // kept exact by updateScatter(), which also culls each instance itself
       m.name = `${set.name}-${l}${part === 'panes' ? '-panes' : ''}`;
-      parent.add(m);
+      ownShadow(m); parent.add(m);
       return m;
     };
     for (let l = 0; l < n; l++) {
@@ -104,7 +107,7 @@ function meshes(set) {
 
 /** Build one mesh for every kind of material in use, so its shader can be compiled while loading. */
 export function warmScatter(scene) {
-  if (!parent) { parent = new THREE.Group(); parent.name = 'scatter'; scene.add(parent); }
+  if (!parent) root(scene);
   const done = new Set();
   for (const s of sets) { const k = `${s.material.uuid}|${!!s.tintsB}|${!!modelMeta(s.id).rooms}`; if (s.count && !done.has(k)) { done.add(k); meshes(s); } }
 }
@@ -113,7 +116,7 @@ const last = { p: new THREE.Vector3(1e9, 0, 0), d: new THREE.Vector3(), fov: 0 }
 let ticks = 0;
 /** Refill the instance lists when the view has moved enough to matter (or something was moved). */
 export function updateScatter(scene, camera) {
-  if (!parent) { parent = new THREE.Group(); parent.name = 'scatter'; scene.add(parent); }
+  if (!parent) root(scene);
   camera.getWorldPosition(_cp); camera.getWorldDirection(_d);
   let dirty = ticks++ % 30 === 0 || last.p.distanceToSquared(_cp) > 1 || last.d.dot(_d) < 0.9986 || Math.abs(last.fov - camera.fov) > 1;
   for (const s of sets) if (s.instanceMatrix.needsUpdate) { dirty = true; s.instanceMatrix.needsUpdate = false; }

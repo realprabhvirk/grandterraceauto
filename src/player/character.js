@@ -292,6 +292,10 @@ export function createCharacter(outfit = PLAYER_OUTFIT, { shadow = true, name = 
     animate(s) {
       if (this.limp?.phase === 'limp') { this.limp.write(); return; }
       const tgt = target(s); if (s.brolly) { tgt.lsx = -0.62; tgt.lsz = -0.06; tgt.lex = -2.42; } // an umbrella held up
+      if (s.hold) { const h = s.holdK ?? 0; // a basketball (story/hoops.js)
+        if (s.hold === 'dribble') { tgt.rsx = -0.34 - h * 0.12; tgt.rsz = -0.16; tgt.rex = -0.42 - h * 0.85; tgt.torsoX = (tgt.torsoX || 0) + 0.16; tgt.headX = (tgt.headX || 0) - 0.1; }
+        else if (s.hold === 'shoot') { tgt.rsx = -1.1 - h * 1.35; tgt.rsz = -0.1; tgt.rex = -1.5 + h * 0.25; tgt.lsx = -1.0 - h * 1.3; tgt.lsz = 0.02; tgt.lex = -1.45 + h * 0.3; tgt.lkx = tgt.rkx = 0.38 * Math.sin(Math.min(1, h) * Math.PI); tgt.lhx = tgt.rhx = -0.2 * Math.sin(Math.min(1, h) * Math.PI); }
+        else { tgt.rsx = -2.8; tgt.rsz = -0.06; tgt.rex = -0.12; tgt.lsx = -2.35; tgt.lsz = 0.1; tgt.lex = -0.45; } }
       if (talkT > 0) { talkT -= s.dt; talkP += s.dt; const e = Math.min(1, talkT * 3); tgt.headX += (Math.sin(talkP * 8.5) * 0.05 + Math.sin(talkP * 3.1) * 0.05) * e; tgt.headY += Math.sin(talkP * 2.3) * 0.09 * e; tgt.headZ += Math.sin(talkP * 1.7) * 0.05 * e; if (!s.speed) { tgt.rsx -= (0.35 + Math.sin(talkP * 4.2) * 0.22) * e; tgt.rex -= (0.7 + Math.sin(talkP * 5.1) * 0.25) * e; } }
       const a = 1 - Math.exp(-s.dt * (s.k != null && s.action ? 42 : s.action === 'seated' ? 20 : 11));
       for (const key in cur) cur[key] += (tgt[key] - cur[key]) * a;

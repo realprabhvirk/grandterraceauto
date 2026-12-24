@@ -11,6 +11,26 @@ Timestamped log of the autonomous Phase 1 build.
 
 ## CODEX LOG
 
+### 25 Dec 2026 - Task 023.15 (Claude): sniper rifle, rocket launcher, phone calls, cash van, police chases, basketball
+- **Sniper rifle** (5, $3,500): hold the right button for the scope (ui/scope.js), wheel zooms 3.3x to 10x, it sways, crouch steadies it, bolt between
+  shots, 700 m. **Rocket launcher** (6, $9,000): rockets fly (weapons/rockets.js), same blast as tank shells. Models in guns.py, sold at Barrel & Bolt.
+- **Phone > Calls** (story/contacts.js): Gaz repairs your last car and brings it to the kerb ($150), Ms Takhar makes up to three stars go away ($450
+  each), Barrel & Bolt delivers ammunition, Terrace Taxis sends a cab.
+- **Cash van** (story/cashVan.js): the dark STRONGBOX van in traffic ($ on the map when near). Break the back open, grab three bags, get three stars.
+- **Police chases** (story/chases.js): every few minutes a getaway car and two patrol cars come past; stop it for $350 to $650.
+- **Basketball** in the Hoodlands (story/hoops.js): E takes the ball, hold and let go in the green to shoot; $100 for every fifth basket in a row.
+- Tests: `guntest` (new), `crimetest` sections calls, van, chase, hoops; `racetest lap`: rivals finish all three races (long one: 91 % when the old
+  fixed limit ran out, limit now follows the race's length and is repeated in the next full run).
+
+### 25 Dec 2026 - Task 023.14 (Claude): street races, fuller streets at once, a faster engine
+- **Street races** (story/races.js, raceConfig.js, scripts/racetest.mjs): chequered RACE boards at three starts (Downtown Dash, Northgate Circuit,
+  Motorway Run; flags on the map). Drive up, E, three two one. Three rivals borrowed from the traffic follow the lanes with a speed for every metre
+  (corners, braking points), overtake whatever is slow, ease off when far ahead. Prizes $600 / $1,100 / $2,400. No speeding fines while racing.
+  `racetest lap` lets the rivals drive whole races through live traffic (about 3 minutes each).
+- **Streets fill at once** after a jump (start, respawn, taxi): before, people only came in from 55 m away and the first minute looked empty.
+- **Faster**: hidden parts of the world are no longer re-positioned every frame (render/sceneTrim.js), scatter never is, people and instanced models
+  have their own shadow material (one shared one made Three.js look its shader up again hundreds of times a frame). Stormy town: 43 -> 53 fps at 720p.
+
 ### 25 Dec 2026 - Task 023.13 (Claude): businesses to buy, umbrellas, voices for the street
 - **Businesses** (story/property.js): seven boards in town. E twice buys; each pays every midnight ($620 to $4,200 a day). Spray N Pray makes resprays
   free, Terrace Taxis makes taxis free. Saved with the story, green on the map.
