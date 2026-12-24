@@ -5,6 +5,8 @@
 //   ?hud           show the F3 overlay on load.   ?shot  hide the controls panel.
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
+import { loadSurfaces } from './art/assets.js';
+import { createPipeline } from './render/pipeline.js';
 import { createLighting } from './world/lighting.js';
 import { createOverlay } from './utils/overlay.js';
 import { buildWorld, heroSpawn } from './world/world.js';
@@ -80,7 +82,9 @@ document.getElementById('app').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.25, 2000);
 
+await loadSurfaces(renderer);
 const lighting = createLighting(scene, renderer);
+const pipeline = createPipeline(renderer, { sun: lighting.sun, lighting });
 const world = buildWorld(scene);
 const spawn = heroSpawn(world);
 const physics = createPhysics(world);
@@ -101,7 +105,7 @@ if ((params.get('cam') || '').endsWith('-dusk')) lighting.setDusk(1);
 
 const mirrors = createMirrors();
 const controls = createControls({
-  camera, dom: renderer.domElement, physics, scene, world, spawn, lighting, vehicles, audio, mirrors,
+  camera, dom: renderer.domElement, physics, scene, world, spawn, lighting, vehicles, audio, mirrors, pipeline,
   startMode: camName === 'player' ? 'walk' : 'fly',
 });
 if (params.has('shot')) controls.panel.hide();
@@ -183,13 +187,13 @@ controls.hooks.onPropSteal = (p) => {
   return car;
 };
 
-const viewmodel = createViewmodel();
+const viewmodel = createViewmodel(lighting);
 const jitter = createJitterMonitor(); // debug: camera jitter (records only while started)
 const weapons = createPlayerWeapons({ scene, camera, controls, physics, world, peds, police, vehicles, traffic, breakables, particles, audio, wanted, combat, viewmodel, theft });
 const copGuns = createCopGuns({ scene, police, controls, combat, world, physics, audio, fx: weapons.fx });
 // Vibe: clouds + birds, zone ambience, one warm pooled light inside whichever Phase 4 shop is near,
 // optional slow automatic day/night cycle (Shift+N or ?cycle; N still toggles by hand).
-const skyLife = createSkyLife(scene);
+const skyLife = createSkyLife(scene, lighting.skyUniforms);
 // Speeding: fines only when a camera / traffic cop catches you (no heat). HUD: limit sign + street chip.
 const speeding = createSpeeding({ world, controls, wallet, hud: statusHud, audio });
 const limitHud = createSpeedLimitHud();
@@ -227,7 +231,7 @@ window.addEventListener('resize', () => {
 });
 
 window.__gta = {
-  music, musicUi, farmMachinery, farmAudio, industryMachinery, powerAudio,
+  pipeline, music, musicUi, farmMachinery, farmAudio, industryMachinery, powerAudio,
   ready: false, stats: () => overlay.stats(), world, scene, renderer, camera, controls, physics, RAPIER, vehicles, lighting, peds, traffic, mirrors, combat, breakables, wallet, particles, spawns, wanted, police, theft, minimap, cyclists, viewmodel, cutscene, weapons, copGuns, crimes, nav, mapUI, gunShop, shopMenu, landmarks, airport, jitter, speeding, limitHud, speedCams, trafficCops, pullOver, skyLife, ambience, shopLight, dayCycle,
   debug: createDebugApi({ world, vehicles, controls, camera, lighting }),
 };
@@ -296,7 +300,7 @@ renderer.setAnimationLoop(() => {
   musicUi.update(rdt, musicDriving, controls.input.pointerLocked, controls.cameraMode === 'cinematic', cutscene.active, musicMenuOpen());
   controls.input.endFrame();
   renderer.info.reset();
-  renderer.render(scene, camera);
+  pipeline.render(scene, camera, rdt);
   viewmodel.render(renderer);
   if (jitter.enabled) jitter.record(camera, { dt: rdt, steps: physics.lastSteps, focus: controls.focus(), shake: Math.max(controls.chase.state.shake || 0, controls.cabin.state.shake || 0, controls.player.state.recoil || 0), tag: controls.cameraMode });
   overlay.update(dt, `${controls.debugText()}

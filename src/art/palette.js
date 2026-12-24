@@ -4,23 +4,28 @@
 
 export const PALETTE = {
   sky: {
-    zenith: '#6f9cc4',
-    mid: '#a9c3d6',
-    horizon: '#f0cfa5',
-    ground: '#c9a77f',
-    duskZenith: '#2c3557',
-    duskMid: '#7d5f7a',
-    duskHorizon: '#f2925c',
+    zenith: '#5288bf',
+    mid: '#98bdd8',
+    horizon: '#f0d3ab',
+    groundLit: '#8f8560',       // sunlit ground as seen by the light probes
+    cloudLit: '#fff6e6',
+    cloudDark: '#a9b4c4',
+    duskGroundLit: '#4a3a38',
+    duskCloudLit: '#e88a66',
+    duskCloudDark: '#3e4468',
+    duskZenith: '#1c2a52',
+    duskMid: '#56608f',
+    duskHorizon: '#ee9059',
   },
-  fog: '#e8cca6',
-  fogDusk: '#b97a63',
+  fog: '#cfccc2',
+  fogDusk: '#8f6d6c',
 
   light: {
     sun: '#ffd9a8',
     sunDusk: '#ff9a5a',
     hemiSky: '#c7d9e8',
     hemiGround: '#7b6448',
-    hemiSkyDusk: '#8a7fa6',
+    hemiSkyDusk: '#7f8bb4',
     hemiGroundDusk: '#5e4638',
   },
 
@@ -28,6 +33,7 @@ export const PALETTE = {
     grass: '#82975a',
     grassDry: '#a5a067',
     grassDark: '#677f4a',
+    bush: '#56693f',           // eucalypt cover on the far hills
     lawn: '#86a258',
     verge: '#8ca15f',
     soil: '#8a6a48',
@@ -38,8 +44,8 @@ export const PALETTE = {
   industry: { concrete:'#b9b2a1',steel:'#7b8582',copper:'#a77b59',wall:'#b4c1bb' },
 
   road: {
-    asphalt: '#716e73',
-    asphaltPatch: '#67646a',
+    asphalt: '#6e6c6b',
+    asphaltPatch: '#646261',
     curb: '#e6dfd0',
     footpath: '#c8bda8',
     driveway: '#cfc4b0',
@@ -50,7 +56,7 @@ export const PALETTE = {
 
   // Terrace Town Centre.
   town: {
-    paving: '#cbbfa9', pavingEdge: '#b7aa93', line: '#ece8dc', yellow: '#e2c25a', carpark: '#68656b',
+    paving: '#cbbfa9', pavingEdge: '#b7aa93', line: '#ece8dc', yellow: '#e2c25a', carpark: '#656361',
     shopWalls: ['#e9dcc4', '#d9c3a0', '#c9d3c4', '#e7cfc0', '#d4c9b8', '#bfc9cf', '#efe6d2'],
     awnings: ['#b8483a', '#2f6b5a', '#d29a3c', '#3d5f8a', '#7a4a6a', '#4f7a3a', '#c0703a'],
     brick: '#9a5a44', brickDark: '#7e4636', police: '#2d5aa0', policeLight: '#dfe6ef',

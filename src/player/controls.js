@@ -20,7 +20,7 @@ import { findExitSpot, carLocalToWorld } from '../vehicles/exitSpot.js';
 const ENTER_T = 1.0, EXIT_T = 0.8, MAX_EXIT_SPEED = 30 / 3.6;
 const ease = (t) => t * t * (3 - 2 * t);
 
-export function createControls({ camera, dom, physics, scene, world, spawn, lighting, vehicles, audio, mirrors = null, startMode = 'walk' }) {
+export function createControls({ camera, dom, physics, scene, world, spawn, lighting, vehicles, audio, mirrors = null, pipeline = null, startMode = 'walk' }) {
   const input = createInput(dom);
   const player = createThirdPerson({ physics, scene, spawn });
   const fly = createFlyCam(camera);
@@ -46,7 +46,7 @@ export function createControls({ camera, dom, physics, scene, world, spawn, ligh
   const interact = createInteractions(prompt);
   const hud = createHud();
   const panel = createControlsPanel();
-  const settings = createSettingsPanel(audio);
+  const settings = createSettingsPanel(audio, pipeline);
   const ch = player.character;
 
   let mode = startMode;            // 'walk' | 'drive' | 'fly' | 'enter' | 'exit'

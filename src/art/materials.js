@@ -1,33 +1,30 @@
-// Shared materials. Everything static uses one flat-shaded vertex-colour Lambert
-// material (cheap on integrated GPUs); glass and lamps get emissive variants whose
-// glow is driven by the time-of-day "dusk" factor.
+// Shared materials. Everything static uses one physically based, vertex-coloured, textured
+// material (surfaceMaterial.js); glass and lamps get emissive variants whose glow is driven by
+// the time-of-day "dusk" factor.
 import * as THREE from 'three';
+import { SurfaceMaterial } from './surfaceMaterial.js';
 import { PALETTE } from './palette.js';
 
 export const MAT = {
-  // Generic flat-shaded, vertex-coloured surface.
-  solid: new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
+  // Generic textured surface.
+  solid: new SurfaceMaterial(),
 
   // Same, but pushed toward the camera in depth so road/footpath ribbons never z-fight
   // with the terrain underneath.
-  decal: new THREE.MeshLambertMaterial({
-    vertexColors: true,
-    flatShading: true,
+  decal: new SurfaceMaterial({
     polygonOffset: true,
     polygonOffsetFactor: -2,
     polygonOffsetUnits: -4,
   }),
 
   // Window glass: dark blue-grey by day, warm glow at dusk.
-  glass: new THREE.MeshLambertMaterial({
-    vertexColors: true,
-    flatShading: true,
+  glass: new SurfaceMaterial({
     emissive: new THREE.Color(PALETTE.house.glow),
     emissiveIntensity: 0,
   }),
 
   // Exterior wall lights.
-  lamp: new THREE.MeshLambertMaterial({
+  lamp: new THREE.MeshStandardMaterial({
     color: PALETTE.house.lamp,
     emissive: new THREE.Color(PALETTE.house.lamp),
     emissiveIntensity: 0.15,
@@ -42,11 +39,13 @@ MAT.instancedColor = MAT.solid.clone();
 MAT.instancedGlass = MAT.glass.clone();
 // The first-person pass has its own fog/light state; sharing its cache with the world thrashes it.
 MAT.viewSolid = MAT.solid.clone();
-MAT.coolingWater = new THREE.MeshLambertMaterial({ color:PALETTE.town.water,transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide });
-MAT.steam = new THREE.MeshLambertMaterial({ color:PALETTE.house.frameLight,transparent:true,opacity:.2,depthWrite:false,flatShading:true });
+// Ground: grass blended into soil or sand by per-vertex weights (terrain.js).
+MAT.terrain = new SurfaceMaterial({ defines: { STANDARD: '', TERRAIN: '' } });
+MAT.coolingWater = new THREE.MeshStandardMaterial({ color:PALETTE.town.water,transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide });
+MAT.steam = new THREE.MeshStandardMaterial({ color:PALETTE.house.frameLight,transparent:true,opacity:.2,depthWrite:false });
 
 // Street light heads and the soft additive pools they throw on the road.
-MAT.streetHead = new THREE.MeshLambertMaterial({ color: '#e9e2cf', emissive: new THREE.Color('#ffd9a0'), emissiveIntensity: 0 });
+MAT.streetHead = new THREE.MeshStandardMaterial({ color: '#e9e2cf', emissive: new THREE.Color('#ffd9a0'), emissiveIntensity: 0 });
 MAT.pool = new THREE.MeshBasicMaterial({
   color: '#ffd7a0', transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
   depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, fog: true,
@@ -55,7 +54,7 @@ MAT.pool = new THREE.MeshBasicMaterial({
 // 62 has its own window glass (its glow follows the interior lights, not just the clock),
 // interior lamp shades, and unlit "view out" panes on the inside of its windows.
 MAT.heroGlass = MAT.glass.clone();
-MAT.interiorLamp = new THREE.MeshLambertMaterial({ color: '#f3e6c8', emissive: new THREE.Color('#ffd9a0'), emissiveIntensity: 0 });
+MAT.interiorLamp = new THREE.MeshStandardMaterial({ color: '#f3e6c8', emissive: new THREE.Color('#ffd9a0'), emissiveIntensity: 0 });
 MAT.innerPane = new THREE.MeshBasicMaterial({ color: '#cfe0ea' });
 
 /** 0 = afternoon, 1 = dusk/night. Drives window, lamp and street-light glow. */

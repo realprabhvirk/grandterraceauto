@@ -1,10 +1,44 @@
 // Geometry helpers: per-face colour painting, primitive builders, merging.
-// Every static mesh in the game goes through paint() so it gets the same flat-shaded,
-// slightly hand-painted look (small per-triangle brightness/warmth jitter).
+// Every static mesh in the game goes through paint(): palette colour (with a small per-triangle
+// brightness/warmth jitter) plus the texture layer that colour is made of (src/art/surfaces.js).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { surfaceOf, LAYERS, SPEC } from '../art/surfaces.js';
 
 const _c = new THREE.Color();
+
+/**
+ * Texture coordinates in metres plus the surface layer, per triangle: walls run u along the ground and v up,
+ * slopes run v up the slope, flat ground lies on x/z. Whole tiles are subtracted so far-away places keep
+ * full precision and neighbouring pieces still line up. Needs non-indexed position + normal.
+ */
+export function addSurface(g, layer = 0, sway = 0) {
+  const p = g.attributes.position.array, n = p.length / 3;
+  const uv = new Float32Array(n * 2), surf = new Uint8Array(n * 4);
+  const [tw, th] = SPEC[LAYERS[layer]];
+  for (let i = 0; i < n; i += 3) {
+    const a = i * 3, b = a + 3, c = a + 6;
+    const ax = p[b] - p[a], ay = p[b + 1] - p[a + 1], az = p[b + 2] - p[a + 2];
+    const bx = p[c] - p[a], by = p[c + 1] - p[a + 1], bz = p[c + 2] - p[a + 2];
+    let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+    const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+    // t = horizontal axis in the face, b = n x t.
+    let tx = 1, ty = 0, tz = 0;
+    if (Math.abs(ny) < 0.96) { const h = Math.hypot(nx, nz); tx = nz / h; tz = -nx / h; }
+    else { const d = nx; tx = 1 - nx * d; ty = -ny * d; tz = -nz * d; const h = Math.hypot(tx, ty, tz); tx /= h; ty /= h; tz /= h; }
+    const qx = ny * tz - nz * ty, qy = nz * tx - nx * tz, qz = nx * ty - ny * tx;
+    let ou = 0, ov = 0;
+    for (let j = 0; j < 3; j++) {
+      const k = (i + j) * 3, u = p[k] * tx + p[k + 1] * ty + p[k + 2] * tz, v = p[k] * qx + p[k + 1] * qy + p[k + 2] * qz;
+      if (j === 0) { ou = Math.round(u / tw) * tw; ov = Math.round(v / th) * th; }
+      uv[(i + j) * 2] = u - ou; uv[(i + j) * 2 + 1] = v - ov;
+    }
+  }
+  for (let i = 0; i < n; i++) { surf[i * 4] = layer; surf[i * 4 + 2] = sway; }
+  g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  g.setAttribute('surf', new THREE.BufferAttribute(surf, 4));
+  return g;
+}
 
 /**
  * Convert to non-indexed, keep only position+normal, add a per-triangle 'color'
@@ -19,11 +53,12 @@ export function paint(geo, color, jitter = 0.05, seed = 1) {
   if (!g.attributes.normal) g.computeVertexNormals();
   const n = g.attributes.position.count;
   const col = new Float32Array(n * 3);
-  _c.set(color);
+  const { hex, layer } = surfaceOf(color);
+  _c.set(hex);
   let s = (seed * 2654435761) >>> 0;
   for (let i = 0; i < n; i += 3) {
     s = (s * 1664525 + 1013904223) >>> 0;
-    const r1 = s / 4294967296 - 0.5;
+    const r1 = (s / 4294967296 - 0.5) * 0.45; // textures carry the variation now; keep a trace
     s = (s * 1664525 + 1013904223) >>> 0;
     const r2 = s / 4294967296 - 0.5;
     const k = 1 + r1 * 2 * jitter;
@@ -36,7 +71,7 @@ export function paint(geo, color, jitter = 0.05, seed = 1) {
     }
   }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  return g;
+  return addSurface(g, layer);
 }
 
 let _seed = 1;
@@ -88,6 +123,11 @@ export function trisGeometry(tris, color, jitter = 0.05) {
 export function merge(list) {
   const valid = list.filter(Boolean);
   if (!valid.length) return new THREE.BufferGeometry();
+  // Pieces without surface data (sign faces, hand-built strips) join as the plain layer.
+  for (const [name, size, Arr] of [['uv', 2, Float32Array], ['surf', 4, Uint8Array]]) {
+    if (!valid.some((g) => g.attributes[name])) continue;
+    for (const g of valid) if (!g.attributes[name]) g.setAttribute(name, new THREE.BufferAttribute(new Arr(g.attributes.position.count * size), size));
+  }
   const out = mergeGeometries(valid, false);
   for (const g of valid) g.dispose();
   return out;

@@ -1,8 +1,9 @@
-// Esc settings menu: master volume slider + mute. M also toggles mute from anywhere.
+// Esc settings menu: master volume slider + mute, picture quality. M also toggles mute from anywhere.
 // (Esc first releases pointer lock in the browser; pressing it again opens the menu.)
 import { injectStyles, UI } from './uiStyle.js';
+import { VIDEO } from '../render/videoConfig.js';
 
-export function createSettingsPanel(audio) {
+export function createSettingsPanel(audio, pipeline) {
   injectStyles();
   const el = document.createElement('div');
   el.className = 'gta-panel gta-fade';
@@ -14,6 +15,14 @@ export function createSettingsPanel(audio) {
     </label>
     <label style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
       <input data-k="mute" type="checkbox" style="accent-color:${UI.accent}"> Mute <span class="gta-key" style="margin-left:auto">M</span>
+    </label>
+    <label style="display:flex;gap:8px;align-items:center;margin-bottom:10px">Picture
+      <select data-k="video" style="margin-left:auto;background:#2a2622;color:#f1e6d2;border:1px solid #5a5148;border-radius:6px;padding:4px 8px;font:inherit">
+        ${Object.entries(VIDEO.levels).map(([k, l]) => `<option value="${k}">${l.label}</option>`).join('')}
+      </select>
+    </label>
+    <label style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
+      <input data-k="auto" type="checkbox" checked style="accent-color:${UI.accent}"> Lower resolution when the game slows down
     </label>
     <div style="color:${UI.dim};font-size:12px">Esc closes &middot; click the game to look around</div>`;
   document.body.appendChild(el);
@@ -27,6 +36,19 @@ export function createSettingsPanel(audio) {
   apply();
   vol.addEventListener('input', apply);
   mute.addEventListener('change', apply);
+  const video = el.querySelector('[data-k="video"]'), auto = el.querySelector('[data-k="auto"]');
+  video.value = VIDEO.defaultLevel;
+  try {
+    const saved = JSON.parse(localStorage.getItem('gta-video') || 'null');
+    if (saved && VIDEO.levels[saved.level]) { video.value = saved.level; auto.checked = saved.auto !== false; }
+  } catch { /* storage unavailable: defaults */ }
+  const applyVideo = () => {
+    pipeline?.setQuality(video.value); pipeline?.setAuto(auto.checked);
+    try { localStorage.setItem('gta-video', JSON.stringify({ level: video.value, auto: auto.checked })); } catch { /* ignore */ }
+  };
+  applyVideo();
+  video.addEventListener('change', applyVideo);
+  auto.addEventListener('change', applyVideo);
   // Keep clicks on the panel from reaching the canvas (pointer lock).
   el.addEventListener('pointerdown', (e) => e.stopPropagation());
 

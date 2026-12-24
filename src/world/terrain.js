@@ -229,72 +229,68 @@ export class Terrain {
     for (const c of this.chunks) c.mesh.visible = Math.hypot(focus.x - c.x, focus.z - c.z) <= distance + c.r;
   }
 
+  /** One chunk: shared vertices with normals from the full height grid, so chunk edges never show. */
   _buildPart(ix0, iz0, ix1, iz1) {
     const { nx, nz, cell, x0, z0 } = MAP;
-    const vn = this.vn;
-    const H = this.heights;
-    const pos = new Float32Array((ix1 - ix0) * (iz1 - iz0) * 18);
-    const col = new Float32Array(pos.length);
+    const vn = this.vn, H = this.heights;
+    const w = ix1 - ix0 + 1, d = iz1 - iz0 + 1, n = w * d;
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), surf = new Uint8Array(n * 4);
     const P = PALETTE.ground;
-    const cGrass = new THREE.Color(P.grass), cDry = new THREE.Color(P.grassDry);
-    const cDark = new THREE.Color(P.grassDark), cLawn = new THREE.Color(P.lawn);
-    const cVerge = new THREE.Color(P.verge), cBank = new THREE.Color(P.bank);
-    const cSand = new THREE.Color('#e6d3a3'), cWet = new THREE.Color('#bfa877'), cSeabed = new THREE.Color('#7f9a8c');
+    const C = (this._colours ||= {
+      grass: new THREE.Color(P.grass), dry: new THREE.Color(P.grassDry), dark: new THREE.Color(P.grassDark), lawn: new THREE.Color(P.lawn),
+      verge: new THREE.Color(P.verge), bank: new THREE.Color(P.bank), bush: new THREE.Color(P.bush), sand: new THREE.Color('#e6d3a3'), wet: new THREE.Color('#bfa877'), seabed: new THREE.Color('#7f9a8c'),
+    });
     const tmp = new THREE.Color();
-    let p = 0;
-    const put = (ix, iz) => {
-      pos[p++] = x0 + ix * cell;
-      pos[p++] = H[iz * vn + ix];
-      pos[p++] = z0 + iz * cell;
-    };
-    let c = 0;
-    const colour = (i0, i1, i2, x, z, slope) => {
+    for (let j = 0, v = 0; j < d; j++) for (let i = 0; i < w; i++, v++) {
+      const ix = ix0 + i, iz = iz0 + j, k = iz * vn + ix, x = x0 + ix * cell, z = z0 + iz * cell, h = H[k];
+      const l = H[ix > 0 ? k - 1 : k], r = H[ix < nx ? k + 1 : k], u = H[iz > 0 ? k - vn : k], b = H[iz < nz ? k + vn : k];
+      const gx = (r - l) / (cell * (ix > 0 && ix < nx ? 2 : 1)), gz = (b - u) / (cell * (iz > 0 && iz < nz ? 2 : 1));
+      const nl = 1 / Math.hypot(gx, 1, gz), slope = Math.hypot(gx, gz);
+      pos[v * 3] = x; pos[v * 3 + 1] = h; pos[v * 3 + 2] = z;
+      nor[v * 3] = -gx * nl; nor[v * 3 + 1] = nl; nor[v * 3 + 2] = -gz * nl;
+
       const dryness = fbm(x / 90 + 7, z / 90, 3, 5) * 0.5 + 0.5;
       const dark = fbm(x / 25, z / 25 + 4, 2, 8) * 0.5 + 0.5;
-      tmp.copy(cGrass).lerp(cDry, smoothstep(0.45, 0.85, dryness)).lerp(cDark, smoothstep(0.6, 0.9, dark) * 0.6);
-      const lot = (this.lotMask[i0] + this.lotMask[i1] + this.lotMask[i2]) / 3;
-      tmp.lerp(cLawn, smoothstep(0.3, 0.9, lot));
-      const rd = Math.min(this.roadDist[i0], this.roadDist[i1], this.roadDist[i2]);
-      if (rd < CORRIDOR.flat + 0.5) tmp.lerp(cVerge, 0.85);
-      tmp.lerp(cBank, smoothstep(0.22, 0.5, slope) * 0.8);
+      tmp.copy(C.grass).lerp(C.dry, smoothstep(0.45, 0.85, dryness)).lerp(C.dark, smoothstep(0.6, 0.9, dark) * 0.6);
+      tmp.lerp(C.lawn, smoothstep(0.3, 0.9, this.lotMask[k]));
+      if (this.roadDist[k] < CORRIDOR.flat + 0.5) tmp.lerp(C.verge, 0.85);
+      let soil = smoothstep(0.3, 0.75, slope), sand = 0;
+      tmp.lerp(C.bush, smoothstep(0.12, 0.34, slope) * 0.75 * smoothstep(26, 60, this.roadDist[k]));
+      tmp.lerp(C.bank, soil * 0.85);
       // Terrace Beach: dry sand -> wet sand at the waterline -> sea bed under the water.
       if (z > BEACH.prom + 1.5 && x > BEACH.x0 - BEACH.blend && x < BEACH.x1 + BEACH.blend) {
-        const hh = (H[i0] + H[i1] + H[i2]) / 3;
-        const edge = 1 - smoothstep(0, BEACH.blend, Math.max(BEACH.x0 - x, 0, x - BEACH.x1));
-        tmp.lerp(cSand, edge);
-        if (hh < WATER_Y + 0.6) tmp.lerp(cWet, smoothstep(WATER_Y + 0.6, WATER_Y - 0.2, hh) * edge);
-        if (hh < WATER_Y - 0.5) tmp.lerp(cSeabed, smoothstep(WATER_Y - 0.5, WATER_Y - 2.5, hh) * edge);
+        sand = 1 - smoothstep(0, BEACH.blend, Math.max(BEACH.x0 - x, 0, x - BEACH.x1));
+        tmp.lerp(C.sand, sand);
+        if (h < WATER_Y + 0.6) tmp.lerp(C.wet, smoothstep(WATER_Y + 0.6, WATER_Y - 0.2, h) * sand);
+        if (h < WATER_Y - 0.5) tmp.lerp(C.seabed, smoothstep(WATER_Y - 0.5, WATER_Y - 2.5, h) * sand);
+        soil *= 1 - sand;
       }
-      // Per-face jitter for the hand-painted look.
-      const j = 1 + (Math.sin(x * 12.9898 + z * 78.233) * 43758.5453 % 1) * 0.05;
-      for (let v = 0; v < 3; v++) {
-        col[c++] = tmp.r * j;
-        col[c++] = tmp.g * j;
-        col[c++] = tmp.b * j;
-      }
-    };
-    for (let iz = iz0; iz < iz1; iz++) {
-      for (let ix = ix0; ix < ix1; ix++) {
-        const a = iz * vn + ix, b = a + 1, cc = a + vn + 1, d = a + vn;
-        const x = x0 + (ix + 0.5) * cell, z = z0 + (iz + 0.5) * cell;
-        const slope1 = Math.max(Math.abs(H[b] - H[a]), Math.abs(H[d] - H[a])) / cell;
-        const slope2 = Math.max(Math.abs(H[cc] - H[b]), Math.abs(H[cc] - H[d])) / cell;
-        // Split along the b-d anti-diagonal to match Rapier's heightfield exactly.
-        // Triangles (a, d, b) then (b, d, c): counter-clockwise from above.
-        put(ix, iz); put(ix, iz + 1); put(ix + 1, iz);
-        colour(a, d, b, x - 0.4, z - 0.4, slope1);
-        put(ix + 1, iz); put(ix, iz + 1); put(ix + 1, iz + 1);
-        colour(b, d, cc, x + 0.4, z + 0.4, slope2);
-      }
+      col[v * 3] = tmp.r; col[v * 3 + 1] = tmp.g; col[v * 3 + 2] = tmp.b;
+      surf[v * 4] = soil * 255; surf[v * 4 + 1] = sand * 255;
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    geo.computeVertexNormals();
+    geo.setAttribute('surf', new THREE.BufferAttribute(surf, 4));
+    geo.setIndex(this._gridIndex(w, d));
     geo.computeBoundingSphere();
-    const mesh = new THREE.Mesh(geo, MAT.solid);
+    const mesh = new THREE.Mesh(geo, MAT.terrain);
     mesh.receiveShadow = true;
     mesh.name = 'terrain';
     return mesh;
+  }
+
+  /** Triangles (a, d, b) then (b, d, c): split along b-d exactly like Rapier's heightfield. Shared per chunk size. */
+  _gridIndex(w, d) {
+    const key = `${w}x${d}`, cache = (this._indices ||= {});
+    if (cache[key]) return cache[key];
+    const idx = new (w * d > 65535 ? Uint32Array : Uint16Array)((w - 1) * (d - 1) * 6);
+    let p = 0;
+    for (let j = 0; j < d - 1; j++) for (let i = 0; i < w - 1; i++) {
+      const a = j * w + i, b = a + 1, e = a + w, c = e + 1;
+      idx[p++] = a; idx[p++] = e; idx[p++] = b; idx[p++] = b; idx[p++] = e; idx[p++] = c;
+    }
+    return (cache[key] = new THREE.BufferAttribute(idx, 1));
   }
 }

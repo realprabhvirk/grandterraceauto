@@ -37,11 +37,11 @@ function buildArm() {
   return { g, fore, upper, hand, elbow: new THREE.Vector3(), shoulder: new THREE.Vector3() };
 }
 
-export function createViewmodel() {
+export function createViewmodel(lighting = null) {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.01, 5);
-  const hemi = new THREE.HemisphereLight('#fff4e0', '#5a5246', 1.6);
-  const sun = new THREE.DirectionalLight('#fff1d6', 1.6);
+  const hemi = new THREE.HemisphereLight('#fff4e0', '#5a5246', 0.7);
+  const sun = new THREE.DirectionalLight('#fff1d6', 2.6);
   sun.position.set(0.4, 1, 0.3);
   scene.add(hemi, sun);
   const root = new THREE.Group();
@@ -99,8 +99,9 @@ export function createViewmodel() {
       st.drawn += ((s.holster ? 0 : 1) - st.drawn) * Math.min(1, dt * 9);
       const breathe = Math.sin(st.t * 1.6) * 0.004 * (1 - walk);
       const bobX = Math.sin(st.phase) * 0.012 * walk * (1 - st.ads * 0.8), bobY = -Math.abs(Math.cos(st.phase)) * 0.014 * walk * (1 - st.ads * 0.8);
-      const light = 1.6 - (s.dusk || 0) * 1.0;
-      hemi.intensity = light; sun.intensity = light;
+      const light = 1 - (s.dusk || 0) * 0.62;
+      hemi.intensity = light * 0.7; sun.intensity = light * 2.6;
+      if (lighting) { scene.environment = lighting.environment; scene.environmentIntensity = 0.8; } // metal reflects the real sky
       root.position.set(st.swayX + bobX, st.swayY + bobY + breathe - (1 - st.drawn) * 0.35, 0);
       root.rotation.set(0, 0, st.swayX * 2);
       if (!item) {

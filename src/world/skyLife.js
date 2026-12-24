@@ -1,26 +1,14 @@
-// Sky dressing (cheap): slow drifting low-poly clouds (one InstancedMesh) and two small flocks
-// of birds by day (boids, one InstancedMesh). Both hide / thin out at night.
+// Sky life (cheap): drives the drift of the clouds drawn by the sky shader (world/sky.js) and two small
+// flocks of birds by day (boids, one InstancedMesh).
 import * as THREE from 'three';
 import { paint, merge } from '../utils/geom.js';
+import { SurfaceMaterial } from '../art/surfaceMaterial.js';
 import { makeRng } from '../utils/rng.js';
 
-export function createSkyLife(scene) {
+const CLOUD_SPEED = 2.6; // m/s, eastward
+
+export function createSkyLife(scene, sky) {
   const rng = makeRng(2468);
-  // ---- Clouds -------------------------------------------------------------------------------
-  const puff = merge([
-    paint(new THREE.IcosahedronGeometry(9, 0).scale(1.6, 0.7, 1.1), '#ffffff', 0.04),
-    paint(new THREE.IcosahedronGeometry(7, 0).scale(1.3, 0.75, 1).translate(11, 1.5, 2), '#f7f7f4', 0.04),
-    paint(new THREE.IcosahedronGeometry(6.5, 0).scale(1.2, 0.7, 1).translate(-11, 0.5, -1), '#f4f4f0', 0.04),
-    paint(new THREE.IcosahedronGeometry(6, 0).scale(1, 0.8, 1).translate(3, 4.5, -2), '#ffffff', 0.04),
-  ]);
-  const N = 16;
-  const cloudMat = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true, transparent: true, opacity: 0.92, fog: false });
-  const clouds = new THREE.InstancedMesh(puff, cloudMat, N);
-  clouds.name = 'clouds';
-  clouds.frustumCulled = false;
-  const X0 = -700, X1 = 1500;
-  const C = Array.from({ length: N }, () => ({ x: rng.range(X0, X1), y: rng.range(115, 165), z: rng.range(-750, 450), s: rng.range(0.8, 1.9), r: rng.range(0, 6.28) }));
-  scene.add(clouds);
   // ---- Birds (two flocks) ---------------------------------------------------------------------
   const bird = merge([
     paint(new THREE.BoxGeometry(0.1, 0.08, 0.32), '#2f2a26', 0.03),
@@ -29,7 +17,7 @@ export function createSkyLife(scene) {
   ]);
   const flocks = [{ c: new THREE.Vector3(0, 30, 0), home: [0, 0] }, { c: new THREE.Vector3(470, 28, -100), home: [470, -100] }];
   const per = 8;
-  const birds = new THREE.InstancedMesh(bird, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), flocks.length * per);
+  const birds = new THREE.InstancedMesh(bird, new SurfaceMaterial(), flocks.length * per);
   birds.name = 'birds';
   birds.frustumCulled = false;
   scene.add(birds);
@@ -37,23 +25,13 @@ export function createSkyLife(scene) {
   flocks.forEach((f, fi) => { for (let k = 0; k < per; k++) B.push({ f, p: new THREE.Vector3(f.home[0] + rng.range(-20, 20), 28 + rng.range(-4, 4), f.home[1] + rng.range(-20, 20)), v: new THREE.Vector3(rng.range(-4, 4), 0, rng.range(-4, 4)), ph: fi * 10 + k }); });
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3(), p = new THREE.Vector3(), acc = new THREE.Vector3(), tmp = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1);
   let t = 0;
-  const st = { cloudX0: C[0].x, birdsVisible: true };
+  const st = { cloudX0: 0, birdsVisible: true };
   return {
-    clouds, birds, state: st,
+    birds, state: st,
     update(dt, { dusk = 0 } = {}) {
       t += dt;
-      // Clouds drift east at ~2.5 m/s and wrap.
-      for (let i = 0; i < N; i++) {
-        const c = C[i];
-        c.x += dt * (2.2 + c.s * 0.4);
-        if (c.x > X1) c.x = X0;
-        q.setFromAxisAngle(tmp.set(0, 1, 0), c.r);
-        m.compose(p.set(c.x, c.y, c.z), q, s.set(c.s, c.s, c.s));
-        clouds.setMatrixAt(i, m);
-      }
-      clouds.instanceMatrix.needsUpdate = true;
-      st.cloudX0 = C[0].x;
-      cloudMat.opacity = 0.92 - dusk * 0.45;
+      st.cloudX0 += dt * CLOUD_SPEED;
+      sky.uTime.value = st.cloudX0;
       // Birds by day only.
       birds.visible = st.birdsVisible = dusk < 0.6;
       if (!birds.visible) return;
