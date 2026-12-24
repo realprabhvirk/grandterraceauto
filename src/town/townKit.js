@@ -183,7 +183,7 @@ export function createSignAtlas(ROWS = 16) {
     row(text, bg = '#2f3b44', fg = '#f4f1e8', font = 'bold 40px Arial') {
       const key = `${text}|${bg}|${fg}`;
       if (rows.has(key)) return rows.get(key);
-      const i = rows.size;
+      const i = rows.size; if (i >= ROWS) throw Error(`[signs] the sheet is full: ${text}`);
       if (i >= ROWS) console.error(`[gta] sign atlas is full (${ROWS} rows): ${text}`);
       g.fillStyle = bg; g.fillRect(0, i * ROW, W, ROW);
       g.fillStyle = fg; g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle';

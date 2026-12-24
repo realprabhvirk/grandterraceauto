@@ -76,7 +76,7 @@ function fittings(inside, F, { w, d, H, kind, rng }) {
 /** Build every kit shop. Returns the same shape as townInteriors (merged in town.js) + shops[]. */
 export function buildKitShops({ parent, rng, spots }) {
   const out = { colliders: [], toggles: [], targets: [], updaters: [], chunks: [], doors: [], shops: [], places: [] };
-  const atlas = createSignAtlas();
+  const atlas = createSignAtlas(24); // 14 shops and the bank's posters
   const extN = makeChunk('kit-shops'), extD = makeChunk('kit-shops-dt');
   spots.forEach((s, k) => {
     const { F, w, d } = s, dt = s.storeys === 1, ch = dt ? extD : extN;
@@ -90,6 +90,10 @@ export function buildKitShops({ parent, rng, spots }) {
       ch.block(F, w, HT - H, d, 0, H, -d / 2, s.wall);                    // upper floor (solid)
     }
     dressShop(atlas, F, { w, k: k * 2 + (dt ? 1 : 0), name: s.name, bg: s.bg, fg: s.fg, font: 'bold 46px Arial', wall: s.wall, awning: s.awning });
+    if (s.kind === 'bank') for (const [side, big, small] of [[-1, '4.1 % A YEAR', 'ASK US ABOUT YOUR FUTURE'], [1, 'HOME LOANS', 'SAFE AS HOUSES SINCE 1962']]) { // posters over the glass: nobody looks into a bank
+      const x = side * 4.55; ch.box(F, 5.7, 1.75, 0.02, x, 0.74, 0.14, '#1f2d44@paintedmetal', { jitter: 0 }); ch.box(F, 5.7, 0.05, 0.024, x, 0.80, 0.143, '#c79a4a@steel', { jitter: 0 }); ch.box(F, 5.7, 0.05, 0.024, x, 2.38, 0.143, '#c79a4a@steel', { jitter: 0 });
+      atlas.sign(F, atlas.row(big, '#1f2d44', '#e9c46a', 'bold 54px Bahnschrift, Arial'), 5.4, 0.72, x, 1.86, 0.158); atlas.sign(F, atlas.row(small, '#1f2d44', '#f4f1e8', 'bold 34px Bahnschrift, Arial'), 5.2, 0.4, x, 1.2, 0.158);
+    }
     const { cz, fit } = fittings(inside, F, { w, d, H, kind: s.kind, rng: rng.fork(k + 1) });
     const people = new THREE.Group();
     const kp = F.toW(1.2, cz - 1.0);
@@ -114,8 +118,8 @@ export function buildKitShops({ parent, rng, spots }) {
     out.updaters.push((dtt, { focus }) => {
       door.update(dtt);
       const near = Math.hypot(focus.x - centre.x, focus.z - centre.z) < (door.state.t > 0.02 ? SHOW : 5) + d / 2;
-      insideChunk.group.visible = near;
-      if (!near) return;
+      insideChunk.group.visible = near || !!shop.film; // a film may look inside from far away (story/films.js)
+      if (!near && !shop.film) return;
       keeper.animate({ dt: dtt, speed: 0, grounded: true, crouch: false, action: shop.scaredT > 0 ? 'startled' : null, steer: 0 }); // hands up (story/robbery.js)
       for (const e of crowd) e.animate({ dt: dtt, speed: 0, grounded: true, crouch: false, action: shop.scaredT > 0 ? 'cower' : e.act, steer: 0 });
       for (const e of extras) e.animate({ dt: dtt, speed: 0, grounded: true, crouch: false, action: 'seated', steer: 0 });

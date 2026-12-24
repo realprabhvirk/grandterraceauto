@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { modelGeometry } from '../art/assets.js';
 import { MAT } from '../art/materials.js';
 import { groups, GROUP } from '../physics/physicsWorld.js';
+import { BANK } from '../town/fitOut.js';
 
 const STATIC_ONLY = groups(GROUP.PLAYER, GROUP.STATIC);
 export function createFilms({ scene, cinema, controls, people, physics, world, vehicles, jobs, pigeons, rides, machines, audio }) {
@@ -27,6 +28,10 @@ export function createFilms({ scene, cinema, controls, people, physics, world, v
     lake: () => [place('Wattle Lake Jetty', { r0: 60, r1: 36, h0: 24, h1: 6 }), boat() && thing(() => boat().position, { r0: 6, r1: 4, up: 0.5 }), harmz()],
     harvest: () => [place('Redbank Fields', { r0: 90, r1: 55, h0: 34, h1: 11 }), combine() && thing(() => combine().pose, { r0: 13, r1: 9, h0: 1.2, h1: 2.6, up: 1.8 }), harmz()],
     race: () => [place('Terrace Stadium', { r0: 120, r1: 90, h0: 60, h1: 34, up: 8 }), rides?.saloon && thing(() => rides.saloon.position, { r0: 5.6, r1: 3.9, h0: 0.6, h1: 1.0, up: 0.6, turn: 1.1 }), harmz()],
+    bank: () => {
+      const b = world.town?.shops.find((s) => s.kind === 'bank'); if (!b) return [harmz()]; const V = BANK.vault, F = b.F, on = () => { b.film = true; }, walk = (x0, z0, x1, z1, h) => (k, t, c) => { const e = k * k * (3 - 2 * k), p = F.toW(lerp(x0, x1, e), lerp(z0, z1, e)), v = F.toW(lerp(0.6, V.x, Math.min(1, e * 1.5)), V.z); c.position.set(p.x, F.y + h, p.z); c.lookAt(v.x, F.y + 1.25, v.z); };
+      return [place('Terrace Savings Bank', { r0: 27, r1: 14, h0: 5, h1: 1.9, up: 3.2, yaw: F.rot - 0.25, turn: 0.45 }), { dur: 4.2, fov: 40, enter: on, cam: walk(-6.5, -1.8, -5.5, -7.3, 1.5), leave() { b.film = false; } }, rides?.saloon && thing(() => rides.saloon.position, { r0: 5.6, r1: 4.2, h0: 0.7, h1: 1.1, up: 0.6, turn: 0.9 }), harmz()];
+    },
     dubai: () => [harmz(), place('Airport', { r0: 120, r1: 80, h0: 40, h1: 22, up: 6 }), person('sunny')],
   };
   /** A drum hit on every cut. */
