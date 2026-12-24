@@ -35,4 +35,12 @@ export const VEHICLE_TYPES = {
   heli: { ...heavy, body: 'heli', label: 'Helicopter', parts: { body: 'heli', glass: 'heli.glass' }, noWheels: true, L: 11, W: 2.4, wheelBase: 3, track: 2, wheelR: 0.3, frontOverhang: 2.4, clearance: 0.5, belt: 1.7, roof: 2.9, cabin: [-1, 3], roofSpan: [-1, 2.5], seat: [-0.5, 1.45, 1.75], mass: 4200, top: 62, climb: 13, armour: 0.8, army: true, air: true, rig: 'heli', contact: false, steer: 1, camera: 5 },
   bike: { ...heavy, body: 'bike', label: 'Bicycle', parts: { body: 'bike' }, noWheels: true, L: 1.75, W: 0.5, wheelBase: 1.05, track: 0.3, wheelR: 0.34, frontOverhang: 0.35, clearance: 0.2, belt: 0.8, roof: 1.5, cabin: [-0.4, 0.4], roofSpan: [-0.3, 0.3], seat: [0, HIP_HEIGHT, -0.16], mass: 90, top: 13, pose: 'cycle', open: true, contact: [-0.12, 0.5], steer: 0.6, camera: -2.2 },
 };
+const boat = (parts, L, W, o) => ({ ...heavy, body: 'boat', boat: true, parts, noWheels: true, contact: false, L, W, wheelBase: L * 0.5, track: W * 0.7, wheelR: 0.3, frontOverhang: L * 0.25, cabin: [-1, 1], roofSpan: [-1, 1], steer: 1, open: true, ...o });
+Object.assign(VEHICLE_TYPES, {
+  tinny: boat({ body: 'boat.tinny' }, 4.2, 1.7, { label: 'Tinny', clearance: -0.15, belt: 0.5, roof: 0.9, draft: 0.25, seat: [-0.15, 0.52, -1.42], mass: 260, top: 11, accel: 3.4, turn: 1.25 }),
+  speedboat: boat({ body: 'boat.speedboat' }, 6.8, 2.3, { label: 'Speedboat', clearance: -0.35, belt: 0.8, roof: 1.4, draft: 0.5, seat: [-0.55, 0.64, -0.35], mass: 1300, top: 27, accel: 6.2, turn: 1.0 }),
+  jetski: boat({ body: 'boat.jetski' }, 3.0, 1.15, { label: 'Jet ski', clearance: -0.2, belt: 0.6, roof: 1.0, draft: 0.3, seat: [0, 0.93, -0.42], mass: 320, top: 31, accel: 9, turn: 1.75, pose: 'ride', camera: -1.4 }),
+  cruiser: boat({ body: 'boat.cruiser' }, 11.6, 3.7, { label: 'Cruiser', clearance: -0.6, belt: 1.2, roof: 3.0, draft: 0.9, seat: [-0.55, 1.0, -0.55], mass: 7800, top: 20, accel: 3.4, turn: 0.55 }),
+  yacht: boat({ body: 'boat.yacht' }, 34, 7.3, { label: 'Yacht', clearance: -1.4, belt: 2.4, roof: 7.4, draft: 1.9, seat: [0, 4.9 + HIP_HEIGHT, 2.35], mass: 140000, top: 11, accel: 1.1, turn: 0.2, pose: 'helm', camera: 20 }),
+});
 export const typeOf = (type) => VEHICLE_TYPES[type] || CAR_TYPES[type];

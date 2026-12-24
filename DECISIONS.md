@@ -178,3 +178,5 @@ One line per judgment call made during the autonomous build.
 - Claude 021: the army stops the moment the wanted level is gone; soldiers go down and are back on duty later, like everybody else.
 - 022: "drive any vehicle" reuses Car + controls for everything; helicopters and bikes only swap the physics body. Buses/vans are now carjackable (the old rule said no; the owner asked for any vehicle).
 - 022: Yahu's pigeons are robots, so shooting them does not break the "animals are never hurt" rule.
+- 022: the river joins the lakes but does not reach the sea: every way there runs into a road, the stadium or the TV hill.
+- 022: people cast shadows within 42 m and small props only in their near detail levels; it halves the draw calls and cannot be seen at those sizes.

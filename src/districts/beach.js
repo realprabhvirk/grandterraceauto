@@ -141,6 +141,7 @@ export function buildBeach({ parent, atlas, rng: seed }) {
     const W = 760, D = 192, nx = 64, nz = 16; // meets the open sea (world/farLand.js) at the map edge
     const geo = new THREE.PlaneGeometry(W, D, nx, nz).rotateX(-Math.PI / 2).translate((BEACH.x0 + BEACH.x1) / 2, WATER_Y, 108 + D / 2);
     const base = geo.attributes.position.array.slice();
+    { const n = geo.attributes.position.count, d = new Float32Array(n); for (let i = 0; i < n; i++) d[i] = Math.max(0.05, WATER_Y - beachHeight(base[i * 3 + 2])); geo.setAttribute('depth', new THREE.BufferAttribute(d, 1)); }
     const mat = MAT.sea;
     const water = new THREE.Mesh(geo, mat);
     water.name = 'beach-water';
@@ -165,9 +166,7 @@ export function buildBeach({ parent, atlas, rng: seed }) {
       foam.position.z = zWater + Math.sin(t * 0.8) * 0.8;
       foam.material.opacity = 0.4 + Math.sin(t * 0.8) * 0.15;
     });
-    // Invisible wall in the water so nobody walks off to sea (~1.8 m deep).
-    // (top at -6.5: blocks walkers on the sea bed but passes under the pier deck)
-    out.colliders.push({ x: (BEACH.x0 + BEACH.x1) / 2, y: -9, z: zWater + 36, hx: (BEACH.x1 - BEACH.x0) / 2 + 30, hy: 2.5, hz: 0.5, rot: 0 });
+    // (No wall in the water any more: past your depth you swim, world/waterConfig.js.)
   }
 
   // ---- Seagulls: a small flock (boids: cohesion + separation + wander) ---------------------------

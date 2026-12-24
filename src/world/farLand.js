@@ -40,12 +40,12 @@ export function createFarLand(terrain, parent) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('surf', new THREE.BufferAttribute(surf, 4)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
   const mesh = new THREE.Mesh(g, MAT.terrain); mesh.name = 'far-land'; parent.add(mesh);
-  const sea = new THREE.Mesh(new THREE.PlaneGeometry(REACH * 2.4, REACH).rotateX(-Math.PI / 2).translate(815, WATER_Y - 0.02, MAP.z1 + REACH / 2), MAT.sea); sea.name = 'far-sea'; parent.add(sea);
+  const sea = new THREE.Mesh(new THREE.PlaneGeometry(REACH * 2.4, REACH).rotateX(-Math.PI / 2).translate(815, WATER_Y - 0.02, MAP.z1 + REACH / 2), MAT.sea); sea.geometry.setAttribute('depth', new THREE.BufferAttribute(new Float32Array(sea.geometry.attributes.position.count).fill(12), 1)); sea.name = 'far-sea'; parent.add(sea);
   return {
     mesh, sea, height,
     groundAt: (x, z) => (outside(x, z) ? height(x, z) : null),
     /** Water level at a point, or null over land. */
-    waterAt(x, z) { if (outside(x, z)) return seaAt(x, z) > 0.55 ? WATER_Y : null; return z > 90 && x > 440 && x < 1190 && terrain.getHeight(x, z) < WATER_Y - 0.3 ? WATER_Y : null; },
+    waterAt(x, z) { if (outside(x, z)) return seaAt(x, z) > 0.55 ? WATER_Y : null; return terrain.waterAt?.(x, z) ?? null; },
     /** Nearest place inside the walls. */
     inside: (x, z) => ({ x: Math.min(MAP.x1 - 60, Math.max(MAP.x0 + 60, x)), z: Math.min(MAP.z1 - 60, Math.max(MAP.z0 + 60, z)) }),
     /** Only drawn when it can be seen. */

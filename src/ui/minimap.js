@@ -37,6 +37,7 @@ export function createMinimap(world) {
     const b = bg.getContext('2d');
     b.fillStyle = '#5d7a43'; b.fillRect(0, 0, bg.width, bg.height);
     b.setTransform(bgScale, 0, 0, bgScale, -(bounds.x0 + half) * bgScale, -(bounds.z0 + half) * bgScale);
+    b.fillStyle = '#3f8fb0'; world.water?.eachWet((x, z, s) => b.fillRect(x + half, z + half, s + 0.4, s + 0.4)); // lakes, river, sea: under the roads, so bridges show
     b.lineCap = b.lineJoin = 'round';
     for (const [w, col] of [[ROAD.pathOut * 2, '#b9ad95'], [ROAD.halfW * 2 + 1, '#3e3c42']]) {
       b.strokeStyle = col; b.lineWidth = w;

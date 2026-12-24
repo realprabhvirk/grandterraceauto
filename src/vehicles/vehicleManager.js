@@ -8,7 +8,7 @@ import { ROAD } from '../world/roadNetwork.js';
 export function createVehicles({ physics, scene, world }) {
   const spawns = buildSpawns(world);
   const regular = spawns.filter((s) => !s.hero).length;
-  const SPARE = 48; // room for carjacked / stolen-prop cars (traffic or merged parked props -> drivable)
+  const SPARE = 96; // room for carjacked / stolen-prop cars (traffic or merged parked props -> drivable)
   const wheels = createWheelInstances((regular + SPARE) * 4);
   scene.add(wheels.mesh, wheels.hero);
 
@@ -31,7 +31,7 @@ export function createVehicles({ physics, scene, world }) {
   let input = null;
   const SLEEP_D = 120; // parked cars further than this from the focus stop simulating
   const focus = { x: 0, z: 0 };
-  const asleep = (car) => car !== active && Math.hypot(car.position.x - focus.x, car.position.z - focus.z) > SLEEP_D && Math.abs(car.body.state.speed) < 0.3 && car.body.stillT > 0.4; // settled on its springs, or it would sleep in mid-air
+  const asleep = (car) => car !== active && Math.hypot(car.position.x - focus.x, car.position.z - focus.z) > SLEEP_D && Math.abs(car.body.state.speed) < 0.3 && (car.cfg.boat || car.body.stillT > 0.4); // settled on its springs, or it would sleep in mid-air
 
   return {
     cars, surfaceAt,

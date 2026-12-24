@@ -215,6 +215,37 @@ def fruit_tree(l):
     return P
 
 
+def blades(P, rng, count, R, h, w, slots, l, sway=40):
+    """Loose grass over a disc of radius R: bent blades standing anywhere in it."""
+    for k in range(count):
+        a = rng.uniform(0, 6.283); r = R * math.sqrt(rng.random()); o = Vector((math.cos(a) * r, 0, math.sin(a) * r)); b = rng.uniform(0, 6.283); d = Vector((math.sin(b), 0, math.cos(b))); s = Vector((d.z, 0, -d.x)); ln = h * rng.uniform(.6, 1.15); lean = rng.uniform(.15, .55)
+        p1 = o + Vector((0, ln * .6, 0)) + d * ln * lean * .3; p2 = o + Vector((0, ln, 0)) + d * ln * lean; V = [o - s * w * .5, o + s * w * .5, p1 + s * w * .42, p1 - s * w * .42, p2]; n = (Vector((0, .9, 0)) + d * .35).normalized(); sl = slots[k % len(slots)]
+        F = [(0, 1, 2, 3), (3, 2, 4)]; put(P, V, F, sl, n, [.45, .45, .85, .85, 1], [0, 0, sway * .4, sway * .4, sway]); put(P, V, [f[::-1] for f in F], sl, n, [.4, .4, .75, .75, .9], [0, 0, sway * .4, sway * .4, sway])
+def meadow(l, kind):
+    """Patch of wild meadow about 3 m across. flowers: petals take the tint, so one model is every colour."""
+    P, rng = Part(), random.Random(41 if kind == 'flowers' else 42); G1, G2, G3 = '#6d9440@foliage', '#86a54a@foliage', '#a8a35a@foliage'; R = 1.55
+    if kind == 'flowers':
+        blades(P, rng, (64, 22, 7)[l], R, .34, (.022, .045, .12)[l], (G1, G2, G1), l)
+        for k in range((46, 30, 18)[l]):
+            a = k * 2.399963; r = R * math.sqrt((k + .5) / (46, 30, 18)[l]) * rng.uniform(.85, 1.1); h = rng.uniform(.30, .56); lean = Vector((rng.uniform(-.06, .06), h, rng.uniform(-.06, .06))); o = Vector((math.cos(a) * r, 0, math.sin(a) * r)); n = Vector((rng.uniform(-.3, .3), 1, rng.uniform(-.3, .3))).normalized(); q = (.078, .105, .17)[l] * rng.uniform(.8, 1.25)
+            if l == 0: P.tube([o, o + lean], .004, G1, 3, caps=False, sway=[0, 0, 0, 40, 40, 40]); flower(P, o + lean, n, q, 'paint@plain', 0)
+            elif l == 1: flower(P, o + lean, n, q, 'paint@plain', 1)
+            else: t = n.orthogonal().normalized() * q; b = n.cross(t); put(P, [o + lean - t - b * .6, o + lean + t - b * .6, o + lean + b * 1.1], [(0, 1, 2)], 'paint@plain', n, .95, 40); put(P, [o + lean - t - b * .6, o + lean + t - b * .6, o + lean + b * 1.1], [(0, 2, 1)], 'paint@plain', n, .8, 40)
+    else:
+        blades(P, rng, (90, 32, 10)[l], R, .72, (.024, .05, .13)[l], (G2, G3, G1), l, 60)
+        for k in range((18, 8, 0)[l]): a = k * 2.4; r = R * math.sqrt((k + .5) / 18); o = Vector((math.cos(a) * r, 0, math.sin(a) * r)); t = o + Vector((rng.uniform(-.1, .1), rng.uniform(.7, .95), rng.uniform(-.1, .1))); P.tube([o, t], (.004, .007)[l], G3, 3, caps=False, sway=[0, 0, 0, 60, 60, 60]); P.sphere(.018, t, '#c2ad6a@foliage', 5, 3, (1, 3.4, 1), sway=60)
+    return P
+def hedge(l):
+    """2 m of clipped hedge, .7 wide, 1 m high, along x."""
+    P, rng = Part(), random.Random(19); b = P.box((2.02, .92 if l else .86, .64 if l else .58), (0, .48, 0), 'paint@foliage', 0 if l == 2 else .06, 1)
+    if l < 2:
+        n = (460, 110)[l]
+        for k in range(n):
+            f = rng.random(); x = rng.uniform(-1.0, 1.0); g = (0, 0, 1) if f < .34 else (0, 0, -1) if f < .68 else (0, 1, 0); nrm = Vector(g); p = Vector((x, rng.uniform(.08, .95), .31 * g[2])) if g[2] else Vector((x, .93, rng.uniform(-.3, .3))); q = (nrm + Vector((rng.uniform(-.7, .7), rng.uniform(-.2, .9), rng.uniform(-.7, .7)))).normalized()
+            leaf(P, p, q, nrm, (.10, .19)[l], (.06, .12)[l], LEAFB if k % 3 else LEAF, .95, 8)
+    return P
+
+
 def pit(P, l):
     """Street tree surround: iron grate, two stakes."""
     if l < 2:
@@ -235,5 +266,6 @@ if __name__ == '__main__':
     pk.add('tree.gum', B(tree_gum)); pk.add('tree.pine', B(tree_pine)); pk.add('tree.palm', B(tree_palm)); pk.add('tree.fruit', B(fruit_tree))
     pk.add('shrub', B(lambda l: shrub(l))); pk.add('shrub.bloom', B(lambda l: shrub(l, 12, True)))
     pk.add('cordyline', B(lambda l: straps(l, 30, .8, .062, .35, 'paint@foliage', 6, 'paintb@foliage'))); pk.add('lomandra', B(lambda l: straps(l, 70, .62, .018, .55, 'paint@foliage', 7, 'paintb@foliage', arch=.9, base=.09)))
+    pk.add('meadow.flowers', B(lambda l: meadow(l, 'flowers'))); pk.add('meadow.tall', B(lambda l: meadow(l, 'tall'))); pk.add('hedge', B(hedge))
     for k in ('wheat', 'maize', 'vegetables'): pk.add(f'crop.{k}', B(lambda l: crop(k, l)))
     pk.save()

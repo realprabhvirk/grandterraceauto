@@ -188,6 +188,8 @@ export const PALETTE = {
     caps: ['#2f4a6a', '#b5493a', '#e8d6b0'],
   },
 
+  /** Harmz, the player: over the plain character below. */
+  harmz: { shirt: '#23262b', shirtTrim: '#e2711d', shorts: '#3b4048', belt: '#26221e', skin: '#ad7850', skinShade: '#955f3c', hair: '#17110d', eyes: '#2b2420', socks: '#f1efe8', shoes: '#f3f1ea', soles: '#d8d2c4', patka: '#e2711d', patkaTie: '#b9500f' },
   player: {
     shirt: '#d86c3d',      // terracotta tee
     shirtTrim: '#f2e6cf',

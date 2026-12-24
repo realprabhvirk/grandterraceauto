@@ -78,7 +78,7 @@ function meshes(set) {
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       m.setColorAt(0, _c.set('#ffffff')); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
       if (set.tintsB) { m.tintB = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3).setUsage(THREE.DynamicDrawUsage); g.setAttribute('tintB', m.tintB); }
-      m.castShadow = set.shadow; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.visible = false;
+      m.castShadow = set.shadow && l < (set.view.shade ?? 2); m.receiveShadow = true; // distant small things do not need their own shadow passes m.frustumCulled = false; m.count = 0; m.visible = false;
       m.name = `${set.name}-${l}${part === 'panes' ? '-panes' : ''}`;
       parent.add(m);
       return m;

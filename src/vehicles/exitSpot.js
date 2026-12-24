@@ -43,7 +43,7 @@ export function findExitSpot(physics, car, terrain, { radius, half }) {
     const down = world.castRay(new RAPIER.Ray({ x: p.x, y: cp.y + 2.2, z: p.z }, { x: 0, y: -1, z: 0 }), 6, true, undefined, STATIC_ONLY);
     if (!down) continue;
     const floorY = cp.y + 2.2 - down.timeOfImpact;
-    if (Math.abs(floorY - cp.y) > 1.2) continue;
+    if (Math.abs(floorY - cp.y) > (cfg.boat ? 1.7 : 1.2)) continue;
     // 2. Capsule must be free of walls and other cars.
     const hit = world.intersectionWithShape({ x: p.x, y: floorY + half + radius + 0.04, z: p.z }, { x: 0, y: 0, z: 0, w: 1 }, shape, undefined, STATIC_AND_CARS, undefined, undefined, (c) => !own.has(c.handle));
     if (hit) continue;

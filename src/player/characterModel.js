@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { rawModel, slotColours, setLod } from '../art/assets.js';
 
-export const PERSON_VIEW = { near: 9, mid: 30 };
+export const PERSON_VIEW = { near: 9, mid: 30, shade: 42 }; // shade: metres within which people cast shadows
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
@@ -27,6 +27,7 @@ function coloursOf(O) {
   return {
     skin: O.skin, legs: O.legs || O.skin, lip: mix(O.skin, '#a2483f', 0.38), lipline: mix(O.skin, '#3a1512', 0.6), brow: mix(O.hair, '#120c08', 0.35), hair: O.hair,
     iris: O.eyes === '#2b2420' ? '#4a3222' : O.eyes, eyewhite: '#e6e3dc', shirt: O.shirt, shirtTrim: O.shirtTrim, shorts: O.shorts, belt: O.belt, socks: O.socks, shoes: O.shoes, soles: O.soles,
+    patka: O.patka || O.shirt, patkaTie: O.patkaTie || mix(O.patka || O.shirt, '#101114', 0.3),
     laces: mix(O.shoes, '#f4f1e8', O.feet === 'boot' ? 0.1 : 0.6), cap: O.cap || O.shirt, capband: mix(O.cap || O.shirt, '#101114', 0.45), capunder: mix(O.cap || O.shirt, '#101114', 0.6),
   };
 }
@@ -105,6 +106,7 @@ export function updatePeopleView(camera) {
     const d = _p.setFromMatrixPosition(m.matrixWorld).distanceTo(_c) * zoom, was = m.userData.lod ?? 1, pad = 0.6;
     const lod = d < PERSON_VIEW.near + (was === 0 ? pad : 0) ? 0 : d < PERSON_VIEW.mid + (was <= 1 ? pad : 0) ? 1 : 2;
     m.userData.lod = lod;
+    if (m.userData.shade === undefined) m.userData.shade = m.castShadow; m.castShadow = m.userData.shade && d < PERSON_VIEW.shade;
     setLod(m.geometry, lod);
   }
 }

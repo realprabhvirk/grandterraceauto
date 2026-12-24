@@ -8,7 +8,7 @@ import { MAT } from '../art/materials.js';
 import { PALETTE } from '../art/palette.js';
 import { modelGeometry } from '../art/assets.js';
 
-const P = PALETTE.player, COL = { skin: P.skin, nail: '#e8bfa2', shirt: P.shirt };
+const P = PALETTE.harmz, COL = { skin: P.skin, nail: '#d9a888', shirt: P.shirt };
 const _q = new THREE.Quaternion(), _r = new THREE.Quaternion(), _e = new THREE.Euler();
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _z = new THREE.Vector3(0, 0, 1);
 

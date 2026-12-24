@@ -86,3 +86,27 @@ export class BikeBody extends ArcadeBody {
   }
 }
 export const ARCADE = { heli: HeliBody, bike: BikeBody };
+
+/** Anything that floats. W/S throttle, A/D steer, Space slows. It planes and leans, slides a little in turns and runs aground. */
+export class BoatBody extends ArcadeBody {
+  constructor(physics, cfg, p) {
+    super(physics, cfg, p, { lift: 0, damping: 0.02, hull: [[cfg.W * 0.46, (cfg.belt - cfg.clearance) / 2, cfg.L * 0.34, 0, (cfg.belt + cfg.clearance) / 2, -cfg.L * 0.1], [cfg.W * 0.26, (cfg.belt - cfg.clearance) * 0.36, cfg.L * 0.2, 0, cfg.belt * 0.62, cfg.L * 0.28]] });
+    this.heading = p.yaw; this.speed = 0; this.pitch = this.roll = 0; this.t = (p.x * 7 + p.z * 3) % 6; this.plane = 0; this.rate = 0; this.body.setGravityScale(0, true); const w = physics.waterAt?.(p.x, p.z); if (w != null) this.body.setTranslation({ x: p.x, y: w, z: p.z }, true);
+  }
+  teleport(x, y, z, yaw) { super.teleport(x, y, z, yaw); this.heading = yaw; this.speed = 0; const w = this.physics.waterAt?.(x, z); if (w != null) this.body.setTranslation({ x, y: w, z }, true); }
+  resetUpright() { const p = this.position; this.teleport(p.x, p.y, p.z, this.yaw()); }
+  update(dt, input) {
+    const c = this.cfg, st = this.state, p = this.body.translation(), v = this.body.linvel(), w = this.physics.waterAt?.(p.x, p.z), on = !!input && !this.dead; this.jolt(); this.parked = !input; this.t += dt;
+    const s = Math.sin(this.heading), k = Math.cos(this.heading), vf = v.x * s + v.z * k, vs = v.x * k - v.z * s; if (Math.abs(vf) < Math.abs(this.speed) - 1.2) this.speed = vf; // it hit something
+    if (w == null) { this.body.setGravityScale(1, true); this.speed = vf * Math.exp(-dt * 4) + (on ? (input.throttle - input.reverse) * 1.6 : 0) * dt * 6; this.body.setLinvel({ x: s * this.speed, y: v.y, z: k * this.speed }, true); st.speed = this.speed; st.aground = true; this.finish(dt); return; }
+    this.body.setGravityScale(0, true); const deep = w - this.physics.bedAt(p.x + s * c.L * 0.3 * Math.sign(this.speed || 1), p.z + k * c.L * 0.3 * Math.sign(this.speed || 1)), shallow = deep < c.draft + 0.15; st.aground = shallow;
+    const boost = on && input.boost && input.throttle ? 1.18 : 1, want = on ? (input.throttle ? c.top * boost : input.reverse ? -c.top * 0.22 : 0) : 0, cap = shallow ? 1.4 : 1e9, target = clamp(want, -cap, cap), r = target > this.speed && this.speed >= 0 ? c.accel * (1 - 0.55 * Math.max(0, this.speed) / (c.top * 1.2)) : on && (input.reverse || input.handbrake) ? c.accel * 1.3 : shallow && Math.abs(this.speed) > 1.4 ? 9 : 0.5 + Math.abs(this.speed) * 0.24;
+    this.speed += clamp(target - this.speed, -r * dt, r * dt); if (this.dead) this.speed *= Math.exp(-dt);
+    const turn = on ? input.steer : 0, way = clamp(Math.abs(this.speed) / 4 + (on && input.throttle ? 0.35 : 0), 0, 1) * Math.sign(this.speed || 1); this.steer += (turn - this.steer) * Math.min(1, dt * 3.5); this.rate += (this.steer * c.turn * way / (1 + Math.abs(this.speed) * 0.012) - this.rate) * Math.min(1, dt * 3); this.heading += this.rate * dt;
+    this.plane += (clamp((this.speed - c.top * 0.22) / (c.top * 0.35), 0, 1) - this.plane) * Math.min(1, dt * 1.6); const slip = vs * Math.exp(-dt * 2.4), big = Math.min(1, 4 / c.L), chop = (Math.sin(this.t * 1.7 + p.x * 0.3) * 0.05 + Math.sin(this.t * 2.9 + p.z * 0.4) * 0.03) * (1 + this.plane * Math.min(1, this.speed / 14) * 1.5) * big;
+    const sink = this.dead ? Math.min(c.belt + 0.4, (this.sunk = (this.sunk || 0) + dt * 0.25)) : 0, y = w + chop + this.plane * 0.12 * Math.min(1, c.L / 6) - sink; this.body.setLinvel({ x: s * this.speed + k * slip, y: clamp((y - p.y) * 7, -4, 4), z: k * this.speed - s * slip }, true);
+    const up = clamp(this.speed / c.top, 0, 1); this.pitch += (-0.13 * Math.sin(Math.min(1, up * 2.2) * Math.PI * 0.62) * big ** 0.5 + Math.sin(this.t * 1.3) * 0.018 * big - this.pitch) * Math.min(1, dt * 3); this.roll += (clamp(-this.rate * this.speed * 0.022, -0.42, 0.42) * big ** 0.6 + Math.sin(this.t * 1.1 + 1) * 0.025 * big - this.roll) * Math.min(1, dt * 3.4);
+    st.speed = this.speed; st.throttle = on ? Math.max(input.throttle, input.reverse) : 0; st.grounded = 4; st.reversing = this.speed < -0.5; this.turnTo(this.heading, this.pitch, this.roll, dt, 9); this.finish(dt);
+  }
+}
+ARCADE.boat = BoatBody;

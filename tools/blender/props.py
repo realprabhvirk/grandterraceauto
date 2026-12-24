@@ -510,6 +510,26 @@ def shopdoor(L):
     return P
 
 
+def paling(L):
+    """2.4 m of timber paling fence, 1.75 m high, posts and rails behind (-z)."""
+    P = Part(); t = 'fence@timber'; n = 20 if L == 0 else 8 if L == 1 else 1; w = 2.4 / n; rng = random.Random(5)
+    for k in range(n): x = -1.2 + (k + .5) * w; h = 1.72 + (rng.uniform(-.025, .025) if L == 0 else 0); P.box((w - (.006 if L < 2 else 0), h, .022), (x, h / 2 + .03, 0), t, BV(L, .003))
+    for y in (.35, 1.35): bx(P, -1.2, 1.2, y - .035, y + .035, -.07, -.012, t)
+    bx(P, -1.25, -1.15, -.3, 1.70, -.12, -.03, t); bx(P, -1.2, 1.2, 1.74, 1.79, -.05, .04, t) if L < 2 else None
+    return P
+def picket(L):
+    """2.4 m of low picket fence, .95 m high."""
+    P = Part(); c = 'fence@paintedmetal'; n = 16 if L == 0 else 10 if L == 1 else 0; 
+    for y in (.28, .72): bx(P, -1.2, 1.2, y - .03, y + .03, -.05, -.015, c)
+    for k in range(n): x = -1.2 + (k + .5) * 2.4 / n; P.prism([(x - .038, .05), (x + .038, .05), (x + .038, .86), (x, .94), (x - .038, .86)], -.012, .012, c, 'z')
+    if L == 2: bx(P, -1.2, 1.2, .1, .86, -.01, .01, c)
+    bx(P, -1.24, -1.16, -.2, .98, -.08, 0, c); return P
+def aircon(L):
+    """Outdoor unit on a slab."""
+    P = Part(); b = BV(L, .015); bx(P, -.62, .62, 0, .08, -.34, .34, '#a8a49a@concrete'); bx(P, -.5, .5, .10, .86, -.2, .2, '#dcdcd4@paintedmetal', b); P.lathe([(0, .0), (.27, .001)], (-.12, .48, .202), '#2b2d30@paintedmetal', S(L, 22, 12, 8), 'z', caps=False)
+    if L < 2: [P.lathe([(r - .006, .012), (r + .006, .012)], (-.12, .48, .20), '#c9cbc6@paintedmetal', S(L, 22, 12), 'z', caps=False) for r in (.08, .15, .22, .28)]; [bar(P, (-.12 - .28 * math.cos(a), .48 - .28 * math.sin(a), .215), (-.12 + .28 * math.cos(a), .48 + .28 * math.sin(a), .215), .005, '#c9cbc6@paintedmetal', 4) for a in (0, .8, 1.57, 2.35)]; P.tube([(.45, .3, -.2), (.55, .3, -.3), (.55, 1.6, -.33)], .025, '#e4e2da@plain', 6)
+    return P
+put('fence.paling', paling, dict(ao=.7, ao_dist=.3, rays=18, ground=0)); put('fence.picket', picket, dict(ao=.6, ao_dist=.2, rays=16, ground=0)); put('yard.aircon', aircon, dict(ao=.7, ao_dist=.3, rays=16, ground=0))
 FA = dict(ao=.7, ao_dist=.3, rays=18, ground=0); NG = dict(ao=.7, ao_dist=.3, rays=18); BIG = dict(ao=.75, ao_dist=.9, rays=20, ground=0)
 put('pole.power', powerpole, FA); put('pole.transformer', lambda L: powerpole(L, True), FA)
 put('light.street', lambda L: streetlight(6.2, 1.5, L), FA); put('light.town', lambda L: streetlight(7.0, 1.85, L, .10), FA)

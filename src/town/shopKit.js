@@ -12,6 +12,7 @@ import { shell, npc } from './townInteriors.js';
 
 const SHOW = 25;
 const food = (...a) => a.map(([label, price, hp]) => ({ label, price, hp }));
+const PATKAS = [['saffron', '#e2711d'], ['navy', '#24365c'], ['maroon', '#6e1f2a'], ['black', '#1c1d21']];
 const tees = [['Red tee', '#c8322a'], ['Navy tee', '#2f4f7c'], ['Forest tee', '#3f7a4a'], ['Black tee', '#26262a'], ['Mustard tee', '#d8a33a'], ['Original terracotta', '#d86c3d']];
 const hair = [['Jet black', '#16130f'], ['Bleached blonde', '#e2cf8a'], ['Ginger', '#b5542a'], ['Silver', '#b9b9b4'], ['Original brown', '#3b2a20']];
 
@@ -27,9 +28,9 @@ export const MENUS = {
   juice: food(['Orange juice', 8, 10], ['Green smoothie', 12, 16], ['Acai bowl', 16, 20]),
   mart: food(['Chips', 8, 10], ['Chocolate bar', 9, 12], ['Sandwich', 14, 18]),
   chemist: [{ label: 'First aid kit', price: 40, hp: 50 }, { label: 'Bandages', price: 20, hp: 20 }],
-  fashion: tees.map(([label, c]) => ({ label, price: 60, outfit: { shirt: c } })),
+  fashion: [...tees.slice(0, 5).map(([label, c]) => ({ label, price: 60, outfit: { shirt: c } })), ...PATKAS.map(([label, c]) => ({ label: `Patka: ${label}`, price: 20, outfit: { patka: c, patkaTie: null } }))],
   boutique: tees.map(([label, c]) => ({ label: label.replace('tee', 'polo'), price: 60, outfit: { shirt: c } })),
-  barber: hair.map(([label, c]) => ({ label: `Cut + colour: ${label}`, price: 25, outfit: { hair: c } })),
+  barber: hair.map(([label, c]) => ({ label: `Beard trim + tint: ${label}`, price: 25, outfit: { hair: c } })),
 };
 const STYLE = { chemist: 'chemist', fashion: 'clothes', boutique: 'clothes', barber: 'barber', mart: 'mart', bottle: 'mart' };
 export const MAP_KIND = (kind) => (kind === 'chemist' ? 'chemist' : STYLE[kind] === 'clothes' || kind === 'barber' ? 'clothes' : 'food');

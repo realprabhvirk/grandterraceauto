@@ -12,7 +12,9 @@ import { personGeometry, registerPerson } from './characterModel.js';
 export const HIP_HEIGHT = 0.92;
 
 /** Default outfit = the player. Pedestrians pass their own (see npc/outfits.js). */
-export const PLAYER_OUTFIT = { ...PALETTE.player, hairStyle: 'short' };
+export const BASE_OUTFIT = { ...PALETTE.player, hairStyle: 'short' };
+/** Harmz: muscular build, Sikh patka, beard, kara (tools/blender/people.py, pieces ending in .h). */
+export const PLAYER_OUTFIT = { ...BASE_OUTFIT, ...PALETTE.harmz, legs: PALETTE.harmz.shorts, build: 'h', hairStyle: 'patka', top: 'tee' };
 
 // Bone layout: [name, parent, rest offset from parent].
 const BONES = [
@@ -35,7 +37,7 @@ export function createCharacter(outfit = PLAYER_OUTFIT, { shadow = true, name = 
   root.name = name;
   const bones = BONES.map(([n, , off]) => { const b = new THREE.Bone(); b.name = n; b.position.set(...off); return b; });
   BONES.forEach(([, parent], i) => { if (parent) bones[BONE_INDEX[parent]].add(bones[i]); });
-  const mesh = new THREE.SkinnedMesh(personGeometry({ ...PLAYER_OUTFIT, ...outfit }), MAT.skinned);
+  const mesh = new THREE.SkinnedMesh(personGeometry({ ...BASE_OUTFIT, ...outfit }), MAT.skinned);
   mesh.add(bones[0]);
   root.add(mesh);
   root.updateMatrixWorld(true);
@@ -174,6 +176,15 @@ export function createCharacter(outfit = PLAYER_OUTFIT, { shadow = true, name = 
         p.headX = 0.3; p.torsoX = 0.06;
         return p;
       }
+      case 'ride': { // astride a jet ski: leaning in, hands on the bars, knees out
+        p.torsoX = 0.34; p.headX = -0.24; p.lsx = p.rsx = -1.02; p.lsz = 0.14; p.rsz = -0.14; p.lex = p.rex = -0.42; p.lhx = p.rhx = -1.02; p.lhz = 0.42; p.rhz = -0.42; p.lkx = p.rkx = 1.35; p.torsoZ = s.steer * 0.16; p.headY = s.steer * 0.3; return p;
+      }
+      case 'helm': { p.lsx = p.rsx = -0.95; p.lsz = 0.1; p.rsz = -0.1; p.lex = p.rex = -0.6; p.headY = s.steer * 0.35; p.lhz = 0.06; p.rhz = -0.06; p.lsx += s.steer * 0.2; p.rsx -= s.steer * 0.2; return p; }
+      case 'swim': { // crawl when moving, treading water when still
+        const m = Math.min(1, s.speed / 2); phase += s.dt * (3 + s.speed * 1.5); const a = phase, w = Math.sin(a * 1.7); p.hipsX = 1.28 * m + 0.12; p.rootY = 0.16 * m; p.headX = -0.75 * m;
+        p.lsx = m * -(1.5 + 1.5 * Math.cos(a)) + (1 - m) * (-0.5 + 0.35 * Math.sin(a)); p.rsx = m * -(1.5 - 1.5 * Math.cos(a)) + (1 - m) * (-0.5 - 0.35 * Math.sin(a)); p.lsz = 0.2 + (1 - m) * 0.75; p.rsz = -0.2 - (1 - m) * 0.75; p.lex = p.rex = -0.35 - 0.25 * m;
+        p.lhx = -0.12 + w * 0.32; p.rhx = -0.12 - w * 0.32; p.lkx = 0.3 + Math.max(0, -w) * 0.35 + (1 - m) * 0.35; p.rkx = 0.3 + Math.max(0, w) * 0.35 + (1 - m) * 0.35; p.torsoZ = Math.sin(a) * 0.12 * m; return p;
+      }
       case 'guard': return guard(p);
       case 'jab': return mix(guard(p), { lsx: -1.62, lsz: 0.02, lex: -0.04, torsoY: -0.62, torsoX: 0.2, rootY: -0.1, lhx: -0.45 }, strike(s.k ?? 0));
       case 'cross': return mix(guard(p), { rsx: -1.62, rsz: 0.1, rex: -0.03, torsoY: 0.62, headY: -0.45, torsoX: 0.24, rootY: -0.1, rhx: 0.34, lhx: -0.42 }, strike(s.k ?? 0));
@@ -206,7 +217,7 @@ export function createCharacter(outfit = PLAYER_OUTFIT, { shadow = true, name = 
       }
       default: break;
     }
-    if (!s.grounded) {
+    if (!s.grounded) { // in the air
       p.lhx = -0.55; p.rhx = -0.15; p.lkx = 0.95; p.rkx = 0.45;
       p.lsx = -0.5; p.rsx = -0.5; p.lsz = 0.5; p.rsz = -0.5; p.lex = p.rex = -0.6; p.torsoX = 0.08;
       return p;
@@ -250,7 +261,7 @@ export function createCharacter(outfit = PLAYER_OUTFIT, { shadow = true, name = 
     root,
     mesh,
     /** Swap outfit colours (clothing shop / barber): geometry is cached per outfit. */
-    setOutfit(o) { mesh.geometry = personGeometry({ ...PLAYER_OUTFIT, ...o }); },
+    setOutfit(o) { mesh.geometry = personGeometry({ ...BASE_OUTFIT, ...outfit, ...o }); },
     /** Hide the head (first-person / cabin views) by collapsing its bone. */
     setHeadVisible(v) { head.scale.setScalar(v ? 1 : 0.001); },
     /** World position of the eyes (for first-person cameras). */

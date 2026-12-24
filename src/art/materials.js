@@ -3,6 +3,7 @@
 // the time-of-day "dusk" factor.
 import * as THREE from 'three';
 import { SurfaceMaterial } from './surfaceMaterial.js';
+import { waterMaterial } from './waterMaterial.js';
 import { PALETTE } from './palette.js';
 
 /** Only for window panes: the room shader is big enough to slow every pixel of a shared material down.
@@ -47,7 +48,8 @@ MAT.instancedPaint = new SurfaceMaterial({ defines: { STANDARD: '', TINT_MASK: '
 MAT.instancedHouse = new SurfaceMaterial({ defines: { STANDARD: '', TINT_MASK: '', TWO_TINTS: '' } });
 MAT.instancedPaint.userData.rooms = rooms({ TINT_MASK: '' });
 MAT.instancedHouse.userData.rooms = rooms({ TINT_MASK: '', TWO_TINTS: '' });
-MAT.sea = new THREE.MeshStandardMaterial({ color: '#2f7f9c', transparent: true, opacity: 0.9, roughness: 0.16, metalness: 0 });
+MAT.sea = waterMaterial({ shallow: '#5fc4bd', deep: '#1c6a8e', clear: 0.62 });
+MAT.water = waterMaterial({ shallow: '#7fa98a', deep: '#1f5a62', clear: 0.5, calm: 0.55 });
 // Broken aircraft are open shells: both sides show, and a burnt one is dark.
 MAT.torn = new SurfaceMaterial({ side: THREE.DoubleSide });
 MAT.wreck = new SurfaceMaterial({ side: THREE.DoubleSide, color: '#4a4540' });

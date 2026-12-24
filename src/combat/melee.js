@@ -63,7 +63,7 @@ export function createMelee({ controls, combat, peds, police, army, vehicles, tr
     st, takeHit, nearest, people,
     /** Called before the weapons read their input. */
     update(dt) {
-      const free = controls.mode === 'walk' && !combat.ko && !world.cutscene?.active && !arsenal.armed && !world.peaceful && !input.locked && (ps.action == null || ps.action === 'guard') && !ps.chute;
+      const free = controls.mode === 'walk' && !combat.ko && !world.cutscene?.active && !ps.swim && !arsenal.armed && !world.peaceful && !input.locked && (ps.action == null || ps.action === 'guard') && !ps.chute;
       if (ps.strike) { ps.strike.k += dt / ps.strike.t; if (ps.strike.k >= 1) ps.strike = null; }
       if (!free) { if (st.move || ps.strike?.pose === 'block') ps.strike = null; st.move = null; st.blocking = false; ps.guard = false; return; }
       if (st.move) { st.t += dt; const k = st.t / st.move.t; ps.strike = { pose: st.move.pose, k: Math.min(1, k), t: 1e9 }; if (!st.done && k >= st.move.hit) { st.done = true; land(); } if (k >= 1) { st.move = null; st.chainT = C.chain; ps.strike = null; } }

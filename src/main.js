@@ -68,6 +68,7 @@ import { buildLandmarks } from './city/landmarks.js';
 import { createAirportOps } from './airport/airportOps.js';
 import { createFlight } from './flight/flight.js';
 import { createArmy } from './military/army.js';
+import { createAfloat } from './vehicles/afloat.js';
 import { createMelee } from './combat/melee.js';
 import { createRigs } from './vehicles/vehicleRigs.js';
 import { createTakeAnything } from './vehicles/takeAnything.js';
@@ -94,7 +95,7 @@ document.getElementById('app').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.25, 2000);
 
-await Promise.all([loadSurfaces(renderer), loadPack('cars'), loadPack('people'), loadPack('plants'), loadPack('guns'), loadPack('build'), loadPack('props'), loadPack('movers'), loadPack('army'), loadPack('works')]);
+await Promise.all([loadSurfaces(renderer), loadPack('cars'), loadPack('people'), loadPack('plants'), loadPack('guns'), loadPack('build'), loadPack('props'), loadPack('movers'), loadPack('army'), loadPack('works'), loadPack('boats')]);
 const lighting = createLighting(scene, renderer);
 const pipeline = createPipeline(renderer, { sun: lighting.sun, lighting });
 const world = buildWorld(scene);
@@ -107,7 +108,7 @@ world.town?.attach(physics.toggles); // town shop doors
 for(const d of world.rural.doors)d.attach(physics.toggles);
 world.vehicles = vehicles;
 physics.groundAt = (x, z) => world.farLand.groundAt(x, z) ?? world.terrain.getHeight(x, z);
-physics.gripAt = vehicles.surfaceAt;
+physics.gripAt = vehicles.surfaceAt; physics.waterAt = (x, z) => world.farLand.waterAt(x, z); physics.bedAt = (x, z) => world.farLand.groundAt(x, z) ?? world.terrain.bedHeight(x, z);
 world.physics = physics;
 const headlights = createHeadlightRig(scene);
 const audio = createCarAudio();
@@ -225,6 +226,7 @@ const army = createArmy({ scene, physics, world, camera, puffs, particles, vehic
 world.peds = peds; world.gunFx = weapons.fx;
 const melee = createMelee({ controls, combat, peds, police, army, vehicles, traffic, world, audio, puffs, hud: statusHud, arsenal: weapons.arsenal });
 const rigs = createRigs({ physics, world, camera, controls, vehicles, army, flight, audio, wallet, hud: statusHud, puffs });
+const afloat = createAfloat({ scene, physics, world, vehicles, controls, puffs, audio, hud: statusHud });
 const takeAnything = createTakeAnything({ controls, vehicles, theft, world, farmMachinery, industryMachinery, airport, army, cyclists });
 world.places.push(...landmarks.places);
 world.speeding = speeding;
@@ -254,7 +256,7 @@ window.addEventListener('resize', () => {
 });
 
 window.__gta = {
-  melee, rigs, takeAnything, VEHICLE_TYPES, pipeline, flight, army, puffs, airport, music, musicUi, farmMachinery, farmAudio, industryMachinery, powerAudio,
+  afloat, melee, rigs, takeAnything, VEHICLE_TYPES, pipeline, flight, army, puffs, airport, music, musicUi, farmMachinery, farmAudio, industryMachinery, powerAudio,
   ready: false, stats: () => overlay.stats(), world, scatterStats, scene, renderer, camera, controls, physics, RAPIER, vehicles, lighting, peds, traffic, mirrors, combat, breakables, wallet, particles, spawns, wanted, police, theft, minimap, cyclists, viewmodel, cutscene, weapons, copGuns, crimes, nav, mapUI, gunShop, shopMenu, landmarks, airport, jitter, speeding, limitHud, speedCams, trafficCops, pullOver, skyLife, ambience, shopLight, dayCycle,
   debug: createDebugApi({ world, vehicles, controls, camera, lighting }),
 };
@@ -286,7 +288,7 @@ renderer.setAnimationLoop(() => {
   farmAudio.update(dt, controls.focus(), cutscene.active);
   powerAudio.update(dt, controls.focus(), cutscene.active);
   speeding.update(dt);
-  if (!paused) { speedCams.update(dt); trafficCops.update(dt); pullOver.update(dt); landmarks.update(dt, lighting.dusk); airport.update(dt); flight.update(dt); army.update(dt, movingCars()); rigs.update(dt); }
+  if (!paused) { speedCams.update(dt); trafficCops.update(dt); pullOver.update(dt); landmarks.update(dt, lighting.dusk); airport.update(dt); flight.update(dt); army.update(dt, movingCars()); rigs.update(dt); afloat.update(dt); }
   limitHud.update(rdt, cutscene.active ? null : speeding.status());
   skyLife.update(dt, { dusk: lighting.dusk });
   {
@@ -311,7 +313,7 @@ renderer.setAnimationLoop(() => {
   breakables.update(dt, controls.focus());
   particles.update(dt);
   puffs.update(dt, camera, scene.fog, lighting.hemi);
-  world.farLand.update(camera.position);
+  world.farLand.update(camera.position); world.water.update(camera.position, scene.fog.far); world.meadow.update(camera);
   statusHud.update(dt, { health: combat.hp, carHealth: controls.mode === 'drive' && controls.car ? controls.car.health : null, cash: wallet.cash, stars: world.wanted?.stars || 0, searching: world.wanted?.searching || false });
   { const mc = movingCars(), ctx = { focus: controls.focus(), player: controls.mode === 'walk' ? controls.player.position : null, cars: mc }; peds.update(dt, ctx); farmAnimals.update(dt, ctx); cyclists.update(dt, { focus: ctx.focus, cars: mc }); }
   const lit = controls.car && controls.car.lights ? controls.car : vehicles.cars.find((c) => c.lights) || null;

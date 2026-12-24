@@ -28,11 +28,17 @@ import { buildRuralPlan, attachRuralGraph } from '../rural/ruralPlan.js';
 import { buildRuralRoads } from '../rural/ruralRoads.js';
 import { buildFarms } from '../rural/farms.js';
 import { farmPonds, farmTracks } from '../rural/farmConfig.js';
-import { TOWN } from './terrain.js';
+import { TOWN, WATER_Y } from './terrain.js';
 import { buildPowerStation } from '../industry/powerStation.js';
 import { powerPonds } from '../industry/powerConfig.js';
 import { buildWindFarm } from '../industry/windFarm.js';
 import { buildBase } from '../military/base.js';
+import { WATER } from './waterConfig.js';
+import { riverAt, riverDecks, buildWater } from './water.js';
+import { buildBridges } from './bridges.js';
+import { PAVED } from '../town/townKit.js';
+import { buildGrounds } from './grounds.js';
+import { buildOpenLand, plantWoods, createMeadow } from './meadow.js';
 import { windPads, windGrades } from '../industry/windConfig.js';
 
 export function buildWorld(scene) {
@@ -46,9 +52,11 @@ export function buildWorld(scene) {
   // street corridors under its bridges to the streets that pass underneath.
   const hwRoad = plan.roads.find((r) => r.highway && !r.ramp);
   const hwGrade = [-6, 0, 6].map((dz) => ({ halfW: 4, samples: hwRoad.samples.filter((s) => !HWY.crossings.some((c) => Math.abs(s.x - c) < HWY.deckHalf)).map((s) => ({ ...s, z: s.z + dz })) }));
-  const terrain = new Terrain({ roads: [...network.roads, plan.link, ...plan.roads.filter((r) => r !== hwRoad), ...hwGrade, ...rural.roads, ...farmTracks(TOWN.h)], pads: network.pads, lots: [...lotPads(layout), ...landmarkLots(), ...rural.sites,...windPads()], depressions: [...farmPonds(TOWN.h),...powerPonds(TOWN.h)],grades:windGrades() });
+  const crossed = [plan.link, ...rural.roads];
+  const terrain = new Terrain({ river: { ...WATER.river, at: riverAt }, decks: riverDecks(crossed), roads: [...network.roads, plan.link, ...plan.roads.filter((r) => r !== hwRoad), ...hwGrade, ...rural.roads, ...farmTracks(TOWN.h)], pads: network.pads, lots: [...lotPads(layout), ...landmarkLots(), ...rural.sites,...windPads()], depressions: [...farmPonds(TOWN.h),...powerPonds(TOWN.h)],grades:windGrades() });
   terrain.bridges = BRIDGES;
   scene.add(terrain.mesh);
+  const water = buildWater({ scene, terrain }), bridges = buildBridges({ scene, terrain });
   scene.add(buildRoads(network, layout.cuts));
   scene.add(buildRoads({ roads: [plan.link], junctions: [], pads: [], index: network.index }, []));
   scene.add(buildDriveways(layout.driveways, terrain));
@@ -62,7 +70,7 @@ export function buildWorld(scene) {
   const clearOfPark = (p) => !wattleSite || Math.hypot(p.x - wattleSite.x, p.z - wattleSite.z) > 30;
   const ruralIndex = new RoadIndex(rural.roads);
   const clearOfRural = p => !ruralIndex.nearest(p.x, p.z, 12);
-  const trees = buildTrees([...layout.treeSpots, ...bushSpots(network, layout).filter(clearOfPark)].filter(clearOfRural), terrain);
+  const trees = buildTrees([...layout.treeSpots, ...bushSpots(network, layout).filter(clearOfPark)].filter(clearOfRural).filter((p) => terrain.bedHeight(p.x, p.z) > WATER_Y + 0.9 && riverAt(p.x, p.z).d > 16), terrain);
 
   const hero = buildHeroHouse(layout.hero, terrain);
   if (hero) scene.add(hero.group);
@@ -88,8 +96,8 @@ export function buildWorld(scene) {
   scene.add(citySigns.group);
   const highway = buildHighway({ scene, terrain });
 
-  const colliders = [...houses.colliders, ...(hero ? hero.colliders : []), ...town.colliders, ...highway.colliders];
-  const originalColliders = colliders.slice();
+  const colliders = [...bridges.colliders, ...houses.colliders, ...(hero ? hero.colliders : []), ...town.colliders, ...highway.colliders];
+  const originalColliders = colliders.filter((c) => c.tag !== 'terrain' && c.tag !== 'bridge');
   const farms = buildFarms({ parent: scene, terrain, hooks: town.hooks });
   rural.farms = farms.farms; rural.cultivated = farms.cultivated; rural.water = farms.water;
   rural.npcSpots = farms.npcSpots;
@@ -106,10 +114,15 @@ export function buildWorld(scene) {
   town.chunks.push(...wind.chunks);town.places.push(...wind.places);town.updaters.push(...wind.updaters);colliders.push(...wind.colliders);
   const base = buildBase({ parent: scene, terrain }); rural.builtSurfaces.push(...base.surfaces);
   town.chunks.push(...base.chunks); town.places.push(...base.places); town.updaters.push(...base.updaters); colliders.push(...base.colliders);
-  const trunks = [...trees.trunks, ...town.trunks];
+  // The ground around everything: yards, gardens, meadows, woods.
+  town.paved = PAVED; const grounds = buildGrounds({ parent: town.group, town, plan, layout, terrain, network });
+  town.chunks.push(...grounds.chunks); colliders.push(...grounds.colliders); for (const p of grounds.props) { town.propCars.push(p); town.toggles.push(p.toggle); }
+  const land = buildOpenLand({ terrain, colliders, farms: farms.farms, sites: rural.sites.filter((s) => ['orchard', 'creek-farm', 'west-farm', 'works'].includes(s.id)) }), woods = plantWoods({ land, terrain }), meadow = createMeadow({ scene, terrain, land });
+  const trunks = [...trees.trunks, ...town.trunks, ...grounds.trunks, ...woods.trunks];
   trunks.push(...farms.trunks);
   console.log(`[gta] world built in ${(performance.now() - t0).toFixed(0)} ms: ${layout.regular.length} houses, ${trunks.length} trees, hero at (${layout.hero.x.toFixed(1)}, ${layout.hero.z.toFixed(1)})`);
-  return { network, layout, terrain, colliders, originalColliders, trunks, hero, town, rural, poles: [...town.poles], streetLights: lights, toggles: [...(hero ? hero.toggles : []), ...town.toggles], citySigns, highway, garrison: base.site, areas: [...airportAreas(), ...base.areas] };
+  town.places.push(...WATER.lakes.map((l) => ({ kind: 'lake', x: l.x, z: l.z, label: l.label })));
+  return { grounds, meadow, water, bridges, network, layout, terrain, colliders, originalColliders, trunks, hero, town, rural, poles: [...town.poles], streetLights: lights, toggles: [...(hero ? hero.toggles : []), ...town.toggles], citySigns, highway, garrison: base.site, areas: [...airportAreas(), ...base.areas] };
 }
 
 /**

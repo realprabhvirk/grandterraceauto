@@ -102,8 +102,8 @@ class Head:
         F.append(tuple(reversed(range(n)))); S.append(SKIN)
         q = Part(); q.add(V, F, S, True, None, 1); q._clean(); P.merge(q)
         # Neck.
-        nr = (.056, .052) if s.sex == 'm' else (.047, .045); sg = (18, 10, 6)[lod]
-        loft(P, fine([(1.500, 0, -.012, nr[0] * 1.22, nr[1] * 1.15), (1.535, 0, -.010, nr[0] * 1.04, nr[1] * 1.02), (1.580, 0, -.008, nr[0], nr[1]), (1.640, 0, -.012, nr[0] * 1.04, nr[1] * 1.12)], (6, 4, 2)[lod]), sg, SKIN, 1, (False, False))
+        nr = (.0625, .060) if HERO else (.056, .052) if s.sex == 'm' else (.047, .045); sg = (18, 10, 6)[lod]
+        loft(P, fine([(1.500, 0, -.012, nr[0] * 1.22, nr[1] * 1.15), (1.535, 0, -.010, nr[0] * 1.04, nr[1] * 1.02), (1.580, 0, -.008, nr[0], nr[1]), (1.640, 0, -.012 if not HERO else -.016, nr[0] * (1.04 if not HERO else .90), nr[1] * (1.12 if not HERO else .98))], (6, 4, 2)[lod]), sg, SKIN, 1, (False, False))
         # Ears.
         for sd in (1, -1):
             ex = s.W(1.715) - .001; M = Matrix.Translation((sd * ex, 1.716, -.004)) @ Matrix.Rotation(sd * .42, 4, 'Y')
@@ -192,6 +192,41 @@ def hair(H, style, lod):
     return P
 
 
+def patka(H, lod):
+    """Sikh patka: cloth tied close round the head, covering the hair and the tops of the ears, topknot above the forehead."""
+    P = Part(); na, ns = ((60, 16), (26, 8), (12, 4))[lod]; c = 'patka@fabric'; rows = []; edge = curve([(0, 1.797), (.5, 1.792), (.95, 1.772), (1.30, 1.742), (1.62, 1.722), (2.0, 1.698), (2.6, 1.668), (math.pi, 1.660)])
+    for j in range(ns + 1):
+        t = j / ns; row = []
+        for i in range(na):
+            a = 2 * math.pi * i / na; d = abs(((a + math.pi) % (2 * math.pi)) - math.pi); y0 = edge(d); y = lerp(y0, 1.8625, 1 - (1 - t) ** 1.5); th = .0105 + .0085 * G(d - 1.60, .26) * G(y - 1.722, .020) + .012 * smooth(1.80, 1.86, y)
+            if lod == 0: th += .0016 * math.sin(a * 2 + y * 95 + 1.2 * math.cos(a)) * smooth(0, .12, t) + .0010 * math.sin(a * 9 - y * 60)
+            row.append(H.p(a, y, th if j else .004))
+        rows.append(row + row[:1])
+    P.grid(rows, c, bone=1); m = (30, 14, 8)[lod]
+    P.lathe([(.056, 1.866), (.0475, 1.876), (.0445, 1.890), (.0405, 1.906), (.030, 1.920), (.015, 1.928), (0, 1.929)], (0, 0, .020), c, m, caps=False, bone=1, m=Matrix.Diagonal((1, 1, 1.06, 1)))   # topknot
+    if lod < 2:
+        P.tube([(.0485 * math.sin(a), 1.879 + .003 * math.sin(a * 2), .021 + .0515 * math.cos(a)) for a in (2 * math.pi * i / 20 for i in range(20))], (.0055, .0045), 'patkaTie@fabric', 6, closed=True, bone=1)
+        band = [H.p(a, edge(abs(((a + math.pi) % (2 * math.pi)) - math.pi)) + .006, .0112 + .0078 * G(abs(((a + math.pi) % (2 * math.pi)) - math.pi) - 1.60, .26)) for a in (2 * math.pi * i / 40 for i in range(40))]; P.tube(band, (.0036, .0070), 'patkaTie@fabric', 6, closed=True, bone=1, up=(0, 1, 0))
+        P.sphere(.016, (0, 1.684, -.124), 'patkaTie@fabric', 12, 8, (1.25, .85, .7), bone=1)
+        for sd in (1, -1): P.tube([(sd * .006, 1.682, -.128), (sd * .016, 1.655, -.138), (sd * .020, 1.622, -.130)], [(.010, .003), (.012, .003), (.009, .002)], 'patkaTie@fabric', 6, bone=1)
+    return P
+
+
+def beard(H, P, lod):
+    """Full, neatly trimmed beard with a moustache."""
+    n, m = ((44, 9), (20, 5), (10, 3))[lod]; top = curve([(0, 1.6445), (.16, 1.6455), (.34, 1.6640), (.55, 1.6790), (.85, 1.6900), (1.12, 1.7060), (1.32, 1.7300), (1.46, 1.7450)]); rows = []
+    for j in range(m + 1):
+        t = j / m; row = []
+        for i in range(n + 1):
+            a = lerp(-1.46, 1.46, i / n); d = abs(a); y = lerp(1.601, top(d), t); th = .0085 * math.sin(math.pi * clamp(t * .80 + .12)) * (1 - .55 * smooth(.9, 1.45, d)) + .0035 * G(d, .35) * (1 - t)
+            if lod == 0: th += .0009 * math.sin(a * 55 + y * 300) * math.sin(math.pi * t)
+            row.append(H.p(a, y, th if 0 < j < m else .0006))
+        rows.append(row)
+    P.grid(rows, 'hair@fabric', bone=1)
+    if lod < 2:
+        for sd in (1, -1): P.tube([Vector((sd * x, y, H.surf_z(x, y) + .0022)) for x, y in ((.001, 1.6745), (.010, 1.6750), (.019, 1.6700), (.0265, 1.6610), (.0310, 1.6500))], [(.0050, .0036), (.0056, .0042), (.0054, .0040), (.0048, .0036), (.0040, .0030)], 'hair@fabric', (8, 5)[lod], bone=1)
+
+
 def hats(H, kind, lod):
     P = Part(); sg = (32, 16, 8)[lod]; k = H.k; hi = lod == 0
     def dome(prof, slot, ridge=None, z=-.006, sx=1.0, sz=1.18):
@@ -234,9 +269,17 @@ def hats(H, kind, lod):
 
 
 # ---- body ------------------------------------------------------------------------------------------
-def shape(sex):
+def shape0(sex):
     if sex == 'm': return [(.840, 0, .000, .165, .115, 2.6), (.900, 0, .002, .172, .121, 2.5), (.960, 0, .004, .168, .116, 2.4), (1.030, 0, .004, .160, .106, 2.4), (1.120, 0, .003, .168, .110, 2.5), (1.230, 0, .002, .188, .122, 2.6), (1.340, 0, .000, .204, .125, 2.6), (1.420, 0, -.004, .213, .114, 2.5), (1.470, 0, -.007, .212, .102, 2.4), (1.494, 0, -.009, .200, .089, 2.2), (1.512, 0, -.010, .160, .080, 2.1), (1.526, 0, -.011, .118, .074, 2.0), (1.536, 0, -.012, .092, .070, 2.0), (1.545, 0, -.012, .073, .064, 2.0)]
     return [(.840, 0, -.002, .168, .118, 2.5), (.900, 0, -.002, .176, .122, 2.4), (.960, 0, .000, .165, .112, 2.3), (1.040, 0, .002, .139, .095, 2.2), (1.120, 0, .003, .144, .097, 2.3), (1.230, 0, .002, .163, .106, 2.4), (1.330, 0, -.002, .178, .106, 2.4), (1.415, 0, -.008, .192, .096, 2.4), (1.468, 0, -.009, .191, .088, 2.3), (1.492, 0, -.011, .178, .078, 2.1), (1.510, 0, -.012, .138, .070, 2.0), (1.523, 0, -.012, .096, .065, 2.0), (1.533, 0, -.012, .076, .062, 2.0), (1.543, 0, -.012, .062, .056, 2.0)]
+
+
+HERO = False   # True while Harmz's muscular pieces are made (suffix .h); everything else keeps the male layout
+def shape(sex):
+    k = shape0(sex)
+    if not HERO or sex != 'm': return k
+    # wide back and chest, V down to a normal waist
+    return [(r[0], r[1], r[2] + .006 * G(r[0] - 1.36, .10), r[3] * (1 + .175 * smooth(1.08, 1.33, r[0]) * (1 - .15 * smooth(1.44, 1.53, r[0]))), r[4] * (1 + .17 * smooth(1.12, 1.34, r[0]))) + tuple(r[5:]) for r in k]
 
 
 ARM_X = {'m': .235, 'f': .216}
@@ -255,7 +298,7 @@ def trunk(P, sex, y0, y1, grow, slot, lod, bust=True, wr=1.0, hem=True, neck=Tru
     for v in q.v:
         x, y, z = v
         if sex == 'f' and bust and z > 0: z += .036 * (G(abs(x) - .066, .052)) * (G(y - 1.285, .066) if y < 1.285 else G(y - 1.285, .085))
-        if sex == 'm' and z > 0: z += .010 * G(abs(x) - .075, .055) * G(y - 1.33, .07)
+        if sex == 'm' and z > 0: z += (.023 if HERO else .010) * G(abs(x) - .080, .062 if HERO else .055) * G(y - 1.345, .075) - (.007 * G(x, .012) * G(y - 1.33, .10) if HERO else 0)
         if z < 0: z += .010 * G(x, .022) * smooth(1.0, 1.1, y) * smooth(1.5, 1.4, y)    # spine
         out.append((x, y, z))
     q.v = out; return P.merge(q)
@@ -264,7 +307,12 @@ def trunk(P, sex, y0, y1, grow, slot, lod, bust=True, wr=1.0, hem=True, neck=Tru
 ARM = [(1.507, -.034, -.004, .012, .012), (1.504, -.031, -.004, .026, .028), (1.495, -.023, -.004, .040, .043), (1.478, -.013, -.003, .0510, .0550), (1.452, -.006, -.002, .0575, .0620), (1.420, -.002, .000, .0590, .0625), (1.350, 0, .002, .0500, .0545), (1.280, 0, .002, .0455, .0480), (1.215, 0, .000, .0425, .0435), (1.180, 0, .000, .0425, .0440), (1.130, 0, .002, .0430, .0420), (1.070, 0, .002, .0375, .0365), (1.010, 0, .002, .0300, .0290), (.975, 0, .002, .0270, .0230), (.955, 0, .002, .0270, .0215)]
 
 
+def bulk(y, leg):
+    """How much bigger Harmz is at this height: shoulders, biceps, forearms / thighs, calves; joints stay slim."""
+    if leg: return 1 + .13 * G(y - .70, .13) + .17 * G(y - .31, .07)
+    return 1.05 + .06 * G(y - 1.45, .05) + .30 * G(y - 1.330, .052) + .30 * G(y - 1.125, .046)
 def limb(keys, y0, y1, n, grow=0.0, sc=1.0):
+    if HERO: keys = [(r[0], r[1], r[2], r[3] * bulk(r[0], max(q[0] for q in keys) < 1.2), r[4] * bulk(r[0], max(q[0] for q in keys) < 1.2)) for r in keys]
     k = sorted(keys); f = [curve([(r[0], r[c]) for r in k]) for c in range(1, 5)]
     return [(y, f[0](y), f[1](y), f[2](y) * sc + grow, f[3](y) * sc + grow) for y in (lerp(y0, y1, i / (n - 1)) for i in range(n))]
 
@@ -355,7 +403,7 @@ def front_z(sex, y, x=0.0, grow=.008):
     k = shape(sex); f = [curve([(r[0], r[c]) for r in k]) for c in range(2, 6)]
     zz = f[0](y) + (f[2](y) + grow) * max(0, 1 - (abs(x) / (f[1](y) + grow)) ** f[3](y)) ** (1 / f[3](y))
     if sex == 'f': zz += .036 * G(abs(x) - .066, .052) * (G(y - 1.285, .066) if y < 1.285 else G(y - 1.285, .085))
-    else: zz += .010 * G(abs(x) - .075, .055) * G(y - 1.33, .07)
+    else: zz += (.023 if HERO else .010) * G(abs(x) - .080, .062 if HERO else .055) * G(y - 1.345, .075)
     return zz
 
 
@@ -433,5 +481,15 @@ if __name__ == '__main__':
         for k in ('tee', 'polo', 'uniform', 'shirt', 'vest'): pk.add(f'top.{k}.{sex}', B(lambda l: tops(sex, k, l)))
         for k in ('pants', 'shorts'): pk.add(f'bottom.{k}.{sex}', B(lambda l: bottoms(sex, k, l)))
         pk.add(f'belt.plain.{sex}', B(lambda l: belt(sex, l), 35)); pk.add(f'belt.kit.{sex}', B(lambda l: belt(sex, l, True), 35)); pk.add(f'arms.{sex}', B(lambda l: arms(sex, l), 70, .7, .03))
+    HERO = True; ARM_X['m'] = .250; H = Head('m')   # Harmz
+    def hhead(l): P = Part(); H.mesh(P, l); H.face(P, l); beard(H, P, l); return P
+    def harms(l):
+        P = arms('m', l)
+        if l < 2: P.lathe([(.0385, -.004), (.0425, -.0042), (.0425, .0042), (.0385, .004), (.0385, -.004)], (-ARM_X['m'], .982, .002), '#c9cdd0@steel', (22, 12)[l], caps=False, bone=3, m=None)   # kara
+        return P
+    pk.add('head.h', B(hhead, 60, .9, .035)); pk.add('hair.patka.h', B(lambda l: patka(H, l), 60, .8, .05)); pk.add('arms.h', B(harms, 70, .7, .03)); pk.add('belt.plain.h', B(lambda l: belt('m', l), 35))
+    for k in ('tee', 'polo', 'shirt'): pk.add(f'top.{k}.h', B(lambda l: tops('m', k, l)))
+    for k in ('pants', 'shorts'): pk.add(f'bottom.{k}.h', B(lambda l: bottoms('m', k, l)))
+    HERO = False; ARM_X['m'] = .235
     for k in ('sneaker', 'boot'): pk.add(f'feet.{k}', B(lambda l: shoes(k, l), 45, .7, .06))
     pk.save()

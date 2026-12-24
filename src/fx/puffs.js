@@ -83,6 +83,8 @@ export function createPuffs(scene, sky) {
     },
     smoke(p, dark = false, s = 1) { emit(dark ? PUFF.black : PUFF.smoke, p, rnd(0.3), 1.1 + Math.random() * 0.5, rnd(0.3), 2.4, 0.8 * s, 1.9, { rise: 0.6 }); },
     flame(p, s = 1) { emit(PUFF.fire, p, rnd(0.4), 1.6 * s, rnd(0.4), 0.55 + Math.random() * 0.3, 1.1 * s, 0.3, { rise: 3 }); },
+    /** White water: bow waves, wakes, splashes. */
+    spray(p, s = 1, life = 1) { emit(PUFF.trail, p, rnd(0.9), 0.9 + Math.random() * s, rnd(0.9), life, s * 0.8, 1.6, { drag: 1.6, rise: -1.6 }); },
     dust(p, s = 1) { emit(PUFF.dust, p, rnd(1.5), 0.5, rnd(1.5), 1.4, s, 1.5, { drag: 1.5 }); },
     trail(p, s = 0.7, life = 2.2) { emit(PUFF.trail, p, rnd(0.3), 0.1, rnd(0.3), life, s, 2.2); },
     get alive() { return g.instanceCount; },

@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { createCharacter } from './character.js';
 import { FLIGHT } from '../flight/flightConfig.js';
+import { WATER } from '../world/waterConfig.js';
 import { G_PLAYER, groups, GROUP } from '../physics/physicsWorld.js';
 
 export const RADIUS = 0.32, HALF = 0.55; // capsule: total height 2*(HALF+RADIUS) = 1.74 m
@@ -98,6 +99,7 @@ export function createThirdPerson({ physics, scene, spawn }) {
     // Pull in at once (never clip), ease back out (no flicker when the ray grazes something).
     state.pull = state.pull == null || dist < state.pull ? dist : state.pull + (dist - state.pull) * 0.12;
     outPos.copy(outTarget).addScaledVector(desired, state.pull);
+    const wl = physics.waterAt?.(outPos.x, outPos.z); if (wl != null && outPos.y < wl + 0.35) outPos.y = wl + 0.35;
   }
 
   return {
@@ -142,12 +144,15 @@ export function createThirdPerson({ physics, scene, spawn }) {
         state.crouch = input.down('ControlLeft') || input.down('ControlRight');
       }
       const moving = move.lengthSq() > 0;
+      // Deep water: float and swim instead of walking along the bottom.
+      const feet = body.translation().y - HALF - RADIUS, level = physics.waterAt?.(body.translation().x, body.translation().z), S = WATER.swim;
+      state.swim = level != null && !state.chute && feet < level - S.depth + (state.swim ? 0.12 : 0); if (state.swim) { state.crouch = false; state.action = null; }
       const jump = active && state.jumpQueued;
       state.jumpQueued = false;
       if (moving || jump) state.action = null; // movement interrupts emotes
       const aiming = state.aim?.on;
       const run = active && !state.crouch && !aiming && (input.down('ShiftLeft') || input.down('ShiftRight'));
-      const top = (!moving || state.action ? 0 : state.crouch ? CROUCH : run ? RUN : WALK) * (aiming ? 0.55 : 1); // aiming slows you down
+      const top = (!moving || state.action ? 0 : state.swim ? (run ? S.fast : S.speed) : state.crouch ? CROUCH : run ? RUN : WALK) * (aiming ? 0.55 : 1); // aiming slows you down
       // Smooth acceleration toward the target velocity.
       const tv = move.clone().multiplyScalar(top);
       if (!state.chute) state.vel.lerp(tv, Math.min(1, dt * ACCEL));
@@ -172,6 +177,8 @@ export function createThirdPerson({ physics, scene, spawn }) {
         let d = state.yaw - state.facing; d = Math.atan2(Math.sin(d), Math.cos(d)); state.facing += d * Math.min(1, dt * 1.6);
         state.vy += GRAVITY * 0.6 * (1 - c.open) * dt; if (state.vy < -CHUTE.sink) state.vy += (-CHUTE.sink - state.vy) * Math.min(1, dt * 2.4 * c.open); state.vy = Math.max(state.vy, -54);
         if (state.grounded) state.chute = null;
+      } else if (state.swim) {
+        state.vy += (Math.max(-2.5, Math.min(2.6, (level - S.float - feet) * 3.2)) - state.vy) * Math.min(1, dt * 6);
       } else if (state.grounded) {
         state.vy = -1;
         if (jump && !state.crouch) { state.vy = JUMP; state.grounded = false; }
@@ -184,7 +191,7 @@ export function createThirdPerson({ physics, scene, spawn }) {
       const t = body.translation();
       body.setNextKinematicTranslation({ x: t.x + m.x, y: t.y + m.y, z: t.z + m.z });
       const wasAir = !state.grounded;
-      state.grounded = ctrl.computedGrounded();
+      state.grounded = ctrl.computedGrounded() || state.swim;
       if (state.grounded && wasAir) state.vy = -1;
       // Safety net: fell through the world -> back to spawn.
       if (t.y < -60) body.setNextKinematicTranslation({ x: spawn.position.x, y: spawn.position.y + 2, z: spawn.position.z });
@@ -196,7 +203,7 @@ export function createThirdPerson({ physics, scene, spawn }) {
       state.camHeight += ((state.crouch ? CAM.crouchHeight : CAM.height) - state.camHeight) * Math.min(1, dt * 8);
       character.animate({
         dt, speed: state.speed, grounded: state.grounded, crouch: state.crouch,
-        action: seated ? seated.pose || 'seated' : state.strike ? state.strike.pose : state.action || (state.guard && state.speed < 0.6 ? 'guard' : null), k: !seated && state.strike ? state.strike.k : null, steer: seated ? seated.steer : 0, ...(seated?.pose ? { speed: Math.abs(seated.speed) } : null),
+        action: seated ? seated.pose || 'seated' : state.strike ? state.strike.pose : state.swim ? 'swim' : state.action || (state.guard && state.speed < 0.6 ? 'guard' : null), k: !seated && state.strike ? state.strike.k : null, steer: seated ? seated.steer : 0, ...(seated?.pose ? { speed: Math.abs(seated.speed) } : null),
       });
       if (!active) return;
       // Edge-triggered keys are read per frame (physics may run 0 or 2 steps in a frame).

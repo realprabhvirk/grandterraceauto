@@ -36,6 +36,12 @@ const smoothstep = (a, b, x) => {
   return t * t * (3 - 2 * t);
 };
 
+/** Metres outside the built-up basin (suburb, link valley, town, beach, Northgate, airport): there the land rises into hills. */
+export function outskirts(x, z) {
+  const out = (b, m) => Math.max(b.x0 - m - x, x - b.x1 - m, b.z0 - m - z, z - b.z1 - m);
+  return Math.min(Math.max(Math.abs(x), Math.abs(z)) - 220, out(LINK, 0), out(TOWN, 20), out({ x0: BEACH.x0 - 10, x1: BEACH.x1 + 10, z0: 40, z1: 400 }, 0), out(NORTHGATE, 20), out(AP.site, 20));
+}
+
 /** Natural (pre-flattening) ground height. */
 export function naturalHeight(x, z) {
   let h = 13 * fbm(x / 240 + 3.1, z / 240 - 1.7, 4, 3);
@@ -44,8 +50,7 @@ export function naturalHeight(x, z) {
   const outerHeight = h;
   // Rise at the edge of the playable area (suburb, link valley, town) so the world reads
   // as a valley, not a cliff. Inside the suburb this is exactly the original +-220 rule.
-  const out = (b, m) => Math.max(b.x0 - m - x, x - b.x1 - m, b.z0 - m - z, z - b.z1 - m);
-  const d = Math.min(Math.max(Math.abs(x), Math.abs(z)) - 220, out(LINK, 0), out(TOWN, 20), out({ x0: BEACH.x0 - 10, x1: BEACH.x1 + 10, z0: 40, z1: 400 }, 0), out(NORTHGATE, 20), out(AP.site, 20));
+  const d = outskirts(x, z);
   if (d > 0) { // Rises quickly at first, then rounds off into wooded hills instead of a straight-sided mountain
     const up = (d / 80) ** 2 * 28, w = smoothstep(20, 90, up);
     h += up <= 34 ? up : 34 + 46 * (1 - Math.exp(-(up - 34) / 46));
@@ -84,7 +89,7 @@ export class Terrain {
    * @param {Array} opts.pads    [{ x, z, r, h }]  circular flat areas (cul-de-sac ends)
    * @param {Array} opts.lots    [{ x, z, rot, hw, hd, h, fall }] oriented flat house pads
    */
-  constructor({ roads = [], pads = [], lots = [], depressions = [], grades = [] } = {}) {
+  constructor({ roads = [], pads = [], lots = [], depressions = [], grades = [], river = null, decks = [] } = {}) {
     const { nx, nz, cell, x0, z0 } = MAP;
     const vn = nx + 1, vz = nz + 1, N = vn * vz;
     this.vn = vn; this.vz = vz;
@@ -181,6 +186,13 @@ export class Terrain {
         H[k]+=(p.h-H[k])*w;
       }
     }
+    // The river goes through everything, road corridors too: bridges (this.decks, world/water.js) carry those.
+    if (river) {
+      const B = river.bank, xs = river.points.map((p) => p[0]), zs = river.points.map((p) => p[1]), m = B + 12;
+      const ix0 = Math.max(0, Math.floor((Math.min(...xs) - m - x0) / cell)), ix1 = Math.min(nx, Math.ceil((Math.max(...xs) + m - x0) / cell)), iz0 = Math.max(0, Math.floor((Math.min(...zs) - m - z0) / cell)), iz1 = Math.min(nz, Math.ceil((Math.max(...zs) + m - z0) / cell));
+      for (let iz = iz0; iz <= iz1; iz++) for (let ix = ix0; ix <= ix1; ix++) { const q = river.at(x0 + ix * cell, z0 + iz * cell), k = iz * vn + ix, w = 1 - smoothstep(0, B, q.d - q.w); if (w > 0) { const bed = river.bed + 1.6 * Math.min(1, q.d / q.w) ** 2; if (H[k] > bed) { H[k] += (bed - H[k]) * w; if (w > 0.02) roadDist[k] = Math.max(roadDist[k], 60 * w); } } }
+    }
+    this.decks = decks;
     this.mesh = this._buildMesh();
   }
 
@@ -191,8 +203,14 @@ export class Terrain {
     return g;
   }
 
-  /** Height exactly matching the rendered triangles. */
+  /** What you stand on: a river bridge if there is one here, else the ground. */
   getHeight(x, z) {
+    for (const d of this.decks) if (x > d.x0 && x < d.x1 && z > d.z0 && z < d.z1) { const h = d.heightAt(x, z); if (h !== null) return h; }
+    return this.bedHeight(x, z);
+  }
+
+  /** Height exactly matching the rendered triangles (the river bed under a bridge). */
+  bedHeight(x, z) {
     const { nx, nz, cell, x0, z0 } = MAP;
     const vn = this.vn;
     let fx = (x - x0) / cell, fz = (z - z0) / cell;
@@ -261,6 +279,8 @@ export class Terrain {
       let soil = smoothstep(0.3, 0.75, slope), sand = 0;
       tmp.lerp(C.bush, smoothstep(0.12, 0.34, slope) * 0.75 * smoothstep(26, 60, this.roadDist[k]));
       tmp.lerp(C.bank, soil * 0.85);
+      // Lake and river shores: a strip of wet sand, dark mud below the surface.
+      if (h < WATER_Y + 1.1 && z < 200 && !(z > BEACH.prom && x > BEACH.x0 - BEACH.blend)) { const s = 1 - smoothstep(WATER_Y + 0.35, WATER_Y + 1.1, h); tmp.lerp(C.wet, s * 0.8); tmp.lerp(C.seabed, smoothstep(WATER_Y - 0.4, WATER_Y - 2.2, h) * 0.8); sand = s * 0.85; soil *= 1 - s; }
       // Terrace Beach: dry sand -> wet sand at the waterline -> sea bed under the water.
       if (z > BEACH.prom + 1.5 && x > BEACH.x0 - BEACH.blend && x < BEACH.x1 + BEACH.blend) {
         sand = 1 - smoothstep(0, BEACH.blend, Math.max(BEACH.x0 - x, 0, x - BEACH.x1));

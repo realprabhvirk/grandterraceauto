@@ -236,11 +236,11 @@ export function createPlayerWeapons({ scene, camera, controls, physics, world, p
       st.t += dt;
       const walk = onFoot();
       const fp = controls.cameraMode === 'first' && walk;
-      if (!walk && !arsenal.state.holstered && controls.mode !== 'walk') arsenal.holster();
+      if (!arsenal.state.holstered && (controls.mode !== 'walk' || ps.swim)) arsenal.holster();
       // ---- input ------------------------------------------------------------------------
       let trig = false, trigP = false, rel = false;
-      if (wheel.update(rdt, walk && !ps.action && !input.locked)) arsenal.toggleHolster();
-      if (walk && !ps.action) {
+      if (wheel.update(rdt, walk && !ps.action && !ps.swim && !world.peaceful && !input.locked)) arsenal.toggleHolster();
+      if (walk && !ps.action && !ps.swim && !world.peaceful) {
         if (!input.down('KeyG')) for (let k = 1; k <= 4; k++) if (input.pressed(`Digit${k}`)) { if (!arsenal.select(k) && arsenal.state.owned.size) hud.state.note = 'not owned'; }
         trig = !wheel.st.open && input.down('Mouse0'); trigP = !wheel.st.open && input.pressed('Mouse0'); rel = input.pressed('KeyR');
       }

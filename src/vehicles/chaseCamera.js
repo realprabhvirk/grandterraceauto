@@ -29,6 +29,7 @@ export function createChaseCamera(camera, physics) {
     outPos.copy(outTarget).addScaledVector(dir, d);
     // Pulled in by a wall behind the car: rise up so we look over the roof, not into it.
     if (d < dist) outPos.y += (dist - d) * 0.45;
+    { const wl = physics.waterAt?.(outPos.x, outPos.z); if (wl != null && outPos.y < wl + 0.5) outPos.y = wl + 0.5; }
     return outPos;
   }
 

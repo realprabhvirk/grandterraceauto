@@ -178,6 +178,40 @@ def tvtower(L):
     return P
 
 
+def bridge(L):
+    """Stone river bridge: 44 m along z, 17.4 m wide, road surface at y 0; three arches, bed 7 m down."""
+    P = Part(); W = 8.7; ST2, CAP = '#cbbb9a@brick', '#ddd2b8@concrete'; top = -.07; b = BV(L, .04)
+    arches = [(-14.6, 4.0, 2.6), (0, 7.6, 3.9), (14.6, 4.0, 2.6)]; spring = -4.6; n = S(L, 16, 8, 5); pts = [(-22, -7.4)]   # centre, half span, rise
+    for c, a, h in arches: pts += [(c - a, -7.4)] + [(c - a * math.cos(math.pi * k / n), spring + h * math.sin(math.pi * k / n)) for k in range(n + 1)] + [(c + a, -7.4)]
+    pts += [(22, -7.4)]
+    for s in (-1, 1): P.grid([[(s * W, top, z), (s * W, y, z)] for z, y in pts], ST2, False, s > 0)
+    P.grid([[(-W, y, z), (W, y, z)] for z, y in pts], '#a99b80@brick', False, True); bx(P, -W, W, top - .25, top, -22, 22, '#8f887a@concrete')
+    for s in (-1, 1):
+        for c, a, h in arches:  # voussoirs
+            m = S(L, 17, 9, 0)
+            for k in range(m): t = math.pi * (k + .5) / m; P.box((.34, .62, a * math.pi / m * .92), (s * (W + .02), spring + (h + .28) * math.sin(t), c - (a + .28) * math.cos(t)), CAP if k != m // 2 else TR, BV(L, .02), rot=Matrix.Rotation(math.pi / 2 - t if False else -(math.pi / 2 - t), 3, 'X'))
+        bx(P, s * (W - .42), s * (W + .10), top - .5, top - .22, -22, 22, CAP, b)   # string course
+        bx(P, s * (W - .40), s * W, top - .05, .92, -22, 22, ST2); bx(P, s * (W - .48), s * (W + .08), .92, 1.07, -22, 22, CAP, b)
+        for z in (-21.6, -10.4, 10.4, 21.6): bx(P, s * (W - .62), s * (W + .24), -7.2 if abs(z) < 12 else -2.4, 1.32, z - .42, z + .42, ST2, b); bx(P, s * (W - .72), s * (W + .34), 1.32, 1.48, z - .52, z + .52, CAP, b)
+        for z in (-10.4, 10.4):  # cutwaters and lamps
+            P.prism([(W, z - 1.0), (W + 1.5, z), (W, z + 1.0)] if s > 0 else [(-W, z + 1.0), (-W - 1.5, z), (-W, z - 1.0)], -7.4, -3.4, ST2, 'y')
+            if L < 2: P.lathe([(.11, 1.48), (.06, 1.7), (.045, 3.6), (.09, 3.7)], (s * (W - .19), 0, z), DARK, S(L, 10, 6), caps=False); P.lathe([(.05, 3.7), (.17, 3.8), (.2, 4.15), (.05, 4.32), (0, 4.4)], (s * (W - .19), 0, z), [DARK, '#fff0cf@glass', DARK, DARK], S(L, 10, 6), caps=False)
+    return P
+
+
+def jetty(L):
+    """8 m of timber jetty along z, 2.4 m wide, deck top at y 0."""
+    P = Part(); t, d = '#a5845f@timber', '#7d6449@timber'; n = S(L, 36, 12, 1); b = BV(L, .008)
+    for k in range(n): z0, z1 = -4 + 8 * k / n, -4 + 8 * (k + 1) / n; bx(P, -1.2, 1.2, -.05, 0, z0 + (.012 if n > 1 else 0), z1 - (.012 if n > 1 else 0), t, b)
+    for s in (-1, 1):
+        bx(P, s * .95 - .06, s * .95 + .06, -.27, -.05, -4, 4, d); bx(P, s * 1.2 - .03, s * 1.2 + .05, -.22, .03, -4, 4, d, b)
+        for z in (-3.2, 3.2):
+            P.cyl(.13, .12, 5.4, (s * 1.12, -4.75, z), '#5f4b38@bark', S(L, 12, 7, 5)); P.lathe([(.14, .65), (.14, .69), (0, .74)], (s * 1.12, 0, z), '#d8d2c4@paintedmetal', S(L, 12, 7, 5), caps=False)
+            if L < 2: P.tube([(s * 1.12 + .15 * math.cos(a), .30 + .02 * a / 6.28, z + .15 * math.sin(a)) for a in [2 * math.pi * i / 10 for i in range(21)]], .02, '#d9cfa8@fabric', 5)
+    for z in (-3.2, 3.2): bx(P, -1.1, 1.1, -.42, -.27, z - .07, z + .07, d)
+    return P
+
+
 # ==== Airport ========================================================================================
 WHT = '#e9e5da@panel'
 def atc(L):
@@ -496,7 +530,7 @@ def hyperring(L):
 
 
 BIG = dict(ao=.8, ao_dist=2.2, rays=18); MID = dict(ao=.8, ao_dist=1.0, rays=18, ground=0); LIT = dict(ao=.7, ao_dist=.4, rays=16, ground=0)
-put('civic.cityhall', cityhall, BIG); put('civic.stadium', stadium, BIG); put('civic.seats', seat4, {}); put('civic.goal', goal, {}); put('civic.tvtower', tvtower, BIG)
+put('civic.cityhall', cityhall, BIG); put('civic.stadium', stadium, BIG); put('civic.seats', seat4, {}); put('civic.goal', goal, {}); put('civic.bridge', bridge, MID); put('civic.jetty', jetty, LIT); put('civic.tvtower', tvtower, BIG)
 put('airport.tower', atc, BIG); put('airport.bay', bay, BIG); put('airport.end', bayend, {}); put('airport.canopy', canopy, MID); put('airport.column', column, {}); put('airport.jetbridge', jetbridge, MID); put('airport.hangar', hangar, dict(ao=.35, ao_dist=1.6, rays=18)); put('airport.tank', fueltank, MID)
 for i, (W, D, H, SW, SD) in enumerate(((24, 16, 6, 22, 14), (26, 18, 6, 28, 16), (16, 12, 4.6, 14, 10))): put(f'farm.barn{i}', lambda L, W=W, D=D, H=H: barn(L, W, D, H), MID); put(f'farm.shed{i}', lambda L, W=SW, D=SD: shed(L, W, D), MID)
 put('farm.silo', silo, MID); put('farm.tank', rtank, MID); put('farm.windmill', windmill, LIT); put('farm.fan', fan, {}); put('farm.hay', hay, LIT); put('farm.scarecrow', scarecrow, LIT)

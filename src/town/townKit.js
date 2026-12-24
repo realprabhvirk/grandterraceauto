@@ -16,6 +16,8 @@ export function frame(cx, cz, fx, fz, y = 0) {
 }
 
 /** Collects geometry + colliders for one chunk of the town. */
+/** Large flat surfaces already laid (car parks, forecourts...), so grounds.js does not lay another on top. */
+export const PAVED = [];
 export function makeChunk(name) {
   const solid = [], glass = [], colliders = [], props = [];
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
@@ -26,6 +28,7 @@ export function makeChunk(name) {
     box(F, w, h, d, lx, ly, lz, color, { glassy = false, jitter } = {}) {
       const p = F.toW(lx, lz);
       grow(p.x, p.z, Math.max(w, d) / 2);
+      if (h <= 0.13 && ly < 0.2 && w * d > 30 && !name.startsWith('gr')) { const s = Math.abs(Math.sin(F.rot)), c = Math.abs(Math.cos(F.rot)), hx = (w * c + d * s) / 2, hz = (w * s + d * c) / 2; PAVED.push({ x0: p.x - hx, x1: p.x + hx, z0: p.z - hz, z1: p.z + hz }); }
       (glassy ? glass : solid).push(boxB(w, h, d, p.x, F.y + ly, p.z, color, { rotY: F.rot, jitter }));
     },
     /**

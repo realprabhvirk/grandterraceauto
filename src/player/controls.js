@@ -133,6 +133,9 @@ export function createControls({ camera, dom, physics, scene, world, spawn, ligh
     if (!car.dead && !eject && Math.abs(car.body.state.speed) > MAX_EXIT_SPEED) { flash('Slow down to get out'); return; }
     const spot = findExitSpot(physics, car, world.terrain, { radius: RADIUS, half: HALF });
     lastExit = { local: spot.local.map((v) => +v.toFixed(2)), ghost: !!spot.ghostCar };
+    if (car.cfg.boat && (spot.ghostCar || physics.waterAt?.(spot.position.x, spot.position.z) != null && spot.position.y < car.position.y - 0.4)) { // over the side, into the water
+      const p = carLocalToWorld(car, -(car.cfg.W / 2 + 0.7), 0, car.cfg.seat[2]); spot.ghostCar = false; spot.position.set(p.x, (physics.waterAt?.(p.x, p.z) ?? car.position.y) - 1.3, p.z);
+    }
     if (spot.ghostCar) {
       // Wedged in: stand at the seat and ghost the car's colliders for 1 s so we can walk out.
       const cols = car.body.colliders;
@@ -294,7 +297,8 @@ export function createControls({ camera, dom, physics, scene, world, spawn, ligh
           ch.animate({ dt, speed: 3.2 * (1 - k * 0.5), grounded: true, crouch: false, action: null, steer: 0 });
         } else {
           // Hop in: slide into the seat while turning to face forward.
-          if (ch.root.parent === scene) {
+          if (!trans.seatFrom) {
+            if (ch.root.parent !== scene) { ch.root.getWorldPosition(tmp); scene.add(ch.root); ch.root.position.copy(tmp); } // straight out of another vehicle
             trans.seatFrom = ch.root.position.clone();
             trans.yawFrom = ch.root.rotation.y;
           }

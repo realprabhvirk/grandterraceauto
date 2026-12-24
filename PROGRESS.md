@@ -11,6 +11,18 @@ Timestamped log of the autonomous Phase 1 build.
 
 ## CODEX LOG
 
+### 24 Dec 2026 ~17:40 - Task 022.2, .4, .5, .6, .10 (Claude)
+- **Water**: src/world/waterConfig.js, water.js, bridges.js, art/waterMaterial.js: three lakes in natural valleys, Terrace River joining them (cut in
+  terrain.js), two stone bridges, jetties and a beach marina with free boats (tinny, speedboat, jet ski, cruiser; yacht modelled for Dubai),
+  BoatBody, swimming, cars that sink, foam wakes (vehicles/afloat.js), lakes on both maps. Test: scripts/watertest.mjs. terrain.getHeight() returns
+  the bridge deck, bedHeight() the river bed. The invisible wall in the sea is gone (you swim).
+- **Harmz**: tools/blender/people.py pieces *.h (muscular build, patka, beard, kara); PALETTE.harmz; scripts/portrait.mjs.
+- **Grounds**: src/world/grounds.js + groundsConfig.js: paved yards, car parks (~marked bays), courts, planting along walls for every city block;
+  gardens, paths, hedges and fences for every house. src/world/meadow.js: wild grass + flower drifts around the camera on all open land, 520 trees
+  and 700 shrubs on the hills.
+- **Speed**: far small things and far people no longer cast shadows (scatterConfig `shade`): town centre 603 -> 347 draw calls, outside 62 374 -> 171,
+  60 fps in all 29 perfscenes views.
+
 ### 24 Dec 2026 ~17:15 - Task 022.3 (Claude): drive any vehicle
 - New: src/vehicles/vehicleTypes.js (tractor, harvester, forklift, bus, van, tug, fuel truck, apron bus, jeep, truck, gun carrier, tank,
   helicopter, bicycle), arcadeBodies.js (helicopter + bicycle physics behind the VehicleBody interface), vehicleRigs.js (harvester cuts crops for
