@@ -190,4 +190,4 @@ One line per judgment call made during the autonomous build.
 - 022: voices are made on this computer with Kokoro (owner asked for it); each character is one voice or a blend of two. No line leaves the computer, and the 353 MB model stays out of git.
 - 022: police on a call go through red lights slowly and other traffic pulls over; before, they queued with everybody else.
 - 022: the title is our own drawing in the style of the GTA lettering: Pricedown was not on this computer and a font file in a public repo is a licence question.
-- 022: the owner's loading pictures stay out of the public repo until the owner agrees, because they show recognisable people.
+- 022: the owner's loading pictures are in the public repo; the owner was asked first and said to push everything.

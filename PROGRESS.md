@@ -13,8 +13,8 @@ Timestamped log of the autonomous Phase 1 build.
 
 ### 24 Dec 2026 ~21:45 - Task 022.15 (Claude): the owner's loading pictures, GTA-style title, army jets keep clear
 - **Loading screen**: the owner's seven pictures (public/loading/art-1..7). The title moves to the empty side of each picture (`"title": "right"` in
-  slides.json); only pictures with a free left side play behind the start menu. The files are NOT in git yet: they show recognisable people and the
-  repo is public, so they are listed in .git/info/exclude until the owner says yes. Without them the game shows the `spare` list.
+  slides.json); only pictures with a free left side play behind the start menu. In git since ~21:50: the owner was asked
+  first, because the repo is public. If they are ever missing, the game shows the `spare` list.
 - **Title**: our own lettering in the GTA style, drawn as shapes in src/ui/logo.js (no font file).
 - **Army jets** now steer clear of the aircraft they chase and of each other (`jetAi.clear`). Before: 11 m between two of them; after: 48 m or more in
   four flights, with as many rounds fired. One earlier armytest run had lost the stolen plane; the cause was not recorded, the test now prints it.
