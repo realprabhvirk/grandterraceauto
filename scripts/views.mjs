@@ -1,0 +1,44 @@
+// Visual comparison harness: one browser, one page load, fixed viewpoints across the whole game.
+// Usage: .\dev.cmd node scripts/views.mjs <outDir under shots/> [view ...]    (GTA_URL overrides the server)
+//        VIEWS_COST=1 also measures the uncapped frame time of each view.
+import { chromium } from 'playwright';
+import { mkdirSync } from 'node:fs';
+
+const [out = 'views', ...only] = process.argv.slice(2);
+const dir = `shots/${out}`;
+mkdirSync(dir, { recursive: true });
+// name: [x, y above ground, z, target x, target y above ground, target z, dusk]
+const VIEWS = {
+  hero: 'hero-34', heroFront: 'hero-front', street: 'street', overview: 'overview', cars: 'cars', heroCar: 'hero-car',
+  town: [440, 5, -96, 480, 2, -84], townStreet: [470, 1.8, -88, 520, 2.5, -87], plaza: [745, 6, -92, 790, 8, -60],
+  beach: [800, 5, 60, 830, 0, 110], northgate: [470, 5, -300, 520, 2, -320], industrial: [835, 7, -300, 880, 3, -330],
+  airport: [520, 9, -545, 560, 3, -600], farm: [-980, 6, 180, -1010, 1, 215], power: [-335, 12, -480, -335, 8, -560],
+  heroNight: 'hero-34-dusk', townNight: [440, 5, -96, 480, 2, -84, 1], plazaNight: [745, 6, -92, 790, 8, -60, 1],
+};
+const names = only.length ? only : Object.keys(VIEWS);
+const cost = process.env.VIEWS_COST === '1';
+const args = ['--use-angle=d3d11', '--ignore-gpu-blocklist'];
+if (cost) args.push('--disable-frame-rate-limit', '--disable-gpu-vsync');
+const browser = await chromium.launch({ channel: 'msedge', headless: true, args });
+const errors = [];
+try {
+  const page = await browser.newPage({ viewport: cost ? { width: 960, height: 540 } : { width: 1280, height: 720 } });
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(new URL('?cam=hero-34&shot=1', process.env.GTA_URL || 'http://127.0.0.1:5180/').href);
+  await page.waitForFunction(() => window.__gta?.ready, null, { timeout: 120000 });
+  const { cameraPreset } = await page.evaluate(() => ({ cameraPreset: !!window.__gta.debug.view }));
+  if (!cameraPreset) throw new Error('debug.view() is missing');
+  for (const n of names) {
+    await page.evaluate((v) => window.__gta.debug.view(v), VIEWS[n]);
+    await page.waitForTimeout(cost ? 900 : 1300);
+    let extra = '';
+    if (cost) {
+      const ms = await page.evaluate(() => new Promise((r) => { const t0 = performance.now(); let k = 0; const f = () => (performance.now() - t0 > 2000 ? r((performance.now() - t0) / k) : (k++, requestAnimationFrame(f))); f(); }));
+      extra = `  ${ms.toFixed(1)} ms/frame`;
+    } else await page.screenshot({ path: `${dir}/${n}.jpg`, type: 'jpeg', quality: 86 });
+    const i = await page.evaluate(() => ({ c: window.__gta.renderer.info.render.calls, t: window.__gta.renderer.info.render.triangles }));
+    console.log(`${n.padEnd(12)} calls ${String(i.c).padStart(4)}  tris ${i.t}${extra}`);
+  }
+} finally { await browser.close(); }
+if (errors.length) { console.error('ERRORS\n' + [...new Set(errors)].slice(0, 10).join('\n')); process.exit(1); }

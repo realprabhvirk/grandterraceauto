@@ -3,12 +3,24 @@
 import * as THREE from 'three';
 import { buildRoutes, runAutopilot } from '../vehicles/autopilot.js';
 import { MAT } from '../art/materials.js';
+import { cameraPreset } from '../player/presets.js';
 
-export function createDebugApi({ world, vehicles, controls, camera }) {
+export function createDebugApi({ world, vehicles, controls, camera, lighting }) {
   const hero = () => vehicles.cars.find((c) => c.hero);
   return {
     /** Exact live material registry, including Vite's current module identity. */
     materials: () => MAT,
+    /** Fixed comparison viewpoint (fly mode): a preset name, or [x, y above ground, z, tx, ty, tz, dusk]. */
+    view(v) {
+      if (typeof v === 'string') {
+        const p = cameraPreset(v.replace(/-dusk$/, ''), world, window.__gta.spawns?.home || { position: controls.player.position });
+        camera.position.copy(p.position); camera.lookAt(p.target); lighting.setDusk(v.endsWith('-dusk') ? 1 : 0);
+      } else {
+        const [x, y, z, tx, ty, tz, dusk = 0] = v, h = (a, b) => world.terrain.getHeight(a, b);
+        camera.position.set(x, h(x, z) + y, z); camera.lookAt(tx, h(tx, tz) + ty, tz); lighting.setDusk(dusk);
+      }
+      controls.syncFly();
+    },
     /** Park one car of each type in a row on Grand Terrace near 62, for a group photo. */
     lineup() {
       const S = world.network.main.samples, i0 = world.layout.hero.site.i + 30;
