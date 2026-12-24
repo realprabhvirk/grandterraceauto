@@ -86,6 +86,7 @@ export function createViewmodel(lighting = null) {
      */
     setItem(obj, spec) {
       if (item) itemHolder.remove(item.obj);
+      if (item && !obj) st.drawn = 0; // the empty hands come up after the gun goes away
       item = obj ? { obj, spec } : null;
       if (obj) { itemHolder.add(obj); obj.traverse((o) => { o.frustumCulled = false; if (o.material === MAT.solid) o.material = MAT.viewSolid; }); }
     },
@@ -107,7 +108,7 @@ export function createViewmodel(lighting = null) {
       st.swayY += (s.look.y * 0.00025 - st.swayY) * Math.min(1, dt * 8);
       st.ads += ((s.aim && item ? 1 : 0) - st.ads) * Math.min(1, dt * 12);
       st.kick = Math.max(st.kick * Math.exp(-dt * 14), s.kick || 0);
-      st.drawn += ((s.holster ? 0 : 1) - st.drawn) * Math.min(1, dt * 9);
+      st.drawn += ((s.holster && item ? 0 : 1) - st.drawn) * Math.min(1, dt * 9);
       const breathe = Math.sin(st.t * 1.6) * 0.004 * (1 - walk);
       const bobX = Math.sin(st.phase) * 0.012 * walk * (1 - st.ads * 0.8), bobY = -Math.abs(Math.cos(st.phase)) * 0.014 * walk * (1 - st.ads * 0.8);
       const light = 1 - (s.dusk || 0) * 0.62;
