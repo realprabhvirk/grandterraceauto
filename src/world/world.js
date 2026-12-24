@@ -20,6 +20,7 @@ import { buildStreetSigns } from '../city/streetSigns.js';
 import { HWY, BRIDGES } from '../city/highwayPlan.js';
 import { buildHighway } from '../city/highway.js';
 import { landmarkLots } from '../city/landmarks.js';
+import { hoodLot } from '../districts/hoodlands.js';
 import { airportAreas } from '../airport/airportPlan.js';
 import { cameraAheadSigns } from '../city/cameraPlan.js';
 import { SPEEDING } from '../police/speedingConfig.js';
@@ -53,7 +54,7 @@ export function buildWorld(scene) {
   const hwRoad = plan.roads.find((r) => r.highway && !r.ramp);
   const hwGrade = [-6, 0, 6].map((dz) => ({ halfW: 4, samples: hwRoad.samples.filter((s) => !HWY.crossings.some((c) => Math.abs(s.x - c) < HWY.deckHalf)).map((s) => ({ ...s, z: s.z + dz })) }));
   const crossed = [plan.link, ...rural.roads];
-  const terrain = new Terrain({ river: { ...WATER.river, at: riverAt }, decks: riverDecks(crossed), roads: [...network.roads, plan.link, ...plan.roads.filter((r) => r !== hwRoad), ...hwGrade, ...rural.roads, ...farmTracks(TOWN.h)], pads: network.pads, lots: [...lotPads(layout), ...landmarkLots(), ...rural.sites,...windPads()], depressions: [...farmPonds(TOWN.h),...powerPonds(TOWN.h)],grades:windGrades() });
+  const terrain = new Terrain({ river: { ...WATER.river, at: riverAt }, decks: riverDecks(crossed), roads: [...network.roads, plan.link, ...plan.roads.filter((r) => r !== hwRoad), ...hwGrade, ...rural.roads, ...farmTracks(TOWN.h)], pads: network.pads, lots: [...lotPads(layout), ...landmarkLots(), hoodLot(), ...rural.sites,...windPads()], depressions: [...farmPonds(TOWN.h),...powerPonds(TOWN.h)],grades:windGrades() });
   terrain.bridges = BRIDGES;
   scene.add(terrain.mesh);
   const water = buildWater({ scene, terrain }), bridges = buildBridges({ scene, terrain });

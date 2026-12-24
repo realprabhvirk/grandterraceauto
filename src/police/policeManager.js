@@ -173,7 +173,7 @@ export function createPolice({ scene, physics, world, traffic, vehicles, control
       o.yaw = Math.atan2(p.x - o.pos.x, p.z - o.pos.z);
       o.cutscene = true; o.action = k ? 'point' : 'grab'; o.state = 'hold';
     });
-    cutscene.play('busted', { dur: ARREST.bustTime, timeScale: 1, title: 'BUSTED', sub: '-$500', color: '#7fb0ff', desat: false, focus: () => controls.player.position, startAngle: ps.facing + 0.6, onEnd: finishBust });
+    cutscene.play('busted', { dur: ARREST.bustTime, timeScale: 0.45, title: 'BUSTED', sub: 'Fine  -$500', color: '#5f97e8', desat: true, focus: () => controls.player.position, startAngle: ps.facing + 0.6, onEnd: finishBust });
   }
   function finishBust() {
     const stolen = st.bustCar || (controls.mode === 'drive' && controls.car && controls.car.stolen ? controls.car : null);

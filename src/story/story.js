@@ -18,6 +18,7 @@ import { createFlex, FLEX } from '../phone/flex.js';
 import { UI } from '../ui/uiStyle.js';
 import { createVoice } from './voice.js';
 import { createBarks } from './barks.js';
+import { createFilms } from './films.js';
 import { createDubaiTrip } from '../dubai/dubaiTrip.js';
 
 const CAR_KIND = { jetski: 'jetski', yacht: 'yacht', cruiser: 'yacht', speedboat: 'boat', tinny: 'boat', tank: 'army', apc: 'army', heli: 'heli', charter: 'heli', supercar: 'supercar', hypercar: 'supercar', tractor: 'farm', harvester: 'farm' };
@@ -53,7 +54,7 @@ export function createStory(g) {
     start() { if (st.on) return; st.on = true; clock.start(); S.autoPause = true; }, reset() { save.reset(); },
     update(dt, rdt) {
       stage.update(rdt); phone.update(rdt); api.trip.update(dt, rdt); if (!st.on) return; if (!api.trip.cinema.active) cam.update(rdt); if (cam.on && (input.pressed('KeyP') || input.pressed('Mouse2') || combat.ko)) { cam.close(); } clock.update(dt); if (dt <= 0) return; st.t.s += dt; if ((playedT += dt) > 10) { playedT = 0; save.touch(); }
-      for (const t of [...timers]) if ((t.s -= dt) <= 0) { timers.splice(timers.indexOf(t), 1); t.f(); } const at = controls.focus(), home = !inDubai(); save.update(dt); journal.update(dt); if (!api.trip.cinema.active) barks.update(dt); flex.update(dt); people.update(dt, at); missions.update(dt, at); yahu.update(dt); pigeons.update(dt, { player: controls.at, camera, active: home && yahu.d.stage >= 2 }); if (home) yahu.watched(pigeons.watching, dt);
+      for (const t of [...timers]) if ((t.s -= dt) <= 0) { timers.splice(timers.indexOf(t), 1); t.f(); } const at = controls.focus(), home = !inDubai(); save.update(dt); journal.update(dt); if (!api.trip.cinema.active) barks.update(dt); flex.update(dt); people.update(dt, api.trip.cinema.active ? camera.position : at); missions.update(dt, at); yahu.update(dt); pigeons.update(dt, { player: controls.at, camera, active: home && yahu.d.stage >= 2 }); if (home) yahu.watched(pigeons.watching, dt);
       if (home && !cutscene.active) { const T = st.t.s; if (T > 22) yahu.hello(); if (T > 130) once('cleaner', () => phone.text('cleaner', { text: 'harmz my brother. about that $34. ran into some issues. im near the quick stop if you want to talk but maybe dont' })); if (T > 300) once('pizza', () => phone.text('pizza', { text: 'Driver quit. Oven full. You have a car. Four pizzas, cash in hand. Come.' })); if (T > 480) once('lake', () => phone.text('lake', { text: 'New course on Wattle Lake. Nine buoys. Nobody has done it under 78 seconds without swimming.' })); if (T > 700) once('harvest', () => phone.text('farmer', { text: 'You the fella who keeps taking my combine? Then you may as well get paid. Redbank Farm.' })); if (T > 900) once('race', () => phone.text('sunny', { text: 'Yo Harmz, Sunny here, promoter, entrepreneur. One lap of the city, against the clock. Winner gets eight hundred.' })); }
       if (phone.open && phone.st.app === 'finder' && (this.ft = (this.ft || 0) - dt) <= 0) { this.ft = 0.4; phone.render(); }
     },
@@ -64,5 +65,6 @@ export function createStory(g) {
     },
     after(renderer) { cam.after(renderer.domElement); },
   };
-  const trip = (api.trip = createDubaiTrip(g, api)); void crimes; void police; void flight; void traffic; void trip; return api;
+  const trip = (api.trip = createDubaiTrip(g, api)); void crimes; void police; void flight; void traffic; void trip;
+  const films = (api.films = createFilms({ scene, cinema: trip.cinema, controls, people, physics, world, vehicles, jobs, pigeons, rides: g.rides, machines: g.farmMachinery?.machines || [], audio })); missions.film = films.open; return api;
 }

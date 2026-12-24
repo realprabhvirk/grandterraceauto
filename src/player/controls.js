@@ -68,9 +68,9 @@ export function createControls({ camera, dom, physics, scene, world, spawn, ligh
   function registerCar(c) {
     interact.register({
       id: `car-${c.type}`, car: c,
-      range: c.cfg.L / 2 + 0.9,
-      label: () => (c.hero ? 'Press F to drive the hero car' : c.unlocked ? `Press F to drive the ${c.cfg.label.toLowerCase()}` : 'Hold F to break in'),
-      position: () => carLocalToWorld(c, -(c.cfg.W / 2), 0, c.cfg.seat[2]),
+      range: c.cfg.L / 2 + (c.cfg.open && !c.cfg.boat ? 1.3 : 0.9),
+      label: () => (c.hero ? 'Press F to drive the hero car' : c.unlocked ? `Press F to ${c.cfg.pose === 'ride' || c.cfg.pose === 'atv' ? 'ride' : 'drive'} the ${c.cfg.label.toLowerCase()}` : 'Hold F to break in'),
+      position: () => carLocalToWorld(c, c.cfg.open && !c.cfg.boat ? 0 : -(c.cfg.W / 2), 0, c.cfg.seat[2]),
       enabled: () => mode === 'walk' && !player.state.action && !c.impounded && !c.dead,
       action: () => beginEnter(c),
     });

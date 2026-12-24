@@ -56,7 +56,7 @@ export function createCombat({ controls, vehicles, traffic, peds, breakables, pa
     // Slow-mo collapse, camera rises + orbits, desaturated: KNOCKED OUT -> hospital.
     const ps = controls.player.state;
     ps.action = 'collapse'; ps.lockT = 99;
-    cutscene.play('ko', { dur: KO_TIME, timeScale: 0.3, title: 'KNOCKED OUT', sub: 'Hospital bill  -$200', color: '#ff6a3a', desat: true, focus: () => controls.player.position, startAngle: ps.facing + 2.4, onEnd: respawn });
+    cutscene.play('ko', { dur: KO_TIME, timeScale: 0.22, title: 'WASTED', sub: 'Hospital bill  -$200', color: '#c9302a', desat: true, focus: () => controls.player.position, startAngle: ps.facing + 2.4, onEnd: respawn });
   }
 
   function respawn() {

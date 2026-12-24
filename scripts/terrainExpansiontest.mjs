@@ -21,7 +21,7 @@ try {
   for(let iz=0;iz<=b.nz;iz++) for(let ix=0;ix<=b.nx;ix++) old[iz*(b.nx+1)+ix]=t.heights[iz*(MAP.nx+1)+offset+ix];
   const digest=await crypto.subtle.digest('SHA-256',old);
   const hash=[...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,'0')).join('');
-  const {CORRIDOR,outskirts}=await import('/src/world/terrain.js'),{riverAt}=await import('/src/world/water.js'),{WATER}=await import('/src/world/waterConfig.js'),rural=g.world.rural;
+  const {CORRIDOR,outskirts}=await import('/src/world/terrain.js'),{HOOD:{site:HOOD}}=await import('/src/districts/hoodlands.js'),{riverAt}=await import('/src/world/water.js'),{WATER}=await import('/src/world/waterConfig.js'),rural=g.world.rural;
   // Task 020 reshaped the hills outside the basin; task 022 cut the river. Everything else must still be the original land.
   const reshaped=(x,z)=>outskirts(x,z)>-MAP.cell||(q=>q.d<q.w+WATER.river.bank+MAP.cell*2)(riverAt(x,z));
   const protectedSolids=[...(g.world.originalColliders || g.world.colliders)];
@@ -31,7 +31,7 @@ try {
   for(let iz=0;iz<=b.nz;iz++)for(let ix=0;ix<=b.nx;ix++){
    const k=iz*(b.nx+1)+ix;if(old[k]===original[k])continue;changed++;
    const x=b.x0+ix*b.cell,z=b.z0+iz*b.cell;
-   const planned=reshaped(x,z)||rural?.roads.some(r=>{const a=r.samples[0],end=r.samples[r.samples.length-1],radius=CORRIDOR.flat+CORRIDOR.blend+MAP.cell;return x>=Math.min(a.x,end.x)-radius&&x<=Math.max(a.x,end.x)+radius&&z>=Math.min(a.z,end.z)-radius&&z<=Math.max(a.z,end.z)+radius;})||rural?.sites.some(s=>Math.hypot(Math.max(0,Math.abs(x-s.x)-s.hw),Math.max(0,Math.abs(z-s.z)-s.hd))<=s.fall+MAP.cell);
+   const planned=reshaped(x,z)||(x>=HOOD.x0-16&&x<=HOOD.x1+16&&z>=HOOD.z0-16&&z<=HOOD.z1+16)||rural?.roads.some(r=>{const a=r.samples[0],end=r.samples[r.samples.length-1],radius=CORRIDOR.flat+CORRIDOR.blend+MAP.cell;return x>=Math.min(a.x,end.x)-radius&&x<=Math.max(a.x,end.x)+radius&&z>=Math.min(a.z,end.z)-radius&&z<=Math.max(a.z,end.z)+radius;})||rural?.sites.some(s=>Math.hypot(Math.max(0,Math.abs(x-s.x)-s.hw),Math.max(0,Math.abs(z-s.z)-s.hd))<=s.fall+MAP.cell);
    if(!planned){unplanned++;if(examples.length<8)examples.push({x,z,was:original[k],now:old[k]});}
    if(riverAt(x,z).d<riverAt(x,z).w+WATER.river.bank+MAP.cell*2)continue; // bridges carry the road there (watertest.mjs)
    const developed=g.world.network.index.nearest(x,z,6,r=>!r.rural)||protectedSolids.some(c=>{const dx=x-c.x,dz=z-c.z,co=Math.cos(c.rot||0),si=Math.sin(c.rot||0);return Math.abs(dx*co-dz*si)<=c.hx&&Math.abs(dx*si+dz*co)<=c.hz;});

@@ -11,6 +11,20 @@ Timestamped log of the autonomous Phase 1 build.
 
 ## CODEX LOG
 
+### 24 Dec 2026 ~22:10 - Task 022.16 (Claude): Hoodlands, quad bike, black sports sedan, WASTED / BUSTED
+- **From the owner's loading pictures into the game** (tools/blender/rides.py, pack `rides`): the Kurrawa RS sports sedan (plate HARMZ 62) at the kerb
+  outside 62, a quad bike on 62's lawn and more in Hoodlands (src/vehicles/harmzRides.js). New per-type settings: `com` (centre of mass height) and
+  `offroad` (grip on grass). Riding pose `atv`: hands within 2 cm of the grips. Open vehicles can be mounted from either side.
+- **Hoodlands** (src/districts/hoodlands.js): court off The Esplanade, west of the stadium: welcome sign, two painted walls, flats, two houses, half
+  court, palms, lamps, parked cars, people; on the map. The ground there is kept flat (`hoodLot`).
+- **WASTED / BUSTED** (src/camera/cutscene.js): full black and white, slow motion, tilting camera, dark band, GTA-style lettering, low hit. The lettering
+  (src/ui/logo.js `lettering`) now has the whole alphabet; mission banners use it too.
+- **Films**: the Dubai flight is ten shots now (meeting, up the steps, engines, take-off, cabin, over the city, past the towers, landing, getting out,
+  arrival) and the flight home is four; src/dubai/jetFilm.js has the actors, fans and engine sound. Every other job opens with three shots
+  (src/story/films.js). While a film runs, buildings, ground and story people are drawn around the camera (`town.showAround`).
+- **Fixed**: the harvest job could not start (it asked for "Redbank Farm"; the place is called "Redbank Fields").
+- New test: `ridetest` (drive, wasted, films). Not rerun since the films went in: perfscenes, phase4test town, vehicletest take, musictest.
+
 ### 24 Dec 2026 ~21:45 - Task 022.15 (Claude): the owner's loading pictures, GTA-style title, army jets keep clear
 - **Loading screen**: the owner's seven pictures (public/loading/art-1..7). The title moves to the empty side of each picture (`"title": "right"` in
   slides.json); only pictures with a free left side play behind the start menu. In git since ~21:50: the owner was asked

@@ -76,6 +76,7 @@ import { createMelee } from './combat/melee.js';
 import { createRigs } from './vehicles/vehicleRigs.js';
 import { createTakeAnything } from './vehicles/takeAnything.js';
 import { VEHICLE_TYPES } from './vehicles/vehicleTypes.js';
+import { spawnHarmzRides } from './vehicles/harmzRides.js';
 import { updateViewRange } from './render/viewRange.js';
 import { createPuffs } from './fx/puffs.js';
 import { createFarLand } from './world/farLand.js';
@@ -100,7 +101,7 @@ document.getElementById('app').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.25, 2000);
 
-{ const jobs = [loadSurfaces(renderer), ...['cars', 'people', 'plants', 'guns', 'build', 'props', 'movers', 'army', 'works', 'boats', 'food', 'story', 'shops', 'dubai', 'home'].map((n) => loadPack(n))]; let n = 0; await Promise.all(jobs.map((j) => j.then(() => boot.progress(0.05 + 0.55 * ++n / jobs.length)))); }
+{ const jobs = [loadSurfaces(renderer), ...['cars', 'people', 'plants', 'guns', 'build', 'props', 'movers', 'army', 'works', 'boats', 'food', 'story', 'shops', 'dubai', 'home', 'rides'].map((n) => loadPack(n))]; let n = 0; await Promise.all(jobs.map((j) => j.then(() => boot.progress(0.05 + 0.55 * ++n / jobs.length)))); }
 const breathe = () => (boot.skip ? null : new Promise((r) => setTimeout(r, 30))); await breathe(); // let the loading screen draw between the heavy steps
 makeGunIcons(renderer); setDishRenderer(renderer);
 const lighting = createLighting(scene, renderer);
@@ -110,6 +111,7 @@ const spawn = heroSpawn(world);
 world.farLand = createFarLand(world.terrain, scene);
 boot.progress(0.78); await breathe(); const physics = createPhysics(world);
 const vehicles = createVehicles({ physics, scene, world });
+const rides = spawnHarmzRides({ vehicles, world }), filmEye = new THREE.Vector3(0, -1e9, 0);
 world.hero?.attach(physics.toggles); // 62's door colliders
 world.town?.attach(physics.toggles); // town shop doors
 for(const d of world.rural.doors)d.attach(physics.toggles);
@@ -164,7 +166,7 @@ const statusHud = createStatusHud();
 const spawns = createSpawnPoints(world);
 if (world.town) { spawns.setPolice(world.town.spawns.police); spawns.setHospital(world.town.spawns.hospital); }
 world.spawns = spawns;
-const cutscene = createCutscene({ camera, input: controls.input, canvas: renderer.domElement });
+const cutscene = createCutscene({ camera, input: controls.input, canvas: renderer.domElement, audio });
 const combat = createCombat({ controls, vehicles, traffic, peds, breakables, particles, audio, wallet, hud: statusHud, spawns, world, cutscene });
 peds.onHit((e) => combat.emit('pedHit', e));
 cyclists.onHit((e) => combat.emit('pedHit', e));
@@ -256,7 +258,7 @@ const musicMenuOpen = () => mapUI.open || gunShop.open || shopMenu.open || contr
 createMusicKeys({ music, ui: musicUi, input: controls.input, menuOpen: musicMenuOpen });
 /** Standing somewhere inside number 62 (its rooms, in the lot's own directions). */
 const inside62 = (f) => { const L = heroLot, dx = f.x - L.x, dz = f.z - L.z, c = Math.cos(L.rot), s = Math.sin(L.rot), x = dx * c - dz * s, z = dx * s + dz * c; return x > -9.3 && x < 10.1 && z > -5.9 && z < (x < 3.9 ? 3.2 : 4.9) && f.y > L.h - 0.5 && f.y < L.h + 6; };
-const story = createStory({ scene, camera, controls, physics, world, lighting, vehicles, wallet, audio, hud: statusHud, combat, melee, weapons, wanted, theft, takeAnything, shopMenu, gunShop, rigs, afloat, nav, particles, puffs, flight, peds, police, crimes, cutscene, pipeline, traffic, airport, mapUI, minimap, spawns });
+const story = createStory({ scene, camera, controls, physics, world, lighting, vehicles, wallet, audio, hud: statusHud, combat, melee, weapons, wanted, theft, takeAnything, shopMenu, gunShop, rigs, afloat, nav, particles, puffs, flight, peds, police, crimes, cutscene, pipeline, traffic, airport, mapUI, minimap, spawns, rides, farmMachinery });
 if (params.has('story')) story.start();
 renderer.info.autoReset = false; // main pass + viewmodel pass both count (mirrors render before the reset)
 const overlay = createOverlay(renderer, { visible: params.has('hud') });
@@ -267,7 +269,7 @@ window.addEventListener('resize', () => {
 });
 
 window.__gta = {
-  story, boot, homeSpawn: spawn, afloat, melee, rigs, takeAnything, VEHICLE_TYPES, pipeline, flight, army, puffs, airport, music, musicUi, farmMachinery, farmAudio, industryMachinery, powerAudio,
+  rides, story, boot, homeSpawn: spawn, afloat, melee, rigs, takeAnything, VEHICLE_TYPES, pipeline, flight, army, puffs, airport, music, musicUi, farmMachinery, farmAudio, industryMachinery, powerAudio,
   ready: false, stats: () => overlay.stats(), world, scatterStats, scene, renderer, camera, controls, physics, RAPIER, vehicles, lighting, peds, traffic, mirrors, combat, breakables, wallet, particles, spawns, wanted, police, theft, minimap, cyclists, viewmodel, cutscene, weapons, copGuns, crimes, nav, mapUI, gunShop, shopMenu, landmarks, airport, jitter, speeding, limitHud, speedCams, trafficCops, pullOver, skyLife, ambience, shopLight, dayCycle,
   debug: createDebugApi({ world, vehicles, controls, camera, lighting }),
 };
@@ -329,7 +331,8 @@ renderer.setAnimationLoop(() => {
   { const mc = movingCars(), ctx = { focus: controls.focus(), player: controls.mode === 'walk' ? controls.player.position : null, cars: mc }; peds.update(dt, ctx); farmAnimals.update(dt, ctx); cyclists.update(dt, { focus: ctx.focus, cars: mc }); }
   const lit = controls.car && controls.car.lights ? controls.car : vehicles.cars.find((c) => c.lights) || null;
   headlights.update(dt, lit, lighting.dusk);
-  lighting.update(dt, preset.noFog && controls.mode === 'fly' ? preset.target : controls.focus(), camera.position);
+  const film = story.trip.cinema.active && filmEye.y > -1e8; // sky and shadows go where the film camera was a frame ago
+  lighting.update(dt, film ? filmEye : preset.noFog && controls.mode === 'fly' ? preset.target : controls.focus(), film ? filmEye : camera.position);
   if (preset.noFog && controls.mode === 'fly') scene.fog.far = 1e5;
   world.terrain.updateVisibility(controls.focus(), scene.fog.far);
   if (controls.cameraMode === 'cabin') mirrors.update(renderer, scene, controls.car, dt); else mirrors.resetGuard();
@@ -341,6 +344,7 @@ renderer.setAnimationLoop(() => {
   music.update(rdt, musicDriving, cutscene.active || story.voice.speaking); // music steps back while somebody talks
   musicUi.update(rdt, musicDriving, controls.input.pointerLocked, controls.cameraMode === 'cinematic', cutscene.active, musicMenuOpen());
   story.update(dt, rdt); // before the pictures are drawn, after everything moved
+  if (story.trip.cinema.active) { world.town.showAround(camera.position); world.terrain.updateVisibility(camera.position, scene.fog.far); filmEye.copy(camera.position); } else filmEye.y = -1e9; // a film may be somewhere else entirely
   controls.input.endFrame();
   updateVehicleView(scene, camera);
   updateScatter(scene, camera);

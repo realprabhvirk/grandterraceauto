@@ -4,6 +4,7 @@
 //   parts     which Blender models make it up (carModels.js); radii = [front, rear] wheel radius
 //   machine   true: keep the outside visible in the cabin view, no loose bumper or bonnet when damaged
 //   axles     z of every visible army wheel (armyTrack = half width);  zShift = model origin to the middle of the axles
+//   com       height of the centre of mass (default: a car's);  offroad = grip on grass and dirt compared with asphalt (default 0.78)
 //   armour    share of damage that gets through;  rig = what moves on it (vehicleRigs.js)
 import { CAR_TYPES } from './carTypes.js';
 import { MACHINERY } from '../rural/machineryConfig.js';
@@ -41,6 +42,11 @@ const fast = (id, label, o) => ({ label, parts: { body: id, glass: `${id}.glass`
 Object.assign(VEHICLE_TYPES, {
   supercar: fast('car.super', 'Vento supercar', { wheelBase: 2.65, frontOverhang: 0.955, belt: 0.74, roof: 1.27, cabin: [-1.12, 1.36], roofSpan: [-0.12, 0.42], seat: [-0.36, 0.17, -0.24], engine: 9400, top: 74 }),
   hypercar: fast('car.hyper', 'Aria hypercar', { wheelBase: 2.72, frontOverhang: 0.94, belt: 0.78, roof: 1.29, cabin: [-1.75, 1.18], roofSpan: [-0.42, 0.3], seat: [-0.36, 0.18, -0.26], engine: 11200, top: 84 }),
+});
+/** From the loading pictures: Harmz's sports sedan and the quad bike (tools/blender/rides.py). */
+Object.assign(VEHICLE_TYPES, {
+  saloon: { ...CAR_TYPES.sedan, label: 'Kurrawa RS', parts: { body: 'ride.saloon.body', glass: 'ride.saloon.glass', head: 'ride.saloon.head', tail: 'ride.saloon.tail', rev: 'ride.saloon.rev' }, wheelStyle: 'black', L: 4.68, W: 1.9, wheelBase: 2.81, track: 1.63, wheelR: 0.345, wheelW: 0.265, frontOverhang: 0.83, clearance: 0.125, belt: 0.885, roof: 1.395, seat: [-0.38, 0.33, 0.02], mass: 1520, engine: 7400, brake: 56, steer: 0.55, top: 66, stiffness: 42, compression: 3.1, relaxation: 3.9, rest: 0.2, travel: 0.15, grip: 2.95 },
+  quad: { ...heavy, label: 'Quad bike', parts: { body: 'ride.quad', head: 'ride.quad.head', tail: 'ride.quad.tail' }, wheelStyle: 'quad', L: 2.0, W: 1.18, wheelBase: 1.22, track: 0.88, wheelR: 0.28, radii: [0.27, 0.28], wheelW: 0.24, frontOverhang: 0.42, clearance: 0.24, belt: 0.72, roof: 1.0, cabin: [-0.5, 0.4], roofSpan: [-0.4, 0.3], seat: [0, 0.86, -0.24], colours: { spring: '#d8571f' }, mass: 310, engine: 820, brake: 13, steer: 0.62, top: 27, stiffness: 30, compression: 2.6, relaxation: 3.4, rest: 0.24, travel: 0.2, grip: 1.9, pose: 'atv', open: true, camera: -1.8, com: 0.46, offroad: 0.95 },
 });
 const boat = (parts, L, W, o) => ({ ...heavy, body: 'boat', boat: true, parts, noWheels: true, contact: false, L, W, wheelBase: L * 0.5, track: W * 0.7, wheelR: 0.3, frontOverhang: L * 0.25, cabin: [-1, 1], roofSpan: [-1, 1], steer: 1, open: true, ...o });
 Object.assign(VEHICLE_TYPES, {

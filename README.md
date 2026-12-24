@@ -63,6 +63,7 @@ inspired by Woodlands Estate, Waterford QLD, built around the hero house
   - **Dubai**: unlocks with the $34 from SL Cleaner and Claude Pro. Flown there by private jet (film), photograph and film expensive things, post
     them, fill the **Larp Meter** to 80 %, fly home. Supercars, jet skis, yachts, a charter helicopter, rooftop pool, a 299 m viewing deck, mall,
     gold, dinner, jet cabin. No police, no guns, no crime. After the mission you can also fly your own aircraft east to get there.
+  - **Hoodlands** (west of the stadium) and Harmz's rides: the black Kurrawa RS and a quad bike outside 62, more in Hoodlands. Test: `ridetest`.
   - **Voices**: Harmz, Sunny, SL Cleaner and others speak their lines, and Harmz comments on what he does. Recordings are in `public/voices`
     (made on this computer with Kokoro by `tools/voices/make.mjs`; put your own in `public/voices/own`, see the README there).
 - **Lakes, a river, boats, swimming; fist fighting and a weapon wheel; drive any vehicle** (tractors, harvester, buses, tanks, helicopters...).

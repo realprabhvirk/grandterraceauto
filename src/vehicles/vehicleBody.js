@@ -60,7 +60,7 @@ export class VehicleBody {
     // collider's frame: it sits 0.36 above the original hull centre (~0.9 m up). Phase 6.2 keeps that exact
     // height (handling unchanged); braking no longer pitches the car because it acts at the COM.
     const m = cfg.mass, Lx = cfg.L, Wx = cfg.W, Hx = 1.2;
-    const comBody = cfg.clearance + (cfg.belt - cfg.clearance) / 2 + 0.36;
+    const comBody = cfg.com ?? cfg.clearance + (cfg.belt - cfg.clearance) / 2 + 0.36;
     main.setMassProperties(m, { x: 0, y: comBody - yHull, z: 0.05 },
       { x: (m / 12) * (Hx * Hx + Lx * Lx) * 1.2, y: (m / 12) * (Wx * Wx + Lx * Lx) * 1.1, z: (m / 12) * (Wx * Wx + Hx * Hx) * 1.8 },
       { x: 0, y: 0, z: 0, w: 1 });
@@ -190,7 +190,7 @@ export class VehicleBody {
     const p = body.translation();
     for (let i = 0; i < 4; i++) {
       const cp = ctrl.wheelIsInContact(i) ? ctrl.wheelContactPoint(i) : p;
-      const surf = this.surfaceAt(cp.x, cp.z);
+      const s0 = this.surfaceAt(cp.x, cp.z), surf = s0 < 1 && cfg.offroad ? cfg.offroad : s0;
       const rear = i >= 2;
       ctrl.setWheelFrictionSlip(i, cfg.grip * surf * (hb && rear ? 0.42 : 1));
     }

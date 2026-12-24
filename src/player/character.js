@@ -32,6 +32,8 @@ const BONE_INDEX = Object.fromEntries(BONES.map(([n], i) => [n, i]));
  * @param outfit colours + hairStyle (defaults to the player)
  * @param opts   { shadow = true, name, idlePhase } (authored NPCs can supply a seeded phase)
  */
+/** Quad pose: lean, shoulder, elbows out, elbow bend. */
+export const ATV = [0.5, -0.54, 0.25, -1.0];
 export function createCharacter(outfit = PLAYER_OUTFIT, { shadow = true, name = 'player', idlePhase = Math.random() * 10 } = {}) {
   const root = new THREE.Group();
   root.name = name;
@@ -179,6 +181,9 @@ export function createCharacter(outfit = PLAYER_OUTFIT, { shadow = true, name = 
       }
       case 'ride': { // astride a jet ski: leaning in, hands on the bars, knees out
         p.torsoX = 0.34; p.headX = -0.24; p.lsx = p.rsx = -1.02; p.lsz = 0.14; p.rsz = -0.14; p.lex = p.rex = -0.42; p.lhx = p.rhx = -1.02; p.lhz = 0.42; p.rhz = -0.42; p.lkx = p.rkx = 1.35; p.torsoZ = s.steer * 0.16; p.headY = s.steer * 0.3; return p;
+      }
+      case 'atv': { // on a quad bike: weight forward, elbows out, hands on the grips, feet on the pegs
+        const A = ATV; p.torsoX = A[0]; p.headX = -A[0] * 0.8; p.lsx = p.rsx = A[1]; p.lsz = A[2]; p.rsz = -A[2]; p.lex = p.rex = A[3]; p.lhx = p.rhx = -1.02; p.lhz = 0.4; p.rhz = -0.4; p.lkx = p.rkx = 1.3; p.torsoZ = s.steer * 0.14; p.headY = s.steer * 0.3; p.lsx += s.steer * 0.12; p.rsx -= s.steer * 0.12; return p;
       }
       case 'helm': { p.lsx = p.rsx = -0.95; p.lsz = 0.1; p.rsz = -0.1; p.lex = p.rex = -0.6; p.headY = s.steer * 0.35; p.lhz = 0.06; p.rhz = -0.06; p.lsx += s.steer * 0.2; p.rsx -= s.steer * 0.2; return p; }
       case 'swim': { // crawl when moving, treading water when still

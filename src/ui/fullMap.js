@@ -9,7 +9,7 @@ import { drawIcon, sortPlaces, legendHTML, drawRoute, drawLabels, drawStreetName
 
 export const DISTRICTS = [
   { name: 'GRAND TERRACE', x: 0, z: 30 }, { name: 'TERRACE TOWN CENTRE', x: 470, z: -150 }, { name: 'DOWNTOWN', x: 790, z: -150 },
-  { name: 'DUBAI', x: 6000, z: -330 }, { name: 'TERRACE BEACH', x: 810, z: 105 }, { name: 'NORTHGATE', x: 480, z: -430 }, { name: 'INDUSTRIAL ESTATE', x: 835, z: -430 },
+  { name: 'DUBAI', x: 6000, z: -330 }, { name: 'TERRACE BEACH', x: 810, z: 105 }, { name: 'HOODLANDS', x: 350, z: 100 }, { name: 'NORTHGATE', x: 480, z: -430 }, { name: 'INDUSTRIAL ESTATE', x: 835, z: -430 },
 ];
 
 export function createMapUI({ world, minimap, nav, input, canvas: gameCanvas, getState }) {

@@ -20,6 +20,7 @@ import { buildDowntown } from '../districts/downtown.js';
 import { buildBeach } from '../districts/beach.js';
 import { buildNorthgate } from '../districts/northgate.js';
 import { buildIndustrial } from '../districts/industrial.js';
+import { buildHoodlands } from '../districts/hoodlands.js';
 import { buildAirport } from '../airport/airport.js';
 
 import { VIEW } from '../render/viewRange.js';
@@ -69,6 +70,8 @@ export function buildTown(scene, { network, layout, plan, terrain, wattleSite })
     },
     hooks: {},
     attach(h) { for (const d of [...inner.doors, ...kit.doors]) d.attach(h); },
+    /** Films: what is drawn follows the camera, not the player. */
+    showAround(p) { for (const c of out.chunks) c.group.visible = Math.hypot(p.x - c.x, p.z - c.z) < HIDE * VIEW.k + c.r; },
     /** Per frame: chunk visibility + interiors/doors. ctx = { focus } */
     update(dt, ctx) {
       const f = ctx.focus;
@@ -154,6 +157,10 @@ export function buildTown(scene, { network, layout, plan, terrain, wattleSite })
   out.npcSpots.push(...ind.npcSpots);
   out.updaters.push(...ind.updaters);
   for (const ch of ind.propChunks) for (const p of ch.props) { out.propCars.push(p); out.toggles.push(p.toggle); }
+  // Hoodlands: the court from the loading pictures, south of The Esplanade.
+  const hood = buildHoodlands({ parent: group, rng: rng.fork(62) });
+  out.chunks.push(...hood.chunks); out.colliders.push(...hood.colliders); out.places.push(...hood.places); out.npcSpots.push(...hood.npcSpots); out.trunks.push(...hood.trunks);
+  for (const ch of hood.propChunks) for (const p of ch.props) { out.propCars.push(p); out.toggles.push(p.toggle); }
   // Terrace Airport (Phase 6.1) north of Northgate.
   const apt = buildAirport({ parent: group, rng: rng.fork(14) });
   out.airport = apt;

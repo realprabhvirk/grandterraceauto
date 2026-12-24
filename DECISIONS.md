@@ -191,3 +191,5 @@ One line per judgment call made during the autonomous build.
 - 022: police on a call go through red lights slowly and other traffic pulls over; before, they queued with everybody else.
 - 022: the title is our own drawing in the style of the GTA lettering: Pricedown was not on this computer and a font file in a public repo is a licence question.
 - 022: the owner's loading pictures are in the public repo; the owner was asked first and said to push everything.
+- 022: the knock-out screen says WASTED (owner's wish); people are still only knocked out, never killed.
+- 022: the sports sedan and quad are fictional makes (Kurrawa RS), although the loading pictures show a real badge.

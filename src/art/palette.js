@@ -146,7 +146,7 @@ export const PALETTE = {
     glassTint: '#1b2529', glassLight: '#5a6f7d',  // lighter tint so the driver reads from the chase camera
     tyre: '#232325',
     rim: '#b9bdbb',
-    rimFarm: '#d8b04a', rimHero: '#d8d4c8',
+    rimFarm: '#d8b04a', rimBlack: '#1c1d20', rimHero: '#d8d4c8',
     hub: '#6d7174',
     head: '#dfe6ea',
     headGlow: '#fff0c8',
