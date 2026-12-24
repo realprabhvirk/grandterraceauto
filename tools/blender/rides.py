@@ -78,6 +78,7 @@ def royale():
             q = Part(); zz = [lerp(B.axles[0] - B.ra - .02, B.axles[1] + B.ra + .02, k / 10) for k in range(11)]; q.grid([[B.side(z, B.yb + y, o) for z in zz] for y, o in ((.105, .004), (.105, .020), (.135, .020), (.135, .004))], cars.CHROME, flip=False); P.merge(q, None if sd > 0 else MIR)      # chrome along the sill
             q = Part(); zz = [lerp(B.zcf - .02, B.zcr + .02, k / 24) for k in range(25)]; q.grid([[B.side(z, min(B.belt - .055, B.ysh(z) - .05) + dy, o) for z in zz] for dy, o in ((-.006, .002), (0, .010), (.006, .002))], '#d8a742@steel', flip=False); P.merge(q, None if sd > 0 else MIR)                # gold coachline
         if hi: p = cars.deckpt(B, 0, B.zcf + .10, .0)[0]; P.prism([(p.z + .06, p.y - .005), (p.z - .10, p.y + .105), (p.z - .13, p.y + .10), (p.z - .06, p.y - .005)], -.012, .012, '#d8a742@steel', 'x', .004)
+        else: p = cars.deckpt(B, 0, B.cab0 + .10, -.03)[0]; tail.box((.30, .016, .012), (0, p.y + .002, p.z - .015), 'lens@glass')   # high stop lamp at a distance too
     return lods, meta
 if want('ride.royale'):
     lods, meta = royale()

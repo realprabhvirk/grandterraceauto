@@ -110,8 +110,8 @@ try{
     const a=p.home.route[i],b=p.home.route[(i+1)%p.home.route.length],len=Math.hypot(b.x-a.x,b.z-a.z),shape=new g.RAPIER.Capsule(.55*p.scale,.28);if(!Number.isFinite(len)||len<=0)throw Error('Duplicate/invalid worker route segment '+p.id);
     for(let s=0;s<=len;s++){const x=a.x+(b.x-a.x)*s/len,z=a.z+(b.z-a.z)*s/len,y=g.world.terrain.getHeight(x,z)+.005+.83*p.scale;g.physics.world.intersectionsWithShape({x,y,z},{x:0,y:0,z:0,w:1},shape,c=>{if(c.isEnabled()&&g.physics.tagOf(c.handle).type==='power station'&&blocked.length<12)blocked.push({id:p.id,x,z,tag:g.physics.tagOf(c.handle)});return true;});}
    }
-   return {ids:ps.map(p=>p.id),total:g.peds.peds.length,blocked,valid:ps.every(p=>p.role==='worker'&&p.cohort==='added'&&p.home.workAction==='maintenance'&&p.workTool?.name==='maintenance-wrench'&&p.home.route.length>=4)};
-  });console.log('Power worker registry/paths',JSON.stringify(r));assert.equal(r.total,101);assert.ok(r.valid);assert.deepEqual(r.blocked,[]);
+   return {ids:ps.map(p=>p.id),total:g.peds.peds.length,extras:g.world.extras.npcSpots.length,blocked,valid:ps.every(p=>p.role==='worker'&&p.cohort==='added'&&p.home.workAction==='maintenance'&&p.workTool?.name==='maintenance-wrench'&&p.home.route.length>=4)};
+  });console.log('Power worker registry/paths',JSON.stringify(r));assert.equal(r.total,101+5+r.extras,'101 people of the first map, 5 at Hoodlands and those at City Plaza (world/extras.js)');assert.ok(r.extras>=12);assert.ok(r.valid);assert.deepEqual(r.blocked,[]);
   await page.evaluate(()=>__gta.debug.teleport(-330,-530,Math.PI));await page.waitForTimeout(350);
   const a=await page.evaluate(ids=>ids.map(id=>{const p=__gta.peds.peds.find(p=>p.id===id);return {id,x:p.pos.x,z:p.pos.z,work:p.workT,action:p.jobAction,tool:p.workTool.visible,arm:p.ch.bones.rShoulder.rotation.x};}),r.ids);
   assert.ok(a.every(p=>p.work>0&&p.action==='maintenance'&&p.tool&&Math.abs(p.arm)>.2),JSON.stringify(a));await page.waitForTimeout(2700);

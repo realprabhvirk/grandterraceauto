@@ -82,7 +82,9 @@ export function createSky() {
         }
         // Haze where the far ground fades out, and lit ground below for the light bake.
         c = mix( uFog + uSunCol * pow( s, 5.0 ) * 0.10, c, smoothstep( -0.01, 0.085, y ) );
-        if ( uBake > 0.5 ) c = mix( c, uGround, smoothstep( 0.02, -0.12, y ) );
+        if ( uBake > 0.5 ) { // the light in the shade: not pure sky blue, some of it has bounced off pale ground and walls first
+          c = mix( c, uGround, smoothstep( 0.02, -0.12, y ) ); c = mix( c, dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) * vec3( 1.06, 1.0, 0.93 ), 0.62 - 0.27 * uNight );
+        }
         gl_FragColor = vec4( c, 1.0 );
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

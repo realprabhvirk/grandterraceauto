@@ -145,8 +145,14 @@ export function buildDowntown({ parent, plan, rng, atlas: townAtlas }) {
     const bx0 = X[P.i] + T.hw + T.kerb, bx1 = X[P.i + 1] - T.hw - T.kerb, bz0 = Z[P.j] + T.hw + T.kerb, bz1 = Z[P.j + 1] - T.hw - T.kerb;
     const cx = (bx0 + bx1) / 2, cz = (bz0 + bz1) / 2;
     const F = frame(cx, cz, 0, -1, y);
-    ch.box(F, bx1 - bx0, 0.06, bz1 - bz0, 0, 0.0, 0, '#d4cbbb');
-    for (let r = 0; r < 6; r++) ch.box(F, bx1 - bx0 - 2, 0.02, 0.18, 0, 0.065, -50 + r * 20, '#bdb3a2'); // paving bands
+    const PV = { base: '#b5a890@pavers', dark: '#7f766b@pavers', warm: '#a3745a@pavers', pale: '#cbbfa8@pavers' }, pw = bx1 - bx0, pd = bz1 - bz0;
+    ch.box(F, pw, 0.06, pd, 0, 0.0, 0, PV.base);
+    // The pattern: a dark border, broad lanes to the fountain, rings of coloured stone around it.
+    const ringOf = (r0, r1, c) => ch.solid.push(paint(new THREE.RingGeometry(r0, r1, 72, 1).rotateX(-Math.PI / 2).translate(cx, y + 0.076, cz), c, 0.02));
+    for (const s of [-1, 1]) { ch.box(F, pw - 2, 0.008, 1.2, 0, 0.06, s * (pd / 2 - 1.6), PV.dark); ch.box(F, 1.2, 0.008, pd - 2, s * (pw / 2 - 1.6), 0.06, 0, PV.dark); }
+    ch.box(F, 5, 0.004, pd - 4.4, 0, 0.06, 0, PV.pale); ch.box(F, pw - 4.4, 0.006, 5, 0, 0.06, 0, PV.pale); for (const s of [-1, 1]) { ch.box(F, 0.4, 0.008, pd - 4.4, s * 2.7, 0.06, 0, PV.warm); ch.box(F, pw - 4.4, 0.0085, 0.4, 0, 0.06, s * 2.7, PV.warm); }
+    for (let k = 1; k * 12 < pd / 2 - 3; k++) for (const s of [-1, 1]) for (const q of [-1, 1]) ch.box(F, pw / 2 - 5.2, 0.007, 0.35, q * (pw / 4 + 0.4), 0.06, s * k * 12, PV.dark);
+    for (const [r0, r1, c] of [[5, 8.2, 'pale'], [8.2, 8.7, 'dark'], [8.7, 12.2, 'pale'], [12.2, 13.2, 'warm'], [13.2, 16.5, 'pale'], [16.5, 17.3, 'dark']]) ringOf(r0, r1, PV[c]);
     fountain(ch, F, 0, 0);
     for (const [lx, lz] of [[-28, -40], [28, -40], [-28, 40], [28, 40], [-28, 0], [28, 0]]) {
       ch.collide(F, 3.2, 0.7, 3.2, lx, 0, lz);

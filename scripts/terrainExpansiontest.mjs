@@ -24,7 +24,8 @@ try {
   const {CORRIDOR,outskirts}=await import('/src/world/terrain.js'),{HOOD:{site:HOOD}}=await import('/src/districts/hoodlands.js'),{riverAt}=await import('/src/world/water.js'),{WATER}=await import('/src/world/waterConfig.js'),rural=g.world.rural;
   // Task 020 reshaped the hills outside the basin; task 022 cut the river. Everything else must still be the original land.
   const reshaped=(x,z)=>outskirts(x,z)>-MAP.cell||(q=>q.d<q.w+WATER.river.bank+MAP.cell*2)(riverAt(x,z));
-  const protectedSolids=[...(g.world.originalColliders || g.world.colliders)];
+  // Hoodlands is new building on ground that was graded for it: its own walls are not original development.
+  const inHood=(x,z)=>x>=HOOD.x0-16&&x<=HOOD.x1+16&&z>=HOOD.z0-16&&z<=HOOD.z1+16,protectedSolids=(g.world.originalColliders || g.world.colliders).filter(c=>!inHood(c.x,c.z));
   if(protectedSolids.length<originalColliderCount)throw Error('Original developed collider footprints were lost');
   g.physics.world.forEachCollider(c=>{if(g.physics.tagOf(c.handle).type==='landmark'&&c.shape.halfExtents){const p=c.translation(),q=c.rotation(),e=c.shape.halfExtents;protectedSolids.push({x:p.x,z:p.z,hx:e.x,hz:e.z,rot:2*Math.atan2(q.y,q.w)});}});
   let changed=0,unplanned=0,protectedChanged=0;const examples=[];

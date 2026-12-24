@@ -39,12 +39,14 @@ flat varying vec2 vRoom;
 #endif
 #ifdef TERRAIN
 varying vec2 vSoil;
+varying vec3 vLand;
 #endif
 #include <common>`;
 const VERT_BEGIN = /* glsl */`#include <begin_vertex>
 #ifdef TERRAIN
   vSurfUv = vec3( position.x, -position.z, 0.0 );
   vSoil = surf.xy / 255.0;
+  vLand = normal; // the land never turns: its own normal is the world normal
   vSurfP = vec4( 0.0, 1.0, 1.0, 0.3 );
 #else
   int sl = int( surf.x + 0.5 );
@@ -89,6 +91,7 @@ uniform float uRoomLamp;
 #endif
 #ifdef TERRAIN
 varying vec2 vSoil;
+varying vec3 vLand;
 #endif
 #include <common>`;
 // Albedo multiplier (0.5 = palette colour), broken up by a slow second sample so tiles never read as tiles.
@@ -102,12 +105,32 @@ const FRAG_MAP = /* glsl */`
   float oL = mix( 4.0, 5.0, isSand ), oS = mix( 0.62, 0.55, isSand );
   vec4 gA = texture( uAlbedo, vec3( vSurfUv.xy * 0.66, 3.0 ) );
   vec4 gB = texture( uAlbedo, vec3( vSurfUv.yx * 0.171 + 0.37, 3.0 ) );
-  vec2 oUv = ( vSurfUv.xy + vSurfW.y * vec2( 0.7, 0.55 ) ) * oS;   // leaning the map keeps steep banks from stretching
-  vec4 oA = texture( uAlbedo, vec3( oUv, oL ) );
+  // Banks are seen from the side: there the map runs along the slope and up it, so nothing stretches.
+  vec3 land = abs( normalize( vLand ) );
+  float steep = smoothstep( 0.10, 0.22, 1.0 - land.y + sMacro * 0.12 ), alongZ = step( land.z, land.x );
+  vec2 flatUv = vSurfUv.xy, sideUv = vec2( mix( vSurfW.x, vSurfW.z, alongZ ), vSurfW.y * 1.05 );
+  vec2 oUv = ( steep > 0.5 ? sideUv : flatUv ) * oS;
+  vec2 ogx = ( steep > 0.5 ? dFdx( sideUv ) : dFdx( flatUv ) ) * oS, ogy = ( steep > 0.5 ? dFdy( sideUv ) : dFdy( flatUv ) ) * oS;
+  ogx = clamp( ogx, -0.5, 0.5 ); ogy = clamp( ogy, -0.5, 0.5 );
+  vec4 oA = textureGrad( uAlbedo, vec3( oUv, oL ), ogx, ogy );
   float sMix = smoothstep( 0.32, 0.68, other + ( oA.g - gA.g ) * 0.55 * ( 1.0 - abs( other * 2.0 - 1.0 ) ) );
   vec3 sGrass = gA.rgb * mix( 1.0, gB.g * 2.0, 0.6 );
   vec3 sCol = mix( sGrass, oA.rgb, sMix ) * 2.0;
-  vec3 sDet = mix( texture( uDetail, vec3( vSurfUv.xy * 0.66, 3.0 ) ).xyz, texture( uDetail, vec3( oUv, oL ) ).xyz, sMix );
+  vec3 sDet = mix( texture( uDetail, vec3( vSurfUv.xy * 0.66, 3.0 ) ).xyz, textureGrad( uDetail, vec3( oUv, oL ), ogx, ogy ).xyz, sMix );
+  // Bare rock and earth in uneven layers on the steepest faces.
+  float cliff = smoothstep( 0.27, 0.42, 1.0 - land.y + sMacro * 0.16 + ( oA.g - 0.5 ) * 0.10 ) * ( 1.0 - isSand * vSoil.y );
+  // (Three sizes of the same stone, none a multiple of another, so a whole hillside never shows a repeat; small tiles fade out far away.)
+  float farOff = smoothstep( 25.0, 120.0, distance( vSurfW, cameraPosition ) );
+  float hill1 = texture( uAlbedo, vec3( sideUv * vec2( 0.0071, 0.0113 ) + 0.3, 2.0 ) ).g - 0.5, hill2 = texture( uAlbedo, vec3( sideUv.yx * vec2( 0.031, 0.0193 ), 4.0 ) ).g - 0.5;
+  float bed1 = texture( uAlbedo, vec3( vSurfW.y * 0.083 + hill1 * 1.6, sideUv.x * 0.0047 + hill2 * 0.4, 2.0 ) ).g - 0.5, bed2 = texture( uAlbedo, vec3( sideUv * vec2( 0.043, 0.171 ), 2.0 ) ).g - 0.5;
+  float layerTone = 1.0 + bed1 * 1.5 + bed2 * 1.2 * ( 1.0 - farOff ) + hill1 * 2.2 + hill2 * 1.6;
+  float scrub = smoothstep( 0.02, 0.10, hill2 + hill1 * 0.8 ) * 0.62;   // dry bush holds on in patches
+  sCol = mix( sCol, vec3( 1.0 ), farOff * 0.92 * max( steep, other ) );
+  diffuseColor.rgb = mix( diffuseColor.rgb, mix( vec3( 0.420, 0.335, 0.232 ), vec3( 0.205, 0.225, 0.098 ), scrub ) * layerTone, cliff * 0.88 );
+  // Sand: long soft ripples and trodden patches.
+  float sandy = isSand * vSoil.y, dune = texture( uAlbedo, vec3( vSurfUv.xy * vec2( 0.045, 0.16 ), 5.0 ) ).g + texture( uAlbedo, vec3( vSurfUv.yx * 0.23 + 0.4, 4.0 ) ).g - 1.0;
+  float ripA = dot( vSurfUv.xy, vec2( 0.9, 5.3 ) ) + sMacro * 34.0, ripple = sin( ripA ) * ( 1.0 - smoothstep( 0.35, 1.6, fwidth( ripA ) ) ) * smoothstep( -0.05, 0.12, sMacro );
+  sCol *= 1.0 - sandy * ( 0.13 - dune * 1.4 - ripple * 0.055 + sMacro * 0.9 );
 #else
   vec3 sCol = texture( uAlbedo, vSurfUv ).rgb * 2.0;
   vec3 sDet = texture( uDetail, vSurfUv ).xyz;

@@ -20,6 +20,7 @@ import { buildStreetSigns } from '../city/streetSigns.js';
 import { HWY, BRIDGES } from '../city/highwayPlan.js';
 import { buildHighway } from '../city/highway.js';
 import { landmarkLots } from '../city/landmarks.js';
+import { buildExtras } from './extras.js';
 import { hoodLot } from '../districts/hoodlands.js';
 import { airportAreas } from '../airport/airportPlan.js';
 import { cameraAheadSigns } from '../city/cameraPlan.js';
@@ -121,9 +122,10 @@ export function buildWorld(scene) {
   const land = buildOpenLand({ terrain, colliders, farms: farms.farms, sites: rural.sites.filter((s) => ['orchard', 'creek-farm', 'west-farm', 'works'].includes(s.id)) }), woods = plantWoods({ land, terrain }), meadow = createMeadow({ scene, terrain, land });
   const trunks = [...trees.trunks, ...town.trunks, ...grounds.trunks, ...woods.trunks];
   trunks.push(...farms.trunks);
+  const extras = buildExtras({ parent: town.group, town, rural, land, terrain, colliders, trunks }); colliders.push(...extras.colliders); town.npcSpots.push(...extras.npcSpots); town.breakables.push(...extras.breakables);
   console.log(`[gta] world built in ${(performance.now() - t0).toFixed(0)} ms: ${layout.regular.length} houses, ${trunks.length} trees, hero at (${layout.hero.x.toFixed(1)}, ${layout.hero.z.toFixed(1)})`);
   town.places.push(...WATER.lakes.map((l) => ({ kind: 'lake', x: l.x, z: l.z, label: l.label })));
-  return { grounds, meadow, water, bridges, network, layout, terrain, colliders, originalColliders, trunks, hero, town, rural, poles: [...town.poles], streetLights: lights, toggles: [...(hero ? hero.toggles : []), ...town.toggles], citySigns, highway, garrison: base.site, areas: [...airportAreas(), ...base.areas] };
+  return { grounds, extras, land, meadow, water, bridges, network, layout, terrain, colliders, originalColliders, trunks, hero, town, rural, poles: [...town.poles], streetLights: lights, toggles: [...(hero ? hero.toggles : []), ...town.toggles], citySigns, highway, garrison: base.site, areas: [...airportAreas(), ...base.areas] };
 }
 
 /**

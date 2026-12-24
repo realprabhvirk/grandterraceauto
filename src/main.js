@@ -33,6 +33,7 @@ import { createParticles } from './combat/particles.js';
 import { createBreakables } from './combat/breakables.js';
 import { createCombat } from './combat/combat.js';
 import { createWallet } from './combat/wallet.js';
+import { createStunts } from './vehicles/stunts.js';
 import { createStatusHud } from './ui/statusHud.js';
 import { buildStreetProps } from './world/streetProps.js';
 import { createSpawnPoints } from './world/spawnPoints.js';
@@ -101,7 +102,7 @@ document.getElementById('app').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.25, 2000);
 
-{ const jobs = [loadSurfaces(renderer), ...['cars', 'people', 'plants', 'guns', 'build', 'props', 'movers', 'army', 'works', 'boats', 'food', 'story', 'shops', 'dubai', 'dubai2', 'home', 'rides'].map((n) => loadPack(n))]; let n = 0; await Promise.all(jobs.map((j) => j.then(() => boot.progress(0.05 + 0.55 * ++n / jobs.length)))); }
+{ const jobs = [loadSurfaces(renderer), ...['cars', 'people', 'plants', 'guns', 'build', 'props', 'movers', 'army', 'works', 'boats', 'food', 'story', 'shops', 'dubai', 'dubai2', 'home', 'rides', 'extras'].map((n) => loadPack(n))]; let n = 0; await Promise.all(jobs.map((j) => j.then(() => boot.progress(0.05 + 0.55 * ++n / jobs.length)))); }
 const breathe = () => (boot.skip ? null : new Promise((r) => setTimeout(r, 30))); await breathe(); // let the loading screen draw between the heavy steps
 makeGunIcons(renderer); setDishRenderer(renderer);
 const lighting = createLighting(scene, renderer);
@@ -223,6 +224,7 @@ const skyLife = createSkyLife(scene, lighting.skyUniforms);
 // Speeding: fines only when a camera / traffic cop catches you (no heat). HUD: limit sign + street chip.
 const speeding = createSpeeding({ world, controls, wallet, hud: statusHud, audio });
 const limitHud = createSpeedLimitHud();
+const stunts = createStunts({ world, controls, wallet, hud: statusHud });
 const speedCams = SPEEDING.CAMERAS_ENABLED ? createSpeedCameras({ scene, world, physics, controls, speeding, audio }) : { cams: [], st: { flashes: 0, checks: 0 }, update() {} }; // Phase 6.1: off by default
 const trafficCops = createTrafficCops({ scene, world, physics, traffic, speeding });
 const pullOver = createPullOver({ scene, world, physics, controls, speeding, hud: statusHud, wanted, traffic });
@@ -269,7 +271,7 @@ window.addEventListener('resize', () => {
 });
 
 window.__gta = {
-  rides, story, boot, homeSpawn: spawn, afloat, melee, rigs, takeAnything, VEHICLE_TYPES, pipeline, flight, army, puffs, airport, music, musicUi, farmMachinery, farmAudio, industryMachinery, powerAudio,
+  rides, stunts, story, boot, homeSpawn: spawn, afloat, melee, rigs, takeAnything, VEHICLE_TYPES, pipeline, flight, army, puffs, airport, music, musicUi, farmMachinery, farmAudio, industryMachinery, powerAudio,
   ready: false, stats: () => overlay.stats(), world, scatterStats, scene, renderer, camera, controls, physics, RAPIER, vehicles, lighting, peds, traffic, mirrors, combat, breakables, wallet, particles, spawns, wanted, police, theft, minimap, cyclists, viewmodel, cutscene, weapons, copGuns, crimes, nav, mapUI, gunShop, shopMenu, landmarks, airport, jitter, speeding, limitHud, speedCams, trafficCops, pullOver, skyLife, ambience, shopLight, dayCycle,
   debug: createDebugApi({ world, vehicles, controls, camera, lighting }),
 };
@@ -281,7 +283,7 @@ renderer.setAnimationLoop(() => {
   timer.update(); if (boot.open && frames > 4 && ++idle % 12) return; // behind the menu the game only ticks over
   const rdt = Math.min(timer.getDelta(), 0.1);
   const paused = mapUI.open || controls.settings.open || boot.open; // the map and the pause menu stop the world
-  const dt = paused ? 0 : rdt * cutscene.timeScale * weapons.wheel.timeScale; // slow motion during the KO cutscene
+  const dt = paused ? 0 : rdt * cutscene.timeScale * weapons.wheel.timeScale * stunts.timeScale; // slow motion during the KO cutscene
   vehicles.setFocus(controls.focus());
   if (!paused) physics.step(dt);
   { const p = controls.plane, s = controls.player.state, c = controls.mode === 'drive' ? controls.car : null; updateViewRange(rdt, p ? p.agl : c?.cfg.air ? c.body.state.agl : s.chute ? controls.player.position.y - world.terrain.getHeight(controls.player.position.x, controls.player.position.z) : 0); }
@@ -300,7 +302,7 @@ renderer.setAnimationLoop(() => {
   ambience.update(rdt, controls.focus(), lighting.dusk);
   farmAudio.update(dt, controls.focus(), cutscene.active);
   powerAudio.update(dt, controls.focus(), cutscene.active);
-  speeding.update(dt);
+  speeding.update(dt); if (!paused) stunts.update(dt, rdt);
   if (!paused) { speedCams.update(dt); trafficCops.update(dt); pullOver.update(dt); landmarks.update(dt, lighting.dusk); airport.update(dt); flight.update(dt); army.update(dt, movingCars()); rigs.update(dt); afloat.update(dt); }
   limitHud.update(rdt, cutscene.active ? null : speeding.status());
   skyLife.update(dt, { dusk: lighting.dusk });

@@ -19,11 +19,12 @@ export function createBreakables({ physics }) {
   /**
    * meshes: [{ mesh: InstancedMesh, mode: 'follow' | 'hide' }]  (instance i = item i)
    * items:  [{ x, y, z, rot }] base positions;  r/h = collider radius/height
+   * box: [half width, half depth] for flat things such as fence panels (they stand across `rot`)
    */
-  function addSet({ name, meshes, items, r, h, toughness, carDamage, sparks = false, onBreak = null }) {
-    const set = { name, meshes, items: [], r, h, toughness, carDamage, sparks, onBreak };
+  function addSet({ name, meshes, items, r, h, toughness, carDamage, sparks = false, onBreak = null, box = null }) {
+    const set = { name, meshes, items: [], r, h, toughness, carDamage, sparks, onBreak, box };
     items.forEach((it, i) => {
-      const col = world.createCollider(RAPIER.ColliderDesc.cylinder(h / 2, r).setTranslation(it.x, it.y + h / 2, it.z).setCollisionGroups(G_STATIC));
+      const col = world.createCollider((box ? RAPIER.ColliderDesc.cuboid(box[0], h / 2, box[1]).setRotation({ x: 0, y: Math.sin(it.rot / 2), z: 0, w: Math.cos(it.rot / 2) }) : RAPIER.ColliderDesc.cylinder(h / 2, r)).setTranslation(it.x, it.y + h / 2, it.z).setCollisionGroups(G_STATIC));
       const base = meshes.map(({ mesh }) => { const m = new THREE.Matrix4(); mesh.getMatrixAt(i, m); return m; });
       physics.tag?.(col, 'breakable', name);
       const item = { set, i, x: it.x, y: it.y, z: it.z, col, base, broken: false, t: 0, dir: new THREE.Vector3(), restoreT: 0 };
@@ -64,7 +65,7 @@ export function createBreakables({ physics }) {
         if (it.broken) continue;
         const dx = it.x - car.x, dz = it.z - car.z;
         const ahead = (dx * car.fx + dz * car.fz) * sgn, lat = Math.abs(dx * car.fz - dz * car.fx);
-        if (ahead < 0 || ahead > car.halfLen + it.set.r + 0.35 + v * 0.03 || lat > car.halfW + it.set.r + 0.05) continue;
+        if (ahead < 0 || ahead > car.halfLen + (it.set.box ? it.set.box[1] : it.set.r) + 0.35 + v * 0.03 || lat > car.halfW + it.set.r + 0.05) continue;
         if (v < it.set.toughness) continue; // too slow: the collider stops the car instead
         breakItem(it, _p.set(car.fx * sgn, 0, car.fz * sgn));
         out.push(it);

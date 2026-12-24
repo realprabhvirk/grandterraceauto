@@ -5,7 +5,7 @@
 // Assists (all deliberately "forgiving"): speed-sensitive eased steering, lateral grip
 // assist, roll damping, upright torque, downforce, anti-launch clamp, handbrake drift.
 import { G_CAR, groups, GROUP } from '../physics/physicsWorld.js';
-import { BRAKE } from './brakeConfig.js';
+import { BRAKE, SHUNT } from './brakeConfig.js';
 
 const WHEEL_GROUPS = groups(GROUP.CAR, GROUP.STATIC | GROUP.CAR);
 
@@ -135,6 +135,7 @@ export class VehicleBody {
   update(dt, input) {
     const cfg = this.cfg, ctrl = this.ctrl, body = this.body;
     const st = this.state;
+    this.tameContact(body);
     const speed = ctrl.currentVehicleSpeed();
     st.speed = speed;
     const parked = !input;
@@ -172,7 +173,7 @@ export class VehicleBody {
       if (this.revHold < BRAKE.reverseDelay && speed > -0.5) { brakeIn = rev; st.braking = true; }
       else { engine = speed > -9 ? -cfg.engine * 0.7 * rev : 0; st.reversing = true; }
     } else {
-      brake = 1.2; this.revHold = 0; // engine braking / rolling resistance
+      brake = BRAKE.roll + BRAKE.settle * Math.max(0, 1 - Math.abs(speed) / BRAKE.settleBelow); this.revHold = 0; // engine braking / rolling resistance; the last metres settle to a stop
     }
     const lvl0 = this.brakeLvl || 0, rampStep = dt / BRAKE.rampIn;
     this.brakeLvl = brakeIn > lvl0 ? Math.min(brakeIn, lvl0 + rampStep) : Math.max(brakeIn, lvl0 - rampStep * 2);
@@ -257,7 +258,7 @@ export class VehicleBody {
     // Tracks: turns on the spot, one side forward and one back.
     if (cfg.tracked && !parked && !this.dead && grounded >= 2) { const wv = body.angvel(), want = input.steer * 0.95 * (rev > 0 && speed < 0.5 ? -1 : 1), d = (want - dot(wv, up)) * Math.min(1, dt * 6); body.setAngvel({ x: wv.x + up.x * d, y: wv.y + up.y * d, z: wv.z + up.z * d }, true); }
     // Never launch into orbit off a crest or kerb.
-    if (v.y > 4.5) body.setLinvel({ x: v.x, y: 4.5, z: v.z }, true);
+    const cap = this.liftCap ?? 4.5; if (v.y > cap) body.setLinvel({ x: v.x, y: cap, z: v.z }, true); // (stunt ramps raise it)
     // Speed cap: excess speed (e.g. boost released at the boosted top speed) bleeds off at BRAKE.capRate,
     // never in one step (that was a ~4 m/s single-step jolt).
     const top = cfg.top * (boost ? 1.15 : 1) * 1.05;
@@ -277,6 +278,16 @@ export class VehicleBody {
     st.throttle = thr;
     st.boost = boost;
     this.recordTrace(dt, input, engine, brake, hb, boost, vEnd, f, up, left);
+  }
+
+  /**
+   * Traffic cars are moved by hand, so to the solver they weigh infinitely much: a car caught against or between them could be shot
+   * away at hundreds of km/h. A contact may push a car, but only as hard as a real shunt would (SHUNT).
+   */
+  tameContact(body) {
+    const v = body.linvel(), l = this.lastVel, was = Math.hypot(l.x, l.y, l.z), now = Math.hypot(v.x, v.y, v.z), room = was < SHUNT.slow ? SHUNT.push : SHUNT.nudge;
+    if (now > was + room && !this.dead) { const k = (was + room) / now; body.setLinvel({ x: v.x * k, y: v.y * k, z: v.z * k }, true); this.tamed = (this.tamed || 0) + 1; }
+    const w = body.angvel(), s = Math.hypot(w.x, w.y, w.z); if (s > SHUNT.spin) { const k = SHUNT.spin / s; body.setAngvel({ x: w.x * k, y: w.y * k, z: w.z * k }, true); }
   }
 
   /** Always-on ring buffer of the last ~3 s of physics steps (debug.carTrace()). Cheap: plain numbers. */

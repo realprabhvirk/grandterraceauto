@@ -151,6 +151,13 @@ try {
     check('real wall at 25 m/s stops the car (<1 m/s after impact)', r.wallSpeed < 1, { wallSpeed: r.wallSpeed });
     check('a pole hit still breaks the pole', r.pole, r);
     check('hitting a parked car still hurts', r.parkedLoss > 0, r);
+    const jam = await ev(async () => { // a hand-moved (infinitely heavy) block appears inside the car: it may shove it, never shoot it away
+      const g = window.__gta, R = g.RAPIER, W = g.physics.world, c = g.controls.car, wait = (ms) => new Promise((q) => setTimeout(q, ms)), out = [];
+      for (const [dx, dz] of [[0.6, 0.4], [0.1, 1.9], [-0.7, -1.2]]) {
+        c.health = 100; c.body.teleport(553, g.world.terrain.getHeight(553, -92), -92, 0); await wait(300); const p = c.body.position, b = W.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(p.x + dx, p.y + 0.7, p.z + dz)), cols = [W.createCollider(R.ColliderDesc.cuboid(0.9, 0.7, 2.2), b), W.createCollider(R.ColliderDesc.cuboid(0.9, 0.7, 2.2).setTranslation(-2.6, 0, 0), b)];
+        let top = 0, high = 0, t = 0; while (t < 700) { await wait(8); t += 8; const v = c.body.body.linvel(); top = Math.max(top, Math.hypot(v.x, v.y, v.z)); high = Math.max(high, c.body.position.y - p.y); } void cols; W.removeRigidBody(b); out.push([+(top * 3.6).toFixed(0), +high.toFixed(1)]);
+      } return out; });
+    check('jammed against something immovable the car is shoved, not shot away (km/h, metres up)', jam.every(([v, h]) => v < 80 && h < 3), jam);
   }
 } finally {
   await context.close();

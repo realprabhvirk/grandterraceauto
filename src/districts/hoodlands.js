@@ -10,19 +10,19 @@ import { modelGeometry } from '../art/assets.js';
 import { MAT } from '../art/materials.js';
 import { PALETTE } from '../art/palette.js';
 
-/** Everything in metres; `site` is kept flat (terrain) and free of wild plants (groundsConfig KEPT). */
+/** Everything in metres; `link` is where Meadow Link (rural/ruralPlan.js) runs through and stays clear; `site` is kept flat (terrain) and free of wild plants (groundsConfig KEPT). */
 export const HOOD = {
-  site: { x0: 304, x1: 398, z0: 55, z1: 154 }, x: 350, hw: 4.2, z0: 49.4, court: { x0: 327, x1: 374, z0: 112, z1: 146 }, sign: { x: 341.6, z: 57.6 },
+  site: { x0: 304, x1: 398, z0: 55, z1: 154 }, x: 350, hw: 4.2, z0: 49.4, link: [324, 336], court: { x0: 338, x1: 374, z0: 112, z1: 146 }, sign: { x: 341.6, z: 57.6 },
   /** Vehicles waiting here (main.js): [type, x, z, yaw, colour]. */
-  rides: [['quad', 341, 121, 2.5, '#15171b'], ['quad', 344.2, 122.6, 2.9, '#a02a20'], ['saloon', 361.5, 139.5, -2.2, '#121418']],
+  rides: [['quad', 343.4, 118.6, 2.5, '#15171b'], ['quad', 346.6, 119.8, 2.9, '#a02a20'], ['saloon', 361.5, 139.5, -2.2, '#121418']],
 };
 export const hoodLot = () => { const s = HOOD.site; return { x: (s.x0 + s.x1) / 2, z: (s.z0 + 6 + s.z1) / 2, rot: 0, hw: (s.x1 - s.x0) / 2, hd: (s.z1 - s.z0 - 6) / 2, h: T.h, fall: 12 }; };
 
 export function buildHoodlands({ parent, rng }) {
   const out = { chunks: [], colliders: [], places: [], npcSpots: [], propChunks: [], trunks: [] }, y = T.h, S = HOOD.site, C = HOOD.court, X = HOOD.x, F = frame(0, 0, 0, 1, y), ch = makeChunk('hoodlands'), TAR = `${PALETTE.road.asphaltPatch}@asphalt`, SLAB = '#b7b0a3@concrete', DIRT = '#8f8a62@soil', LAWN = '#8a9350@grass';
   // ---- ground: tired lawn, the road in, the court, footpaths -------------------------------------------------------------
-  ch.box(F, S.x1 - S.x0, 0.05, S.z1 - S.z0, (S.x0 + S.x1) / 2, -0.02, (S.z0 + S.z1) / 2, LAWN, { jitter: 0.05 });
-  for (let k = 0; k < 9; k++) ch.box(F, rng.range(5, 11), 0.05, rng.range(3, 7), rng.range(S.x0 + 8, S.x1 - 8), -0.014 + k * 0.0006, rng.range(S.z0 + 8, S.z1 - 8), DIRT, { jitter: 0.06 });
+  const [L0, L1] = HOOD.link; for (const [a, b] of [[S.x0, L0], [L1, S.x1]]) ch.box(F, b - a, 0.05, S.z1 - S.z0, (a + b) / 2, -0.02, (S.z0 + S.z1) / 2, LAWN, { jitter: 0.05 });
+  for (let k = 0; k < 9; k++) ch.box(F, rng.range(5, 11), 0.05, rng.range(3, 7), k % 3 ? rng.range(L1 + 7, S.x1 - 8) : rng.range(S.x0 + 6, L0 - 6), -0.014 + k * 0.0006, rng.range(S.z0 + 8, S.z1 - 8), DIRT, { jitter: 0.06 });
   ch.box(F, HOOD.hw * 2, 0.06, C.z0 - HOOD.z0, X, 0.045, (C.z0 + HOOD.z0) / 2, TAR, { jitter: 0.04 }); ch.box(F, C.x1 - C.x0, 0.06, C.z1 - C.z0, (C.x0 + C.x1) / 2, 0.045, (C.z0 + C.z1) / 2, TAR, { jitter: 0.04 });
   for (const s of [-1, 1]) { ch.box(F, 0.25, 0.12, C.z0 - 55, X + s * (HOOD.hw + 0.12), 0.03, (C.z0 + 55) / 2, SLAB); ch.box(F, 1.8, 0.08, C.z0 - 55, X + s * (HOOD.hw + 1.15), 0.03, (C.z0 + 55) / 2, SLAB, { jitter: 0.03 }); }
   for (let z = 58; z < C.z0 - 3; z += 6) ch.box(F, 0.12, 0.012, 2.6, X, 0.1, z, '#cfc9b8'); // worn centre line
@@ -39,7 +39,7 @@ export function buildHoodlands({ parent, rng }) {
 
   // ---- flats on the west side, two houses on the east ------------------------------------------------------------------------
   for (const [z, w, wall_, floors] of [[72, 24, '#b5795a@brick', 3], [98, 22, '#c9b48e@render', 2]]) {
-    const B = frame(334, z, 1, 0, y); building(ch, B, { w, d: 11, floors, floorH: 3.1, wall: wall_, trim: '#dcd4c2' }); ch.box(B, 2.4, 0.07, 9.2, 0, 0.03, 4.6, SLAB); // path to the door
+    const B = frame(L0 - 4.6, z, 1, 0, y); building(ch, B, { w, d: 11, floors, floorH: 3.1, wall: wall_, trim: '#dcd4c2' }); ch.box(B, 2.4, 0.07, 4.4, 0, 0.03, 2.2, SLAB); // path to the door
     for (let f = 1; f < floors; f++) for (const s of [-1, 1]) { const lx = s * w * 0.3; ch.box(B, 4.2, 0.16, 1.5, lx, f * 3.1 - 0.1, 0.75, '#dcd4c2'); ch.box(B, 4.2, 0.06, 0.06, lx, f * 3.1 + 0.95, 1.46, '#3a3d42'); for (let k = 0; k <= 10; k++) ch.box(B, 0.03, 0.95, 0.03, lx - 2.08 + k * 0.416, f * 3.1 + 0.02, 1.46, '#3a3d42'); for (const e of [-1, 1]) ch.box(B, 0.06, 0.06, 1.45, lx + e * 2.08, f * 3.1 + 0.95, 0.74, '#3a3d42'); } // balconies
     put(B, 'yard.aircon', w * 0.42, 0.02, 0.5); put(B, 'street.wheelie', w * 0.36, 0.02, 0.7); put(B, 'street.wheelie', w * 0.36 - 0.8, 0.02, 0.72, { rot: 0.2 });
   }
@@ -53,16 +53,16 @@ export function buildHoodlands({ parent, rng }) {
   put(HC, 'hood.hoop', 0, 0.02, 1.2); ch.collide(HC, 0.2, 3, 0.2, 0, 0, 0.2);
 
   // ---- the corner where people sit, palms, lights --------------------------------------------------------------------------------
-  const Q = frame(333.5, 139, 0.75, -0.66, y); put(Q, 'hood.couch', 0, 0.1, 0); ch.collide(Q, 2.1, 0.75, 0.9, 0, 0.1, 0); put(Q, 'hood.drum', 1.9, 0.1, 1.3); ch.collide(Q, 0.55, 0.9, 0.55, 1.9, 0.1, 1.3); put(Q, 'pallets', -2.6, 0.1, 0.2, { rot: 0.4 }); ch.collide(Q, 1.2, 0.8, 1.2, -2.6, 0.1, 0.2);
+  const Q = frame(342.5, 139.6, 0.75, -0.66, y); put(Q, 'hood.couch', 0, 0.1, 0); ch.collide(Q, 2.1, 0.75, 0.9, 0, 0.1, 0); put(Q, 'hood.drum', 1.9, 0.1, 1.3); ch.collide(Q, 0.55, 0.9, 0.55, 1.9, 0.1, 1.3); put(Q, 'pallets', -2.6, 0.1, 0.2, { rot: 0.4 }); ch.collide(Q, 1.2, 0.8, 1.2, -2.6, 0.1, 0.2);
   put(frame(371.5, 143, -1, 0, y), 'hood.drum', 0, 0.1, 0); put(frame(370.6, 143.6, -1, 0, y), 'hood.drum', 0, 0.1, 0); ch.collide(frame(371, 143.3, -1, 0, y), 1.4, 0.9, 1.6, 0, 0.1, 0);
   const palm = (x, z, h) => { plantTree('palm', x, y - 0.05, z, { scale: [1.15, h / 6.6, 1.15], rot: rng.range(0, 6.28), tint: rng.pick(PALETTE.tree.palm) }); out.trunks.push({ x, y, z, r: 0.2, h: h * 0.85 }); };
   for (let z = 61; z < 110; z += 12) { palm(X - HOOD.hw - 3.1, z + 3, rng.range(9, 12.5)); palm(X + HOOD.hw + 3.1, z, rng.range(9, 12.5)); }
-  for (const [x, z, h] of [[338.5, 149.8, 13], [361.8, 150, 12], [325.2, 116, 11], [376.5, 128, 12.5], [377.5, 140, 10.5], [312, 60, 11], [392, 60, 12], [309, 120, 12], [316, 141, 10], [391, 131, 11]]) palm(x, z, h);
-  for (let k = 0; k < 26; k++) { const x = rng.range(S.x0 + 2, C.x0 - 4), z = rng.range(112, S.z1 - 3); plantSmall(k % 3 ? 'lomandra' : 'shrub', x, y, z, { scale: rng.range(0.7, 1.3), rot: k * 2.1, tint: rng.pick(PALETTE.tree.leaves) }); }
+  for (const [x, z, h] of [[338.5, 149.8, 13], [361.8, 150, 12], [321.4, 116, 11], [376.5, 128, 12.5], [377.5, 140, 10.5], [312, 60, 11], [392, 60, 12], [309, 120, 12], [316, 141, 10], [391, 131, 11]]) palm(x, z, h);
+  for (let k = 0; k < 26; k++) { const x = rng.range(S.x0 + 2, L0 - 2), z = rng.range(112, S.z1 - 3); plantSmall(k % 3 ? 'lomandra' : 'shrub', x, y, z, { scale: rng.range(0.7, 1.3), rot: k * 2.1, tint: rng.pick(PALETTE.tree.leaves) }); }
   const lamps = [[X + HOOD.hw + 0.9, 70, -1, 0], [X - HOOD.hw - 0.9, 92, 1, 0], [C.x0 + 0.6, 119, 1, 0], [C.x1 + 0.6, 134, -1, 0], [X - 7.4, C.z1 + 0.2, 0, -1]], M = new THREE.Matrix4(), heads = new THREE.InstancedMesh(modelGeometry('lens.town'), MAT.streetHead, lamps.length), pool = new THREE.InstancedMesh(new THREE.CircleGeometry(8, 22).rotateX(-Math.PI / 2).translate(0, 0.13, 1.85), MAT.pool, lamps.length); pool.renderOrder = 4;
   lamps.forEach(([x, z, fx, fz], i) => { const W = frame(x, z, fx, fz, y); put(W, 'light.town', 0, 0.05, 0, { colours: { pole: PALETTE.street.townPole } }); ch.collide(W, 0.22, 6, 0.22, 0, 0, 0); M.makeRotationY(W.rot).setPosition(x, y + 0.05, z); heads.setMatrixAt(i, M); pool.setMatrixAt(i, M); }); heads.computeBoundingSphere(); pool.computeBoundingSphere(); parent.add(heads, pool);
 
   const who = (role, x, z, yaw, action) => out.npcSpots.push({ role, x, y: y + 0.1, z, yaw, action });
-  who('walker', 336.2, 136.4, -2.2, 'look'); who('walker', 337.4, 138.2, -1.4, 'phone'); who('jogger', 384, 114, Math.PI, 'look'); who('walker', 387.5, 116, 2.6, 'wave'); who('walker', 345.2, 103, 1.4, 'phone');
+  who('walker', 345.2, 137, -2.2, 'look'); who('walker', 346.4, 138.8, -1.4, 'phone'); who('jogger', 384, 114, Math.PI, 'look'); who('walker', 387.5, 116, 2.6, 'wave'); who('walker', 345.2, 103, 1.4, 'phone');
   out.places.push({ kind: 'landmark', x: X, z: 116, label: 'Hoodlands' }); out.propChunks.push(ch); out.chunks.push(ch.finish(parent)); out.colliders.push(...ch.colliders); return out;
 }

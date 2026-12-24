@@ -22,7 +22,7 @@ const routes = await page.evaluate(() => window.__gta.debug.routes());
 console.log('routes:', routes.map((r) => `${r.name} (${r.n} pts)`).join(', '));
 
 const results = [];
-for (let i = 0; i < routes.length; i++) {
+const only = process.argv.slice(2).map(Number); for (let i = 0; i < routes.length; i++) { if (only.length && !only.includes(i)) continue; // drivetest.mjs 0 1: just these routes
   // Cul-de-sacs: simple centreline driving, physics-only pass condition (Phase 3 change).
   const simple = i > 0;
   // Phase 5: a wrecked car ejects the driver, so every route starts with a repaired car.
@@ -44,6 +44,7 @@ for (let i = 0; i < routes.length; i++) {
 }
 await browser.close();
 if (errors.length) { console.error('BROWSER ERRORS:\n' + errors.join('\n')); process.exit(1); }
+if (process.argv.length > 2) console.log("routes run:", process.argv.slice(2).join(","));
 const failed = results.filter((r) => !r.ok).length;
 console.log(failed ? `\n${failed} route(s) FAILED` : '\nAll routes driven cleanly');
 process.exit(failed ? 1 : 0);

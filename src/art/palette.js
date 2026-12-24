@@ -29,6 +29,7 @@ export const PALETTE = {
     hemiGroundDusk: '#5e4638',
   },
 
+  rural: { worn: '#b9a888', ridge: '#c2b592', verge: '#97905e' }, // gravel roads: wheel lines, middle, grassy edge
   ground: {
     grass: '#82975a',
     grassDry: '#a5a067',
@@ -62,7 +63,7 @@ export const PALETTE = {
     brick: '#9a5a44', brickDark: '#7e4636', police: '#2d5aa0', policeLight: '#dfe6ef',
     hospital: '#f1efe9', hBlue: '#2f6fc0', concrete: '#bdb6aa', roofFlat: '#8d8a84',
     office: ['#c9c4b8', '#b8bfc4', '#d6cbb6', '#a9b2a8'], fuelRed: '#c4473a', canopy: '#f0ede6',
-    foodTruck: '#e2b93a', grassPark: '#7da35a', water: '#5f8fa8', gravel: '#d6c9ae', wood: '#8a6446', play: ['#d8553e', '#3f7fc0', '#e2b33a', '#4f9a55'],
+    foodTruck: '#e2b93a', grassPark: '#7da35a', water: '#5f8fa8', gravel: '#cbbd9f', wood: '#8a6446', play: ['#d8553e', '#3f7fc0', '#e2b33a', '#4f9a55'],
   },
 
   // Regular houses pick from these. Kept warm and slightly desaturated.

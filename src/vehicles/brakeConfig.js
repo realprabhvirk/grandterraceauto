@@ -15,6 +15,8 @@ export const BRAKE = {
   wheelBrake: 3,       // residual wheel brake (impulse) so the tyres scrub; the rest is applied at the COM
   pitchLimit: 6,       // deg nose-down: corrective torque beyond this while braking
   pitchRateLimit: 45,  // deg/s: grounded pitch rate is clamped to this
+  roll: 1.2,           // wheel brake with no pedal pressed ...
+  settle: 9, settleBelow: 3, // ... plus up to this much more below settleBelow m/s, so a car left alone comes to rest
   capRate: 5,          // m/s^2: speed above the cap (boost cut) bleeds off at this rate, never one step
   downforceK: 0.012,   // downforce accel = k * v^2 (unchanged: same grip / steering at cornering speeds) ...
   downforceMax: 4.5,   // ... capped at 4.5 m/s^2 (was 9: at speed it squashed the suspension until the hull scraped)
@@ -22,4 +24,11 @@ export const BRAKE = {
   chassisRound: 0.07,  // m: rounded lower hull edges (roundCuboid) so lips slide instead of catch
   chassisLift: 0.05,   // m: hull bottom raised this much above cfg.clearance
   chassisFriction: 0.2,
+};
+// The most a single step of contact may do to a car (vehicleBody.js tameContact).
+export const SHUNT = {
+  slow: 13,    // m/s: below this a car can be shoved hard ...
+  push: 5,     // ... gaining up to this much (m/s) in one step
+  nudge: 0.6,  // m/s per step above it: rubbing against traffic never adds real speed
+  spin: 6.5,   // rad/s: fastest tumble
 };

@@ -11,6 +11,19 @@ Timestamped log of the autonomous Phase 1 build.
 
 ## CODEX LOG
 
+### 25 Dec 2026 - Task 023.8 (Claude): the map filled up, stunt jumps, a car can no longer be shot away
+- **Ground**: gravel roads have wheel lines, a ridge or grass in the middle and uneven edges (rural/ruralRoads.js). Steep banks show earth, rock and
+  scrub instead of stretched grass; sand has ripples (terrain part of art/surfaceMaterial.js). City Plaza has a real paving pattern.
+- **Light**: the shade is no longer navy blue: part of the sky light is taken as bounced light (world/sky.js bake). 33 new lamps on City Plaza, in
+  Central Gardens and along the beach front.
+- **Extras** (world/extras.js, extrasConfig.js, models tools/blender/extras.py): 1300 m of breakable post and rail fences, hay, rocks, logs, troughs,
+  honesty stalls, barbecues, surfboards, towels, sand castles, cafe tables with guests, hot dog carts, flags, a sculpture, bicycles, skips.
+- **Ten unique stunt jumps** (vehicles/stunts.js, stuntConfig.js, on the map): slow motion, distance / height / spin, $500 the first time, $100 after,
+  $5000 for all ten. `stunttest` drives every one with the real keys.
+- **Fixed**: a car caught against a traffic car could be thrown to 370 km/h (traffic weighs infinitely much to the solver); contacts are limited now
+  (vehicleBody.js tameContact, `SHUNT`), `phantomtest regress` jams a car on purpose. A car left rolling settles to a stop.
+- **Fixed**: Hoodlands' flats, court wall and lawn stood on Meadow Link, which farm traffic uses (found by `worldtest`); they are west of it now.
+
 ### 25 Dec 2026 - Task 023.2-.6 (Claude): a hunt that grows, Yahu's photos, comments move the Larp Meter, a fuller Dubai
 - **Stealing the fighter** is 3 stars and two helicopters (48 m/s) with no radar on you: fly off and they lose you. Hits on buildings, cars, people
   or the army are offence points (militaryConfig `hunt`, `offence`); each step brings more fighters, up to five. Buildings you hit keep a burn, drop

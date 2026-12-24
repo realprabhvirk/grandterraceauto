@@ -65,6 +65,7 @@ inspired by Woodlands Estate, Waterford QLD, built around the hero house
     gold, dinner, jet cabin. No police, no guns, no crime. After the mission you can also fly your own aircraft east to get there.
   - **Hoodlands** (west of the stadium) and Harmz's rides: the black Kurrawa RS and a quad bike outside 62, more in Hoodlands. Test: `ridetest`.
   - **Fighter jet**: easy flying (J turns it off). W to roll and go, A / D to turn, let go to fly level, S low down to land. Tests: `jettest`, `jetsim`.
+  - **Stunt jumps**: ten yellow ramps (red ramp icons on the map); hit one fast in any car, land on the wheels.
   - **Dubai**: limousine at the airport, valets on the map (E) bring it anywhere, metro, The Eye, old souk, villas; comments move the Larp Meter.
   - **Voices**: Harmz, Sunny, SL Cleaner and others speak their lines, and Harmz comments on what he does. Recordings are in `public/voices`
     (made on this computer with Kokoro by `tools/voices/make.mjs`; put your own in `public/voices/own`, see the README there).
@@ -216,6 +217,8 @@ See [the world plan](docs/WORLD_PLAN.md) and [street list](docs/STREETS.md).
 .\dev.cmd node scripts/flightUnit.mjs     # flight model on its own (no browser)
 .\dev.cmd node scripts/flighttest.mjs     # stealing, flying, crashing, bailing out (parts: steal fly bail crash wing land edge hide bust)
 .\dev.cmd node scripts/armytest.mjs       # garrison, fighter, missiles, flares, the army's response (parts: base steal guns flares war pilots plane foot)
+.\dev.cmd node scripts/stunttest.mjs      # drives all ten stunt ramps with the real keys
+.\dev.cmd node scripts/walkround.mjs 14   # pictures of 45 places as a walking player sees them (hour, names)
 .\dev.cmd node scripts/shot.mjs          # screenshots of every preset into shots/, fails on console errors
 .\dev.cmd node scripts/vehicle-sim.mjs   # headless car tuning bench (0-100, top speed, braking, roll, crest jumps)
 .\dev.cmd node scripts/phase4test.mjs    # Phase 4 (sections: garage cameras combat police minimap town npcs) - numeric asserts, no screenshots

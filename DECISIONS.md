@@ -196,3 +196,5 @@ One line per judgment call made during the autonomous build.
 - 023: easy flying is only for the player's fighter; the light plane and the airliners already level themselves.
 - 023: buildings hit from the fighter burn and are marked but do not collapse: the city is merged geometry.
 - 023: the light plane and airliners keep their old army response; the owner asked for a softer one for the fighter.
+- 023.8: stunt ramps lift the car's 4.5 m/s climb limit only between the ramp and the landing; everywhere else crests still cannot launch it.
+- 023.8: country fences break when a car hits them, so a chase off the road never ends at a fence.
