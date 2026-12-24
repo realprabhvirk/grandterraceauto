@@ -11,6 +11,7 @@ import { createGunFx } from './gunFx.js';
 import { createHitscan } from './hitscan.js';
 import { solveArm, handWorld } from './ik.js';
 import { createWeaponHud } from '../ui/weaponHud.js';
+import { createWeaponWheel } from '../ui/weaponWheel.js';
 import { damageCar } from '../combat/carDamage.js';
 
 const RIGHT_POLE = new THREE.Vector3(-0.7, -1, -0.35), LEFT_POLE = new THREE.Vector3(0.7, -1, -0.35);
@@ -23,7 +24,7 @@ const POSE = {
 
 export function createPlayerWeapons({ scene, camera, controls, physics, world, peds, police, vehicles, traffic, breakables, particles, audio, wanted, combat, viewmodel, theft }) {
   const arsenal = createArsenal();
-  const hud = createWeaponHud();
+  const hud = createWeaponHud(), wheel = createWeaponWheel({ arsenal, input: controls.input, controls, audio });
   const fx = createGunFx(scene);
   const hitscan = createHitscan({ physics, world, peds, police, vehicles, traffic, breakables });
   const player = controls.player, ch = player.character, B = ch.bones, ps = player.state;
@@ -210,7 +211,7 @@ export function createPlayerWeapons({ scene, camera, controls, physics, world, p
   }
 
   const api = {
-    arsenal, hud, fx, hitscan, st, hand, holster, vm,
+    arsenal, wheel, hud, fx, hitscan, st, hand, holster, vm,
     get aiming() { return st.aimBlend > 0.5; },
     /** Test helper: one shot of weapon `id` along a ray (damage, heat, effects - no ammo used). */
     debugShot(o, d, id = arsenal.weapon.id) {
@@ -231,17 +232,17 @@ export function createPlayerWeapons({ scene, camera, controls, physics, world, p
       const ahead = m.clone().sub(player.position).dot(fwd);
       return { weapon: W.id, gripToHand: +g.distanceTo(r).toFixed(3), foreToHand: f ? +f.distanceTo(l).toFixed(3) : null, muzzleAhead: +ahead.toFixed(3) };
     },
-    update(dt) {
+    update(dt, rdt = dt) {
       st.t += dt;
       const walk = onFoot();
       const fp = controls.cameraMode === 'first' && walk;
       if (!walk && !arsenal.state.holstered && controls.mode !== 'walk') arsenal.holster();
       // ---- input ------------------------------------------------------------------------
       let trig = false, trigP = false, rel = false;
+      if (wheel.update(rdt, walk && !ps.action && !input.locked)) arsenal.toggleHolster();
       if (walk && !ps.action) {
         if (!input.down('KeyG')) for (let k = 1; k <= 4; k++) if (input.pressed(`Digit${k}`)) { if (!arsenal.select(k) && arsenal.state.owned.size) hud.state.note = 'not owned'; }
-        if (input.pressed('KeyQ')) arsenal.toggleHolster();
-        trig = input.down('Mouse0'); trigP = input.pressed('Mouse0'); rel = input.pressed('KeyR');
+        trig = !wheel.st.open && input.down('Mouse0'); trigP = !wheel.st.open && input.pressed('Mouse0'); rel = input.pressed('KeyR');
       }
       const W = arsenal.weapon, armed = walk && arsenal.armed;
       const aimHeld = armed && input.down('Mouse2');

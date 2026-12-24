@@ -186,6 +186,11 @@ export function createCarAudio() {
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
       o.connect(g); g.connect(master); o.start(); o.stop(t + 0.4);
     },
+    /** A fist through the air. */
+    swish() {
+      if (!ctx) return; const src = ctx.createBufferSource(); src.buffer = noiseBuffer(0.2); const bp = ctx.createBiquadFilter(), t = ctx.currentTime; bp.type = 'bandpass'; bp.Q.value = 1.2; bp.frequency.setValueAtTime(500, t); bp.frequency.exponentialRampToValueAtTime(1700, t + 0.09);
+      const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.09, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.16); src.connect(bp); bp.connect(g); g.connect(master); src.start(); src.stop(t + 0.2);
+    },
     /** One-shot low thud, strength 0..1. */
     thud(strength) {
       if (!ctx || strength <= 0.05) return;

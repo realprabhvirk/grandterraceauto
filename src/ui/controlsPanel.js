@@ -8,7 +8,9 @@ const music = `${k('T')}music ${k('/')}play/pause ${k(', .')}tracks ${k('[ ]')}s
 const PAGES = {
   walk: `<b>On foot</b><br>
     ${k('WASD')}move ${k('Shift')}run ${k('Space')}jump ${k('Ctrl')}crouch<br>
-    ${k('1')}wave ${k('2')}dance ${k('3')}sit ${k('4')}point<br>
+    ${k('left click')}punch (keep clicking for a combo) ${k('right click')}block<br>
+    Hold ${k('Q')}weapon wheel, tap to draw ${k('1-4')}guns ${k('R')}reload<br>
+    Hold ${k('G')}+${k('1-4')}wave, dance, sit, point<br>
     ${k('F')}get in anything ${k('E')}doors ${k('C')}camera ${k('N')}day / night ${k('M')}mute<br>
     ${k('F2')}debug fly cam ${k('F3')}stats ${k('F4')}colliders ${k('?')}hide<br>${music}`,
   drive: `<b>Driving</b><br>

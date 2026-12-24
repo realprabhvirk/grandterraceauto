@@ -196,7 +196,7 @@ export function createThirdPerson({ physics, scene, spawn }) {
       state.camHeight += ((state.crouch ? CAM.crouchHeight : CAM.height) - state.camHeight) * Math.min(1, dt * 8);
       character.animate({
         dt, speed: state.speed, grounded: state.grounded, crouch: state.crouch,
-        action: seated ? seated.pose || 'seated' : state.action, steer: seated ? seated.steer : 0, ...(seated?.pose ? { speed: Math.abs(seated.speed) } : null),
+        action: seated ? seated.pose || 'seated' : state.strike ? state.strike.pose : state.action || (state.guard && state.speed < 0.6 ? 'guard' : null), k: !seated && state.strike ? state.strike.k : null, steer: seated ? seated.steer : 0, ...(seated?.pose ? { speed: Math.abs(seated.speed) } : null),
       });
       if (!active) return;
       // Edge-triggered keys are read per frame (physics may run 0 or 2 steps in a frame).
@@ -210,7 +210,7 @@ export function createThirdPerson({ physics, scene, spawn }) {
       if (state.firstPerson) {
         // First person: eye at the head (head bone hidden), pitch +-85 deg, subtle walk bob.
         state.fpPitch = THREE.MathUtils.clamp(state.fpPitch + look.y * 0.0022, -1.48, 1.48);
-        state.fpFov = THREE.MathUtils.clamp(state.fpFov + input.wheel() * 4, FP_FOV.min, FP_FOV.max);
+        if (!input.wheelOpen) state.fpFov = THREE.MathUtils.clamp(state.fpFov + input.wheel() * 4, FP_FOV.min, FP_FOV.max);
         setFov(camera, state.fpFov * (state.aim?.on ? 0.78 : 1), dt);
         state.bob += dt * state.speed * 2.2;
         character.eyeWorld(camera.position);
@@ -221,7 +221,7 @@ export function createThirdPerson({ physics, scene, spawn }) {
         return;
       }
       state.pitch = THREE.MathUtils.clamp(state.pitch + look.y * 0.0022, CAM.pitchMin, CAM.pitchMax);
-      state.dist = THREE.MathUtils.clamp(state.dist + input.wheel() * 0.6, CAM.min, CAM.max);
+      if (!input.wheelOpen) state.dist = THREE.MathUtils.clamp(state.dist + input.wheel() * 0.6, CAM.min, CAM.max);
       setFov(camera, state.aim?.on ? 52 : 60, dt);
       cameraPose(camera.position, camTarget);
       if (state.jolt > 0.01) { state.jolt *= Math.exp(-dt * 4); camera.position.x += (Math.random() - 0.5) * state.jolt * 0.35; camera.position.y += (Math.random() - 0.5) * state.jolt * 0.3; }

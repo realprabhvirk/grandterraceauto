@@ -10,7 +10,7 @@ import { buildDog } from './dog.js';
 import { MAT } from '../art/materials.js';
 import { PALETTE } from '../art/palette.js';
 import { boxB, merge, paint } from '../utils/geom.js';
-import { G_NPC } from '../physics/physicsWorld.js';
+import { G_NPC, groups, GROUP } from '../physics/physicsWorld.js';
 import { makeRng } from '../utils/rng.js';
 
 const COUNT = 9, SLEEP_DIST = 120, NEAR_DIST = 45; // Phase 5: ~60 people in total across all districts
@@ -170,7 +170,7 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
   /** Gunfire nearby: people within radius cower (some) or run (most). */
   function alarm(pos, radius = 40) {
     for (const o of peds) {
-      if (o.state === 'dead' || o.state === 'down' || o.gone) continue;
+      if (o.state === 'dead' || o.state === 'down' || o.state === 'fight' || o.gone) continue;
       if (Math.hypot(o.pos.x - pos.x, o.pos.z - pos.z) > radius) continue;
       if (o.flee > 2 || o.cower > 0) continue;
       if (o.rng.next() < 0.3) { o.cower = 3 + o.rng.next() * 2; o.action = null; if (o.home?.route) o.workT = 0; }
@@ -187,6 +187,21 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
     alarm(ped.pos, 30);
     return true;
   }
+  /**
+   * Punched by the player: hp down, knocked back. They fight back or run; at zero they are out cold for a while and then get up.
+   * from = { x, y, z, fx, fz, push }. Returns true when this blow knocked them out.
+   */
+  function punch(ped, dmg, from, { down = 9, stagger = 0.4, fights = false, giveUp = 14, tough = 1 } = {}) {
+    if (ped.state === 'dead' || ped.state === 'down') return false;
+    ped.hp -= dmg / (ped.fight ? tough : 1); ped.yaw = Math.atan2(from.x - ped.pos.x, from.z - ped.pos.z); ped.cower = ped.startled = 0; ped.dodge = null;
+    const k = from.push * 0.16, x = ped.pos.x + from.fx * k, z = ped.pos.z + from.fz * k; if (!blockedAt(ped, x, z)) { ped.pos.x = x; ped.pos.z = z; }
+    if (ped.hp <= 0) { ped.hp = 100; ped.fight = null; ped.outFor = down; knockDown(ped, { fx: from.fx, fz: from.fz, speed: 1 }, false); return true; }
+    ped.stagger = stagger; if (!ped.fight && fights) { ped.fight = { t: 0, cd: 0.7, swing: null, back: ped.state === 'home' ? 'home' : 'walk' }; ped.state = 'fight'; } else if (ped.fight) { ped.fight.t = Math.min(ped.fight.t, giveUp * 0.4); ped.fight.swing = null; ped.fight.cd = Math.max(ped.fight.cd, 0.45); } else ped.runAfter = true;
+    if (ped.workTool) ped.workTool.visible = false; alarm(ped.pos, 14); return false;
+  }
+  /** A wall between the person and where a blow would send them. */
+  function blockedAt(ped, x, z) { const dx = x - ped.pos.x, dz = z - ped.pos.z, d = Math.hypot(dx, dz); if (d < 1e-4) return true; return !!physics.world.castRay(new physics.RAPIER.Ray({ x: ped.pos.x, y: ped.pos.y + 1, z: ped.pos.z }, { x: dx / d, y: 0, z: dz / d }), d + 0.35, true, undefined, groups(GROUP.PLAYER, GROUP.STATIC)); }
+  function endFight(ped) { const b = ped.fight?.back || 'walk'; ped.fight = null; ped.state = b; if (b === 'walk') { ped.detour = null; } }
   function revive(ped) {
     ped.hp = 100; ped.gone = false; ped.state = ped.home ? 'home' : 'walk'; ped.downT = 0;
     if (ped.fadeMat) { ped.ch.mesh.material = MAT.skinned; ped.fadeMat.dispose(); ped.fadeMat = null; ped.ch.mesh.castShadow = true; }
@@ -196,7 +211,7 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
     ped.ch.root.rotation.set(0, ped.yaw, 0);
     if (ped.home?.route) { ped.jobIndex = 0; ped.workT = 0; }
   }
-  function knockDown(ped, car) {
+  function knockDown(ped, car, report = true) {
     ped.state = 'down'; ped.downT = 0; ped.dodge = null; ped.action = null;
     if (ped.workTool) ped.workTool.visible = false;
     if (ped.home?.route) ped.workT = 0;
@@ -204,12 +219,12 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
     ped.collider.setEnabled(false);
     ped.pos.x += car.fx * Math.sign(car.speed) * 1.2; ped.pos.z += car.fz * Math.sign(car.speed) * 1.2;
     // Everyone nearby runs off for ~8 s.
-    for (const o of peds) if (o !== ped && o.state !== 'down' && o.state !== 'dead' && o.pos.distanceTo(ped.pos) < 25) { o.flee = 8; o.action = null; o.fleeFrom = ped.pos.clone();
+    for (const o of peds) if (o !== ped && o.state !== 'down' && o.state !== 'dead' && o.state !== 'fight' && o.pos.distanceTo(ped.pos) < 25) { o.flee = 8; o.action = null; o.fleeFrom = ped.pos.clone();
       if (o.home) { o.flee = 5; o.state = 'home'; if (o.home.route) o.workT = 0; continue; }
       o.state = 'walk';
       const L = graph.lines[o.li], a = L[Math.min(L.length - 1, o.idx + 1)], b = L[Math.max(0, o.idx - 1)];
       o.dir = Math.hypot(a.x - ped.pos.x, a.z - ped.pos.z) > Math.hypot(b.x - ped.pos.x, b.z - ped.pos.z) ? 1 : -1; }
-    hitListeners.forEach((f) => f({ ped, car }));
+    if (report) hitListeners.forEach((f) => f({ ped, car }));
   }
 
   function update(dt, { focus, player, cars }) {
@@ -245,15 +260,21 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
       }
       if (ped.state === 'down') {
         ped.downT += dt;
-        const k = ped.downT < 0.35 ? ped.downT / 0.35 : ped.downT < 4 ? 1 : Math.max(0, 1 - (ped.downT - 4) / 0.6);
+        const lie = ped.outFor || 4, k = ped.downT < 0.35 ? ped.downT / 0.35 : ped.downT < lie ? 1 : Math.max(0, 1 - (ped.downT - lie) / 0.6);
         ped.ch.root.position.copy(ped.pos);
         ped.ch.root.rotation.set(-k * 1.45, ped.yaw, 0);
         ped.ch.root.visible = ped.downT > 0.6 || Math.floor(ped.downT * 12) % 2 === 0; // hurt flash
         ped.ch.animate({ dt, speed: 0, grounded: true, crouch: false, action: null, steer: 0 });
-        if (ped.downT > 4.6) { ped.state = ped.home ? 'home' : 'walk'; ped.ch.root.rotation.set(0, ped.yaw, 0); ped.collider.setEnabled(true); }
+        if (ped.downT > lie + 0.6) { ped.outFor = 0; ped.punched = false; ped.state = ped.home ? 'home' : 'walk'; ped.ch.root.rotation.set(0, ped.yaw, 0); ped.collider.setEnabled(true); }
         continue;
       }
       if (ped.flee > 0) ped.flee -= dt;
+      // --- Fists: reel from a blow, then hit back or run --------------------------------------
+      if (ped.stagger > 0) { ped.stagger -= dt; finishPed(ped, dt, dist, 0, 'hurt', 1 - ped.stagger / 0.42); if (ped.stagger <= 0 && ped.runAfter) { ped.runAfter = false; if (player) fleeFrom(ped, player); } continue; }
+      if (ped.state === 'fight') {
+        const b = api.brawl?.(ped, dt, (o, x, z, v, h) => stepToward(o, x, world.terrain.getHeight(x, z) + 0.05, z, v, h));
+        if (!b || ped.fight.over) { endFight(ped); if (player) fleeFrom(ped, player, 6); } else { finishPed(ped, dt, dist, b.speed, b.action, b.k); continue; }
+      }
 
       // --- Home roles: hold a spot or follow a work route; react first, then return.
       if (ped.home) {
@@ -353,7 +374,7 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
   }
 
   /** Visuals + collider (+ the dog). Animate every frame up close, every 3rd frame further out. */
-  function finishPed(ped, dt, dist, speed, action) {
+  function finishPed(ped, dt, dist, speed, action, k = null) {
     if (ped.home?.route) ped.jobAction = action;
     if (ped.workTool) ped.workTool.visible = action === 'farmWork' || action === 'maintenance';
     ped.ch.root.position.copy(ped.pos);
@@ -362,19 +383,19 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
     ped.animAcc += dt;
     ped.frame++;
     if (dist < NEAR_DIST || ped.frame % 3 === 0) {
-      ped.ch.animate({ dt: ped.animAcc, speed, grounded: true, crouch: false, action, steer: 0 });
+      ped.ch.animate({ dt: ped.animAcc, speed, grounded: true, crouch: false, action, k, steer: 0 });
       ped.animAcc = 0;
     }
     ped.dog?.update(dt, { x: ped.pos.x, y: ped.pos.y, z: ped.pos.z, yaw: ped.yaw, speed, hand: ped.ch.bones.rElbow, visible: true, near: dist < 18 });
   }
 
-  return {
+  const api = {
     peds,
     graph,
     update,
     /** Debug: count awake / waving etc. */
     onHit(f) { hitListeners.push(f); },
-    shoot, alarm, revive,
+    shoot, punch, alarm, revive, brawl: null,
     onScare(f) { scareListeners.push(f); },
     stats() {
       const roles = {}; let original = 0;
@@ -382,4 +403,5 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
       return { roles, original, total: peds.length, awake: peds.filter((p) => p.ch.root.visible).length, paused: peds.filter((p) => p.state === 'pause').length, down: peds.filter((p) => p.state === 'down').length, fleeing: peds.filter((p) => p.flee > 0).length };
     },
   };
+  return api;
 }

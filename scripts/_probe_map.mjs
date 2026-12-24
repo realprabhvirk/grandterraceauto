@@ -1,0 +1,11 @@
+import { chromium } from 'playwright'; import fs from 'node:fs';
+const b = await chromium.launch({ channel: 'msedge', headless: true, args: ['--use-angle=d3d11'] }), p = await b.newPage({ viewport: { width: 960, height: 540 } });
+await p.goto(process.env.GTA_URL + '?cam=player&shot'); await p.waitForFunction(() => window.__gta?.ready, null, { timeout: 90000 });
+const url = await p.evaluate(async () => {
+  const g = __gta, { MAP, WATER_Y } = await import('/src/world/terrain.js'), S = 0.7, W = Math.round(2560 * S), H = Math.round(1100 * S), c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d'), im = x.createImageData(W, H);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const h = g.world.terrain.getHeight(MAP.x0 + i / S, MAP.z0 + j / S), k = (j * W + i) * 4, t = Math.max(0, Math.min(1, (h + 12) / 70)); im.data[k] = h < WATER_Y ? 40 : 60 + t * 190; im.data[k + 1] = h < WATER_Y ? 110 : 120 + t * 100; im.data[k + 2] = h < WATER_Y ? 200 : 60 + t * 170; im.data[k + 3] = 255; if (Math.abs(h % 5) < 0.12) { im.data[k] *= 0.8; im.data[k + 1] *= 0.8; im.data[k + 2] *= 0.8; } } x.putImageData(im, 0, 0);
+  const X = (v) => (v - MAP.x0) * S, Z = (v) => (v - MAP.z0) * S; x.strokeStyle = '#222'; for (const r of g.world.network.roads || []) { x.lineWidth = (r.halfW || 4) * 2 * S; x.beginPath(); r.samples.forEach((s, i) => (i ? x.lineTo(X(s.x), Z(s.z)) : x.moveTo(X(s.x), Z(s.z)))); x.stroke(); }
+  x.fillStyle = 'rgba(220,40,40,.8)'; g.physics.world.forEachCollider((q) => { const e = q.shape.halfExtents, t = q.translation(); if (e && e.x < 80 && e.z < 80) x.fillRect(X(t.x - e.x), Z(t.z - e.z), e.x * 2 * S + 1, e.z * 2 * S + 1); });
+  x.fillStyle = '#fff'; x.font = '11px Arial'; for (let v = -1500; v <= 1000; v += 100) { x.fillText(v, X(v), 10); x.fillRect(X(v), 0, 1, 4); } for (let v = -800; v <= 300; v += 100) { x.fillText(v, 0, Z(v) + 4); x.fillRect(0, Z(v), 6, 1); } for (const q of g.world.places) x.fillText(q.label.slice(0, 18), X(q.x), Z(q.z)); return [c.toDataURL('image/png'), MAP.x0, MAP.z1, WATER_Y];
+});
+fs.writeFileSync('shots/map.png', Buffer.from(url[0].split(',')[1], 'base64')); console.log(url.slice(1)); await b.close();

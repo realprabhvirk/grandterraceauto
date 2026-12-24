@@ -1548,7 +1548,7 @@ try {
     await fresh();
     const r = await ev(async () => {
       const g = window.__gta, S = g.traffic.service, wait = (ms) => new Promise((q) => setTimeout(q, ms));
-      const P = g.peds.peds, out = { peds: P.length, acts: {} };
+      const P = g.peds.peds, out = { peds: P.filter((p) => p.cohort === 'original').length, acts: {} }; // farm and power workers are counted in the vibe section
       for (const p of P) if (p.home?.action) out.acts[p.home.action] = (out.acts[p.home.action] || 0) + 1;
       out.stopWaiters = P.filter((p) => p.home && (g.world.town.stops || []).some((s) => Math.hypot(s.x + 2.2 - p.home.x, s.z - p.home.z) < 0.1)).length;
       out.stops = (g.world.town.stops || []).length;

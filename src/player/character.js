@@ -55,6 +55,11 @@ export function createCharacter(outfit = PLAYER_OUTFIT, { shadow = true, name = 
     lhx: 0, lhz: 0, lkx: 0, rhx: 0, rhz: 0, rkx: 0,
   });
   const cur = zero();
+  /** Fists up: left foot forward, chin down. */
+  const guard = (p) => { p.torsoY = -0.35; p.headY = 0.3; p.torsoX = 0.14; p.rootY = -0.07; p.lsx = -1.15; p.lsz = -0.05; p.lex = -1.75; p.rsx = -0.95; p.rsz = 0.12; p.rex = -2.05; p.lhx = -0.32; p.lkx = 0.3; p.rhx = 0.22; p.rkx = 0.34; return p; };
+  /** 0 at rest, 1 when the blow lands (45 %), back to 0. */
+  const strike = (k) => (k < 0.45 ? Math.sin((k / 0.45) * Math.PI / 2) : Math.cos(((k - 0.45) / 0.55) * Math.PI / 2));
+  const mix = (p, q, e) => { for (const n in q) p[n] += (q[n] - p[n]) * e; return p; };
   let phase = 0, t = idlePhase;
 
   function target(s) {
@@ -169,6 +174,13 @@ export function createCharacter(outfit = PLAYER_OUTFIT, { shadow = true, name = 
         p.headX = 0.3; p.torsoX = 0.06;
         return p;
       }
+      case 'guard': return guard(p);
+      case 'jab': return mix(guard(p), { lsx: -1.62, lsz: 0.02, lex: -0.04, torsoY: -0.62, torsoX: 0.2, rootY: -0.1, lhx: -0.45 }, strike(s.k ?? 0));
+      case 'cross': return mix(guard(p), { rsx: -1.62, rsz: 0.1, rex: -0.03, torsoY: 0.62, headY: -0.45, torsoX: 0.24, rootY: -0.1, rhx: 0.34, lhx: -0.42 }, strike(s.k ?? 0));
+      case 'hook': return mix(guard(p), { lsx: -1.45, lsz: 0.9 - 1.5 * Math.min(1, (s.k ?? 0) * 2), lex: -1.35, torsoY: 0.85, headY: -0.6, rootY: -0.12 }, strike(s.k ?? 0));
+      case 'kick': return mix(guard(p), { rhx: -1.55, rkx: 0.12, rhz: -0.05, lhx: 0.12, lkx: 0.12, torsoX: -0.42, headX: 0.3, torsoY: 0.2, lsz: 0.5, rsz: -0.5, rsx: -0.5, hipsX: -0.12 }, strike(s.k ?? 0));
+      case 'block': { guard(p); p.lsx = p.rsx = -1.75; p.lex = p.rex = -2.15; p.lsz = -0.12; p.rsz = 0.12; p.torsoX = 0.3; p.headX = 0.3; p.torsoY = 0; p.headY = 0; p.rootY = -0.13; return p; }
+      case 'hurt': { const e = Math.sin(Math.min(1, s.k ?? 0) * Math.PI); p.torsoX = -0.4 * e; p.headX = -0.45 * e; p.headY = 0.4 * e; p.torsoY = 0.3 * e; p.lsz = 0.5 * e + 0.08; p.rsz = -0.5 * e - 0.08; p.lsx = p.rsx = -0.4 * e; p.lhx = 0.2 * e; p.rkx = 0.3 * e; return p; }
       case 'grab': {
         // Police officer reaching for the player.
         p.lsx = p.rsx = -1.35; p.lsz = -0.1; p.rsz = 0.1; p.lex = p.rex = -0.35; p.torsoX = 0.12;
@@ -250,7 +262,7 @@ export function createCharacter(outfit = PLAYER_OUTFIT, { shadow = true, name = 
      */
     animate(s) {
       const tgt = target(s);
-      const a = 1 - Math.exp(-s.dt * (s.action === 'seated' ? 20 : 11));
+      const a = 1 - Math.exp(-s.dt * (s.k != null && s.action ? 42 : s.action === 'seated' ? 20 : 11));
       for (const key in cur) cur[key] += (tgt[key] - cur[key]) * a;
       apply();
     },

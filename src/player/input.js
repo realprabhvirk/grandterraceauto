@@ -43,7 +43,8 @@ export function createInput(dom) {
   for (const g of ['gesturestart', 'gesturechange', 'gestureend']) window.addEventListener(g, (e) => e.preventDefault(), { passive: false });
   window.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 
-  return {
+  const api = {
+    wheelOpen: false, wheelMouse: { x: 0, y: 0 },
     down: (code) => !locked && (keys.has(code) || virtual.has(code)),
     pressed: (code) => !locked && pressed.has(code),
     /** Raw key state (ignores the cutscene lock). */
@@ -59,6 +60,7 @@ export function createInput(dom) {
     look(dt) {
       let x = dx, y = dy;
       dx = dy = 0;
+      if (api.wheelOpen) { api.wheelMouse.x += x; api.wheelMouse.y += y; return { x: 0, y: 0 }; } // the weapon wheel has the mouse
       if (locked) return { x: 0, y: 0 };
       const k = 520 * dt;
       if (keys.has('ArrowLeft')) x -= k;
@@ -74,4 +76,5 @@ export function createInput(dom) {
     peekWheel() { return wheel; },
     endFrame() { pressed.clear(); },
   };
+  return api;
 }
