@@ -26,7 +26,7 @@ export function createWeaponWheel({ arsenal, input, controls, audio }) {
     st, slots, el, get timeScale() { return st.open ? WHEEL.slow : 1; },
     /** rdt = real seconds. can = on foot, free to change weapon. Returns true when a quick tap asks to draw / holster. */
     update(rdt, can) {
-      if (!can) { if (st.open) close(false); st.t = 0; return false; } const down = input.down('KeyQ');
+      if (!can) { if (st.open) close(false); st.t = 0; return false; } const down = input.down('KeyQ'), flick = !down && st.t === 0 && !st.open && input.pressed('KeyQ'); if (flick) return true;
       if (st.open) {
         const m = input.wheelMouse; st.x += m.x; st.y += m.y; m.x = m.y = 0; const l = Math.hypot(st.x, st.y); if (l > 160) { st.x *= 160 / l; st.y *= 160 / l; }
         let pick = st.pick; if (l > WHEEL.dead) pick = Math.round(((Math.atan2(st.x, -st.y) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2 / n)) % n; const w = input.wheel(); if (Math.abs(w) > 0.4) { pick = (st.pick + Math.sign(w) + n) % n; st.x = st.y = 0; } if (pick !== st.pick) { st.pick = pick; paint(); audio.gunClick?.('dry', 0.25); }

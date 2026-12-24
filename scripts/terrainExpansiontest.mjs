@@ -45,7 +45,7 @@ try {
   for(const z of [-195,-195.001,-194.999]){const x=-199.999,h=t.getHeight(x,z),ray=new g.RAPIER.Ray({x,y:h+10,z},{x:0,y:-1,z:0});boundaryReference.push({x,z,old:referenceWorld.castRay(ray,30,true)?.timeOfImpact??null,current:g.physics.world.castRay(ray,30,true,undefined,undefined,undefined,undefined,c=>g.physics.tagOf(c.handle).type==='terrain')?.timeOfImpact??null});}
   referenceWorld.free();
   let triangles=0,vertices=0,vertexErrors=0,shadowLights=0;
-  t.mesh.traverse(m=>{if(!m.isMesh)return;const p=m.geometry.attributes.position;triangles+=p.count/3;vertices+=p.count;
+  t.mesh.traverse(m=>{if(!m.isMesh)return;const p=m.geometry.attributes.position;triangles+=(m.geometry.index?m.geometry.index.count:p.count)/3;vertices+=p.count;
    for(let k=0;k<p.count;k++){const ix=Math.round((p.getX(k)-MAP.x0)/MAP.cell),iz=Math.round((p.getZ(k)-MAP.z0)/MAP.cell);if(p.getY(k)!==t.heights[iz*(MAP.nx+1)+ix])vertexErrors++;}
   });
   g.scene.traverse(o=>{if(o.isLight && o.castShadow)shadowLights++;});

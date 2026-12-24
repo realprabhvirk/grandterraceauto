@@ -187,3 +187,5 @@ One line per judgment call made during the autonomous build.
 - 022: only the mission needs 80 % to go home; afterwards the jet and your own aircraft go both ways.
 - 022: shop windows keep their painted rooms, so real interiors are drawn only from the door; that pays for the detail inside.
 - 022: the loading pictures are made from the game (scripts/slides.mjs) with a cut-out in front of a scene; the owner's art replaces files in public/loading.
+- 022: voices are made on this computer with Kokoro (owner asked for it); each character is one voice or a blend of two. No line leaves the computer, and the 353 MB model stays out of git.
+- 022: police on a call go through red lights slowly and other traffic pulls over; before, they queued with everybody else.

@@ -61,7 +61,10 @@ export function buildTownProps({ plan, rng, chunk, atlas, avoid }) {
   lights.forEach((l, i) => { const m = new THREE.Matrix4(); poleMesh.getMatrixAt(i, m); headMesh.setMatrixAt(i, m); });
   headMesh.count = lights.length; headMesh.computeBoundingSphere();
   group.add(headMesh);
-  defs.push({ name: 'townLight', meshes: [{ mesh: poleMesh, mode: 'follow' }, { mesh: headMesh, mode: 'hide' }], items: lights, r: 0.12, h: 7, toughness: 8, carDamage: 20, sparks: true });
+  // The light they throw on the road, under the end of the arm (same soft pool as the suburb's lamps).
+  const glow = new THREE.InstancedMesh(new THREE.CircleGeometry(8, 22).rotateX(-Math.PI / 2).translate(0, 0.07, 1.85), MAT.pool, Math.max(1, lights.length)); glow.renderOrder = 4;
+  lights.forEach((l, i) => { const m = new THREE.Matrix4(); headMesh.getMatrixAt(i, m); glow.setMatrixAt(i, m); }); glow.count = lights.length; glow.computeBoundingSphere(); group.add(glow);
+  defs.push({ name: 'townLight', meshes: [{ mesh: poleMesh, mode: 'follow' }, { mesh: headMesh, mode: 'hide' }, { mesh: glow, mode: 'hide' }], items: lights, r: 0.12, h: 7, toughness: 8, carDamage: 20, sparks: true });
 
   // --- Bins (public litter bins at corners and bus stops) ---------------------------------------
   const bins = [];

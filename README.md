@@ -63,6 +63,8 @@ inspired by Woodlands Estate, Waterford QLD, built around the hero house
   - **Dubai**: unlocks with the $34 from SL Cleaner and Claude Pro. Flown there by private jet (film), photograph and film expensive things, post
     them, fill the **Larp Meter** to 80 %, fly home. Supercars, jet skis, yachts, a charter helicopter, rooftop pool, a 299 m viewing deck, mall,
     gold, dinner, jet cabin. No police, no guns, no crime. After the mission you can also fly your own aircraft east to get there.
+  - **Voices**: Harmz, Sunny, SL Cleaner and others speak their lines, and Harmz comments on what he does. Recordings are in `public/voices`
+    (made on this computer with Kokoro by `tools/voices/make.mjs`; put your own in `public/voices/own`, see the README there).
 - **Lakes, a river, boats, swimming; fist fighting and a weapon wheel; drive any vehicle** (tractors, harvester, buses, tanks, helicopters...).
 - **Menus**: every menu shares `src/ui/uiStyle.js`; food places hand over a printed menu, clothes are tried on live, guns turn on the counter.
 
@@ -198,7 +200,7 @@ See [the world plan](docs/WORLD_PLAN.md) and [street list](docs/STREETS.md).
 ## Self-tests (Playwright driving the installed Microsoft Edge - no browser download)
 
 ```powershell
-.\dev.cmd node scripts/storytest.mjs     # the story (parts: clock phone yahu cleaner jobs camera dubai)
+.\dev.cmd node scripts/storytest.mjs     # the story (parts: clock phone yahu voice cleaner jobs camera dubai)
 .\dev.cmd node scripts/menutest.mjs      # loading screen, slideshow, start menu, save and continue, pause menu
 .\dev.cmd node scripts/camtest.mjs       # every vehicle camera on six kinds of vehicle
 .\dev.cmd node scripts/vehicletest.mjs   # drive and take everything (parts: drive take arms); boats are in watertest

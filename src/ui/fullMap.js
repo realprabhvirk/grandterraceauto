@@ -20,6 +20,7 @@ export function createMapUI({ world, minimap, nav, input, canvas: gameCanvas, ge
   box.className = 'gta-panel';
   box.style.cssText += 'position:absolute;left:0;top:0;width:100vw;height:100vh;padding:0;overflow:hidden;pointer-events:auto;touch-action:none;cursor:crosshair';
   const cv = document.createElement('canvas');
+  cv.dataset.map = 'full';
   cv.style.cssText = 'width:100%;height:100%;display:block;touch-action:none';
   const help = document.createElement('div');
   help.style.cssText = `position:absolute;left:20px;bottom:18px;font:${UI.font};display:flex;gap:18px;color:${UI.text};text-shadow:0 1px 2px #000;pointer-events:none`;

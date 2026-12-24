@@ -11,6 +11,15 @@ Timestamped log of the autonomous Phase 1 build.
 
 ## CODEX LOG
 
+### 24 Dec 2026 ~20:20 - Task 022.14 (Claude): voices, sirens, small fixes
+- **Voices**: 63 lines for Harmz, Sunny, SL Cleaner, the waiter, the jeweller and the delivery customers, made here with Kokoro (tools/voices ->
+  public/voices, 1.3 MB). src/story/voice.js plays them, the subtitle stays as long as the voice, music steps back, the speaker nods and gestures;
+  src/story/barks.js gives Harmz remarks (stealing, stars, tanks, planes, swimming, food...). `storytest voice` passes. Nobody has listened to them yet.
+- **Police** on a call go through red lights at 9 m/s and overtake; other traffic pulls over. Before, they waited at the lights.
+- **Fixed**: a very quick tap of Q could be missed (meleetest passes twice in a row). Dubai has its own sounds, light pools under lamps at night.
+- **Tests corrected**: phase5test map picked the speedometer canvas; terrainExpansiontest counted triangles as if nothing was indexed; materialstest
+  wanted instanced glass, which has no users since windows became rooms; snap.sh forgot the loading, phone and voices folders (menutest failed on it).
+
 ### 24 Dec 2026 ~19:00 - Task 022.7-.13 (Claude): story, Dubai, menus
 - **Fixed, and mine**: since 141bab0 a comment in src/world/scatter.js swallowed `m.frustumCulled = false`, so instanced models (City Hall, trees, shop
   fronts...) vanished from some angles. The draw-call figures logged in the entry below were flattered by it. Measured again after the fix:

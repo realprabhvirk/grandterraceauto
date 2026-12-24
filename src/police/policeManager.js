@@ -300,7 +300,7 @@ export function createPolice({ scene, physics, world, traffic, vehicles, control
     nearestLanePoint, routeTo, spawnOne, despawn, reset, bust,
     onEvent(f) { listeners.push(f); },
     /** Obstacles for traffic. */
-    movers() { return cars.map((c) => ({ x: c.pos.x, z: c.pos.z, speed: c.v, len: c.cfg.L })); },
+    movers() { return cars.map((c) => ({ x: c.pos.x, z: c.pos.z, speed: c.v, len: c.cfg.L, siren: wanted.stars > 0 && !c.crewOut && !c.dead })); },
     update(dt) {
       if (st.busted) {
         foot.update(dt, { target: playerPos() });
@@ -362,6 +362,7 @@ export function createPolice({ scene, physics, world, traffic, vehicles, control
       const extra = [...traffic.cars.map((t) => ({ self: null, x: t.pos.x, z: t.pos.z, speed: t.v, len: t.cfg.L })), ...vehicles.cars.filter((v) => !v.impounded).map((v) => ({ x: v.position.x, z: v.position.z, speed: Math.abs(v.body.state.speed), len: v.cfg.L, parked: v !== vehicles.active && Math.abs(v.body.state.speed) < 0.5 }))];
       for (const c of cars) {
         const obstacles = [...extra, ...cars.filter((o) => o !== c).map((o) => ({ x: o.pos.x, z: o.pos.z, speed: o.v, len: o.cfg.L }))];
+        c.urgent = stars > 0;
         c.update(dt, { ...ctxBase, obstacles });
       }
       wheels.instanceMatrix.needsUpdate = true;

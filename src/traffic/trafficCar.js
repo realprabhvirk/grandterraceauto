@@ -79,11 +79,15 @@ export class TrafficCar {
 
     // --- Obstacles ahead: keep a gap, swing out round parked cars ------------------------
     const fx = P0.tx, fz = P0.tz, rx = -fz, rz = fx; // right of travel
-    let latWant = 0, gapV = Infinity, blockedByPlayer = false;
+    let latWant = 0, gapV = Infinity, blockedByPlayer = false, yieldTo = false;
     for (const o of ctx.obstacles) {
       if (o.self === this) continue;
       const dx = o.x - P0.x, dz = o.z - P0.z;
       const ahead = dx * fx + dz * fz, lat = dx * rx + dz * rz;
+      // A siren close by, from either end: over to the kerb and slow down until it has gone.
+      if (o.siren && !this.isPolice && Math.abs(ahead) < 38 && Math.abs(lat) < 8) { yieldTo = true; if (ahead < 0) continue; }
+      // On a call: pull out to the right of whoever is in the way.
+      if (this.urgent && !o.player && ahead > 0 && ahead < 30 && lat < 1.2 && lat > -3) latWant = 1.5;
       if (ahead < 0 || ahead > 26) continue;
       if (o.parked && Math.abs(lat) < 2.4 && ahead < 20) { latWant = lat < 0 ? 2.3 : -2.3; continue; } // pass on the side away from it
       if (Math.abs(lat - this.latOff) > 1.9) continue;
@@ -91,14 +95,15 @@ export class TrafficCar {
       const v = Math.max(0, (gap - 2.5) * 0.9 + Math.max(0, o.speed || 0) * 0.6);
       if (v < gapV) { gapV = v; blockedByPlayer = !!o.player; }
     }
+    if (yieldTo) { latWant = -1.35; target = Math.min(target, 3.5); }
     target = Math.min(target, gapV);
-    this.latOff += (latWant - this.latOff) * Math.min(1, dt * 1.4);
+    this.latOff += (latWant - this.latOff) * Math.min(1, dt * (this.urgent ? 2.6 : 1.4));
 
     // --- Give way when pulling out of a side road ------------------------------------------
     if (this.lane.giveWay && this.s < 1.5) {
       const gw = this.lane.giveWay;
       const busy = ctx.obstacles.some((o) => o.self !== this && !o.parked && Math.hypot(o.x - gw.x, o.z - gw.z) < 16 && (o.speed || 0) > 0.5);
-      if (busy) target = 0;
+      if (busy) target = this.urgent ? Math.min(target, 6) : 0;
     }
 
     // --- Traffic lights: stop at the line on red / amber (amber: go if too close to stop) ----
@@ -107,8 +112,8 @@ export class TrafficCar {
     if (sig) {
       const light = sig.j[sig.axis], dist = this.lane.len - this.s - 0.8;
       if (light !== 'green' && dist > -0.3 && dist < 45 && !(light === 'amber' && dist < this.v * 1.1)) {
-        target = dist < 0.4 ? 0 : Math.min(target, Math.sqrt(2 * 3.5 * (dist - 0.4))); // brake to stop at the line
-        this.atRed = true;
+        if (this.urgent) target = Math.min(target, 9); // lights and siren: slow, look, go
+        else { target = dist < 0.4 ? 0 : Math.min(target, Math.sqrt(2 * 3.5 * (dist - 0.4))); this.atRed = true; } // brake to stop at the line
       }
     }
 

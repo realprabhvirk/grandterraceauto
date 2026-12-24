@@ -258,6 +258,7 @@ export function createCharacter(outfit = PLAYER_OUTFIT, { shadow = true, name = 
   }
   apply();
 
+  let talkT = 0, talkP = 0;
   return {
     root,
     mesh,
@@ -272,8 +273,11 @@ export function createCharacter(outfit = PLAYER_OUTFIT, { shadow = true, name = 
     /**
      * @param s { dt, speed, grounded, crouch, action: null|'wave'|'dance'|'sit'|'point'|'look'|'phone'|'seated'|'farmWork', steer }
      */
+    /** Move like somebody speaking for this many seconds. */
+    talk(sec) { talkT = sec; },
     animate(s) {
       const tgt = target(s);
+      if (talkT > 0) { talkT -= s.dt; talkP += s.dt; const e = Math.min(1, talkT * 3); tgt.headX += (Math.sin(talkP * 8.5) * 0.05 + Math.sin(talkP * 3.1) * 0.05) * e; tgt.headY += Math.sin(talkP * 2.3) * 0.09 * e; tgt.headZ += Math.sin(talkP * 1.7) * 0.05 * e; if (!s.speed) { tgt.rsx -= (0.35 + Math.sin(talkP * 4.2) * 0.22) * e; tgt.rex -= (0.7 + Math.sin(talkP * 5.1) * 0.25) * e; } }
       const a = 1 - Math.exp(-s.dt * (s.k != null && s.action ? 42 : s.action === 'seated' ? 20 : 11));
       for (const key in cur) cur[key] += (tgt[key] - cur[key]) * a;
       apply();

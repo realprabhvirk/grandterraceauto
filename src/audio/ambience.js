@@ -4,8 +4,15 @@
 //   stadium gate). Levels ease toward the targets for the player's position each frame.
 // Zones are measured from the district rectangles (cheap), see zoneLevels().
 
+import { WATER } from '../world/waterConfig.js';
+const LAKES = WATER.lakes;
+
 /** Target levels 0..1 for a position + time of day. */
 export function zoneLevels(p, dusk = 0) {
+  if (p.x > 4000) { // Dubai (src/dubai/dubaiConfig.js, local metres): the sea along the south, cars on the boulevards, voices at the mall and the quay
+    const u = p.x - 6000, v = p.z, near = (x, z, r) => Math.max(0, 1 - Math.hypot(u - x, v - z) / r), sea = Math.max(0, Math.min(1, (v - 60) / 70)), town = v > -260 && v < 90 && Math.abs(u) < 380 ? 1 : 0.15, up = Math.min(1, Math.max(0, (p.y - 30) / 60));
+    return { wind: 0.25 + up * 0.7, birds: 0, waves: sea * (1 - up), traffic: town * 0.7 * (1 - sea * 0.5) * (1 - up * 0.7), crickets: dusk * 0.12, crowd: Math.max(near(-236, 0, 60), near(74, 86, 45) * 0.8, near(236, 24, 40) * 0.6) * (1 - up) };
+  }
   const inRect = (x0, x1, z0, z1, m) => {
     const dx = Math.max(x0 - p.x, 0, p.x - x1), dz = Math.max(z0 - p.z, 0, p.z - z1);
     return Math.max(0, 1 - Math.hypot(dx, dz) / m);
@@ -18,7 +25,7 @@ export function zoneLevels(p, dusk = 0) {
   return {
     wind: Math.max(0.25, suburb) * 0.8,
     birds: suburb * day * (1 - beach),
-    waves: beach,
+    waves: Math.max(beach, ...LAKES.map((l) => inRect(l.x0 + 25, l.x1 - 25, l.z0 + 25, l.z1 - 25, 45) * 0.32)), // lakes lap quietly
     traffic: city * (1 - beach * 0.6),
     crickets: dusk * Math.max(suburb, 0.3) * (1 - city * 0.7),
     crowd: crowd * (1 - dusk * 0.5),

@@ -338,7 +338,7 @@ renderer.setAnimationLoop(() => {
   melee.update(dt); weapons.update(dt, rdt); // guns: input, IK hold pose, hitscan, effects, viewmodel
   // Music follows real time even when the map pauses the world or a cutscene slows it.
   const musicDriving = controls.mode === 'drive' && !!controls.car && !controls.car.dead;
-  music.update(rdt, musicDriving, cutscene.active);
+  music.update(rdt, musicDriving, cutscene.active || story.voice.speaking); // music steps back while somebody talks
   musicUi.update(rdt, musicDriving, controls.input.pointerLocked, controls.cameraMode === 'cinematic', cutscene.active, musicMenuOpen());
   story.update(dt, rdt); // before the pictures are drawn, after everything moved
   controls.input.endFrame();

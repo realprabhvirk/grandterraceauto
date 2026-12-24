@@ -179,7 +179,7 @@ try {
       await new Promise((q) => setTimeout(q, 300));
       g.combat.damageCar(car, 500);
       await new Promise((q) => setTimeout(q, 800));
-      const mid = { mode: g.controls.mode, burning: !!g.combat.burning, flames: car.dmg?.flames.visible, msg: document.body.innerText.includes('Car on fire') };
+      const mid = { mode: g.controls.mode, burning: !!g.combat.burning, flames: car.dmg?.flames.visible, msg: /car on fire/i.test(document.body.innerText) };
       const t0 = performance.now();
       while (g.controls.mode === 'drive' && performance.now() - t0 < 8000) await new Promise((q) => setTimeout(q, 100));
       const tEject = (performance.now() - t0) / 1000 + 0.8;
@@ -1018,7 +1018,7 @@ try {
     check('Tab: minimap -> full map (overlay, pointer lock released, world paused)', m.mode === 1 && opened.mode === 2 && opened.open && opened.overlay && !opened.locked && opened.moved < 0.01, { start: m, opened });
     // Click on the map at the screen position of a world point near the town centre.
     const target = { x: 505, z: -60 };
-    const sp = await ev((t) => { const M = window.__gta.mapUI; M.st.scale = 2; M.st.cx = t.x + 20; M.st.cz = t.z + 10; M.draw(); const [sx, sy] = M.toScreen(t.x, t.z), r = M.st && document.querySelector('canvas[style*="100%"]').getBoundingClientRect(); return { x: r.left + sx, y: r.top + sy }; }, target);
+    const sp = await ev((t) => { const M = window.__gta.mapUI; M.st.scale = 2; M.st.cx = t.x + 20; M.st.cz = t.z + 10; M.draw(); const [sx, sy] = M.toScreen(t.x, t.z), r = M.st && document.querySelector('canvas[data-map="full"]').getBoundingClientRect(); return { x: r.left + sx, y: r.top + sy }; }, target);
     await page.mouse.click(sp.x, sp.y);
     await wait(200);
     const wp = await ev(() => ({ wp: window.__gta.nav.waypoint, route: window.__gta.nav.route.length, beacon: window.__gta.scene.getObjectByName('waypoint-beacon')?.visible }));
@@ -1026,7 +1026,7 @@ try {
     check('click sets a waypoint at the matching world spot (<10 m) with a route (map only, no beacon)', off < 10 && wp.route > 2 && !wp.beacon, { off: +off.toFixed(1), ...wp });
     // Wheel + pinch zoom the map, never the page.
     const z = await ev(() => {
-      const M = window.__gta.mapUI, box = document.querySelector('canvas[style*="100%"]').parentElement, s0 = M.st.scale;
+      const M = window.__gta.mapUI, box = document.querySelector('canvas[data-map="full"]').parentElement, s0 = M.st.scale;
       const e1 = new WheelEvent('wheel', { deltaY: -200, cancelable: true, bubbles: true, clientX: 400, clientY: 300 }); box.dispatchEvent(e1);
       const e2 = new WheelEvent('wheel', { deltaY: -30, ctrlKey: true, cancelable: true, bubbles: true, clientX: 400, clientY: 300 }); box.dispatchEvent(e2);
       return { s0, s1: M.st.scale, prevented: e1.defaultPrevented && e2.defaultPrevented, scale: window.visualViewport ? window.visualViewport.scale : 1 };
@@ -1046,7 +1046,7 @@ try {
     const cleared = await ev(() => ({ wp: window.__gta.nav.waypoint, route: window.__gta.nav.route.length }));
     check('right-click clears the waypoint', cleared.wp === null && cleared.route === 0, cleared);
     // Marker snap: click on the hospital marker.
-    const hs = await ev(() => { const M = window.__gta.mapUI, pl = window.__gta.world.places.find((p) => p.kind === 'hospital'), [sx, sy] = M.toScreen(pl.x, pl.z), r = document.querySelector('canvas[style*="100%"]').getBoundingClientRect(); return { x: r.left + sx + 6, y: r.top + sy + 4, px: pl.x, pz: pl.z }; });
+    const hs = await ev(() => { const M = window.__gta.mapUI, pl = window.__gta.world.places.find((p) => p.kind === 'hospital'), [sx, sy] = M.toScreen(pl.x, pl.z), r = document.querySelector('canvas[data-map="full"]').getBoundingClientRect(); return { x: r.left + sx + 6, y: r.top + sy + 4, px: pl.x, pz: pl.z }; });
     await page.mouse.click(hs.x, hs.y); await wait(150);
     const snap = await ev(() => window.__gta.nav.waypoint);
     check('clicking a marker snaps the waypoint to that place', snap && Math.abs(snap.x - hs.px) < 0.01 && Math.abs(snap.z - hs.pz) < 0.01 && !!snap.label, snap);
@@ -1097,7 +1097,7 @@ try {
       g.mapUI.setMode(2); await wait(200);
       const fmFar = g.mapUI.st.markers.find((m) => m.kind === 'guns'), scale = g.mapUI.st.scale;
       // Clicking the marker snaps the waypoint to the shop.
-      const cvs = document.querySelector('canvas[style*="100%"]').getBoundingClientRect();
+      const cvs = document.querySelector('canvas[data-map="full"]').getBoundingClientRect();
       g.mapUI.clickAt(cvs.left + fmFar.x + 4, cvs.top + fmFar.y + 3);
       const wp = g.nav.waypoint;
       const legend = [...document.querySelectorAll('div')].some((el) => el.textContent.startsWith('LEGEND') && /Gun shop/.test(el.textContent));

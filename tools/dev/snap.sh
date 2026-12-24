@@ -3,7 +3,7 @@
 # Then serve it: ./dev.cmd npx vite --config "<folder>/vite.snap.mjs"   (port 5190)
 set -e
 D="$1"; mkdir -p "$D"
-for d in src public/assets scripts tools/blender docs; do mkdir -p "$D/$d"; robocopy "$(cygpath -w "$PWD/$d")" "$(cygpath -w "$D/$d")" //MIR //NFL //NDL //NJH //NJS //NP //XD __pycache__ > /dev/null || [ $? -lt 8 ]; done
+for d in src public/assets public/loading public/phone public/voices scripts tools/blender tools/voices docs; do mkdir -p "$D/$d"; robocopy "$(cygpath -w "$PWD/$d")" "$(cygpath -w "$D/$d")" //MIR //NFL //NDL //NJH //NJS //NP //XD __pycache__ > /dev/null || [ $? -lt 8 ]; done
 [ -d "$D/public/music" ] || cp -r public/. "$D/public/"
 cp index.html package.json vite.config.js dev.cmd "$D/"; [ -f public/favicon.svg ] && cp public/favicon.svg "$D/public/"
 cat > "$D/vite.snap.mjs" <<EOT

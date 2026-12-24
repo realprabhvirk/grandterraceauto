@@ -1,0 +1,25 @@
+{
+ "voices": {
+  "Harmz": {"mix": {"am_fenrir": 0.55, "am_onyx": 0.45}, "lang": "en-us", "speed": 1.0, "kpitch": 0.95, "bass": 3, "gain": 1.1, "win": "Mark", "rate": "+4%", "pitch": 0.86},
+  "Sunny": {"mix": {"hm_omega": 0.6, "am_puck": 0.4}, "lang": "en-gb", "speed": 1.1, "kpitch": 1.02, "bass": 0, "gain": 1.05, "win": "David", "rate": "+16%", "pitch": 1.1},
+  "SL Cleaner": {"mix": {"hm_psi": 0.7, "am_echo": 0.3}, "lang": "en-gb", "speed": 1.1, "kpitch": 1.05, "bass": -1, "gain": 1.05, "win": "Mark", "rate": "+20%", "pitch": 1.13},
+  "Waiter": {"mix": {"bm_george": 1}, "lang": "en-gb", "speed": 0.95, "kpitch": 1, "bass": 1, "gain": 1, "win": "David", "rate": "-4%", "pitch": 0.94},
+  "Jeweller": {"mix": {"bf_emma": 1}, "lang": "en-gb", "speed": 1.0, "kpitch": 1, "bass": 0, "gain": 1, "win": "Zira", "rate": "+2%", "pitch": 0.97},
+  "Customer": {"mix": {"af_bella": 1}, "lang": "en-us", "speed": 1.06, "kpitch": 1, "bass": 0, "gain": 1, "win": "Zira", "rate": "+10%", "pitch": 1.08},
+  "Nurse": {"mix": {"bf_isabella": 1}, "lang": "en-gb", "speed": 1.0, "kpitch": 1, "bass": 0, "gain": 1, "win": "Zira", "rate": "+6%", "pitch": 1.0}
+ },
+ "sayAs": { "patka": "putkah" },
+ "lines": [
+  ["Sunny", "Harmz! Look at you. Look at her. Get in."], ["Harmz", "Is this yours?"], ["Sunny", "For the next six hours it is yours."], ["Sunny", "Rule one. You own none of this. Rule two. Nobody ever asks."], ["Harmz", "So I take pictures of other people's things."], ["Sunny", "You take pictures next to other people's things. That is the whole industry."], ["Harmz", "My mother can never see this."], ["Sunny", "Post until they believe it. Eighty per cent, then I fly you home."], ["Sunny", "Eighty per cent. I nearly believed you myself."],
+  ["Sunny", "That will do. The jet is warm, get on."], ["Sunny", "You are not there yet. Start with the cars outside the hotel."], ["Sunny", "Halfway. Get in the frame. And get on the water."], ["Sunny", "Nearly. Film something moving."], ["Sunny", "You look like a man who should be on a list. Give me a day."],
+  ["SL Cleaner", "We are square bro. I am a changed man. Mostly."], ["SL Cleaner", "Not now bro, I am on the phone. Important call. Very important."], ["Harmz", "Thirty-four dollars, bro."], ["SL Cleaner", "Thirty-four? I thought we said thirty. And I thought we said never."], ["SL Cleaner", "Look behind you!"], ["SL Cleaner", "Okay! Okay. Here. Thirty-four. Do you know how fast you are?"], ["Harmz", "It is the patka."], ["SL Cleaner", "Buy that Claude thing you keep going on about and leave me alone."],
+  ["Waiter", "The gold tomahawk, sir. It tastes exactly like a normal one."], ["Harmz", "Do not tell anybody that."], ["Jeweller", "Two kilos. Wear it outside, take your pictures. We know where the airport is."], ["Harmz", "My neck was getting ideas."], ["Harmz", "I could get used to this."], ["Harmz", "Where does the button for more legroom go? There is more?"], ["Harmz", "Champagne at nine in the morning. Respectable."],
+  ["Customer", "Finally. Is that anchovy?"], ["Nurse", "The whole ward thanks you."], ["Customer", "You drove onto a pier for me?"], ["Customer", "The mayor will hear about this. In a good way."],
+  ["Harmz", "I am only borrowing it."], ["Harmz", "Seat is already warm. Thanks."], ["Harmz", "This one is mine now."], ["Harmz", "They will find it. Eventually."],
+  ["Harmz", "Ah man. Police."], ["Harmz", "I have done nothing. Recently."], ["Harmz", "That is a lot of sirens."], ["Harmz", "Lost them. Too easy."],
+  ["Harmz", "You want some?"], ["Harmz", "Stay down, bro."], ["Harmz", "That is what the gym is for."], ["Harmz", "Good night."],
+  ["Harmz", "Oh yes. I am driving a tank."], ["Harmz", "How hard can flying be?"], ["Harmz", "Harvest season."], ["Harmz", "Next stop, wherever I like."], ["Harmz", "The patka is wet. Great."],
+  ["Harmz", "Bird down."], ["Harmz", "Say cheese, Yahu."], ["Harmz", "That was the last one. Sleep well, Yahu."], ["Harmz", "Who is this guy?"], ["Harmz", "Something is beeping up there."],
+  ["Harmz", "That hits the spot."], ["Harmz", "Looking sharp."], ["Harmz", "Beautiful day for bad decisions."], ["Harmz", "Quiet tonight."], ["Harmz", "Ow. That was on purpose."], ["Harmz", "Post it. They will believe anything."], ["Harmz", "Easy money."], ["Harmz", "Dubai. I look like I belong here."]
+ ]
+}
