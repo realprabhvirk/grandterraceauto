@@ -11,6 +11,16 @@ Timestamped log of the autonomous Phase 1 build.
 
 ## CODEX LOG
 
+### 25 Dec 2026 - Task 023.21 (Claude): Club Saffron, and a bug the monkey found
+- **Club Saffron** on King Street (districts/nightclub.js, story/clubNight.js): neon front with a doorman and a queue at night; inside a dance floor of
+  63 tiles that follow the beat, a light wall behind the DJ, mirror ball, moving beams, nine dancers, booths and a bar. The house beat is synthesised
+  (muffled through the wall outside, your own music steps back). Two of the three drinks make Harmz, the camera and the car sway for a while.
+  Test: `crimetest club`. 60 fps inside.
+- **Fixed**: a motorbike was parked inside the Terrace Tower (another one inside the bakery) and was squeezed through the ground when you came near;
+  sitting on it meant falling forever. Bikes stand on the pavement now, and any car found under the ground goes back to the nearest road
+  (vehicleManager.rescue). Test: `crimetest rescue`.
+- `racetest lap`: all three rivals finish all three races.
+
 ### 25 Dec 2026 - Task 023.20 (Claude): a title sequence, films for the heist, golden patkas, career statistics
 - **Opening** (story/films.js intro): a new story starts with six shots over one day, dawn at the beach to neon downtown and home to 62, with the cast
   and the logo. Space skips; Pause > Game > "Watch the opening" shows it again.

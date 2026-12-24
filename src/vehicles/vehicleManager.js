@@ -45,7 +45,15 @@ export function createVehicles({ physics, scene, world }) {
         car.sleeping = false;
         car.capturePrev(); // pose before this fixed step (render interpolation)
         car.body.update(dt, car === active ? input : null);
+        if ((car.checkN = (car.checkN || 0) + 1) % 15 === 0) this.rescue(car);
       }
+    },
+    rescued: 0,
+    /** Squeezed through the ground by a wall or a blast: back up, on the nearest bit of road. */
+    rescue(car) {
+      const p = car.body.position, floor = world.farLand?.groundAt?.(p.x, p.z) ?? world.terrain.bedHeight?.(p.x, p.z) ?? world.terrain.getHeight(p.x, p.z); if (!(p.y < floor - 2.5)) return false;
+      let b = null, bd = 1e9; for (const l of world.traffic?.graph.lanes || []) for (let i = 0; i + 1 < l.pts.length; i += 3) { const d = (l.pts[i].x - p.x) ** 2 + (l.pts[i].z - p.z) ** 2; if (d < bd) { bd = d; b = [l.pts[i], l.pts[i + 1]]; } }
+      const [q, r] = b && bd < 400 ** 2 ? b : [{ x: p.x, z: p.z }, { x: p.x, z: p.z + 1 }]; car.body.teleport(q.x, world.terrain.getHeight(q.x, q.z) + 0.7, q.z, Math.atan2(r.x - q.x, r.z - q.z)); this.rescued++; return true;
     },
     /** After the solver: no contact may shoot a car away. */
     solved() { for (const car of cars) if (!car.impounded && !car.sleeping) car.body.tameContact?.(); },

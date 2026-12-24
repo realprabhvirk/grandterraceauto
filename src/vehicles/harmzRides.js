@@ -7,7 +7,7 @@ import { lotToWorld } from '../world/layout.js';
 import { HOOD } from '../districts/hoodlands.js';
 
 /** Bikes parked round town: x, z, yaw, colour. */
-const MOTOS = [[458, -100.2, 0.5, '#17191d'], [604, -99.6, 0.4, '#2456c8'], [738, 47.4, 2.8, '#f0b51e'], [838, -99.8, 0.4, '#c8281f'], [545, -285.4, 1.2, '#1f9a5a'], [352, 113.5, -0.8, '#f3efe6'], [705, 63.6, 1.9, '#d86a1f']];
+const MOTOS = [[446.5, -92.4, 0.5, '#17191d'], [604, -99.6, 0.4, '#2456c8'], [738, 51.8, 2.8, '#f0b51e'], [838, -92.4, 0.4, '#c8281f'], [545, -285.4, 1.2, '#1f9a5a'], [352, 113.5, -0.8, '#f3efe6'], [705, 63.6, 1.9, '#d86a1f']];
 export function spawnHarmzRides({ vehicles, world }) {
   const hero = world.layout.hero, s = hero.sample, out = {}, add = (type, x, z, yaw, paint, his) => { const c = vehicles.spawn({ type, cfg: VEHICLE_TYPES[type], paint, x, z, yaw }); if (c && his) c.unlocked = true; return c; };
   // On the side of the road the house is on, facing the way that side drives.

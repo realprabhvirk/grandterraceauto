@@ -21,6 +21,7 @@ export function createMusicPlayer({ master, playlistUrl = '/music/playlist.json'
     visible: typeof saved.visible === 'boolean' ? saved.visible : false,
     error: '', blocked: false,
   };
+  let roomGain = 1; // somewhere with its own music: this one steps back (story/clubNight.js)
   let driving = false, carGain = st.carOnly ? 0 : 1, duckGain = 1;
   let disposed = false, version = 0, pending = false, seekPending = null, loadTimer = null;
   const emit = (kind, message = '') => { for (const fn of listeners) fn(kind, message); };
@@ -32,7 +33,7 @@ export function createMusicPlayer({ master, playlistUrl = '/music/playlist.json'
   }
   function mix() {
     const volume = Number.isFinite(master?.volume) ? clamp(master.volume, 0, 1) : 1;
-    const value = st.volume * volume * carGain * duckGain;
+    const value = st.volume * volume * carGain * duckGain * roomGain;
     if (audio.volume !== value) audio.volume = value;
     const muted = st.muted || !!master?.muted;
     if (audio.muted !== muted) audio.muted = muted;
@@ -123,7 +124,9 @@ export function createMusicPlayer({ master, playlistUrl = '/music/playlist.json'
   audio.addEventListener('loadedmetadata', metadata);
   mix();
 
+  const setRoom = (g) => { roomGain += (g - roomGain) * 0.06; };
   const api = {
+    setRoom,
     get state() { return st; },
     get track() { return track(); },
     get currentTime() { return audio.currentTime || 0; },

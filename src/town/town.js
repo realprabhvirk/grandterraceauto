@@ -17,6 +17,7 @@ import { buildRoadworks } from './roadworks.js';
 import { buildSpawns } from '../vehicles/spawns.js';
 import { SHOP_X, ROW_Z } from './townBuildings.js';
 import { buildDowntown } from '../districts/downtown.js';
+import { buildNightclub } from '../districts/nightclub.js';
 import { buildBeach } from '../districts/beach.js';
 import { buildNorthgate } from '../districts/northgate.js';
 import { buildIndustrial } from '../districts/industrial.js';
@@ -130,6 +131,9 @@ export function buildTown(scene, { network, layout, plan, terrain, wattleSite })
   out.benches.push(...dt.benches);
   out.updaters.push(...dt.updaters);
   for (const ch of dt.propChunks) for (const p of ch.props) { out.propCars.push(p); out.toggles.push(p.toggle); }
+  // Club Saffron on King Street.
+  const club = buildNightclub({ parent: group, rng: rng.fork(77) });
+  out.chunks.push(...club.chunks); out.colliders.push(...club.colliders); out.toggles.push(...club.toggles); out.targets.push(...club.targets); out.places.push(...club.places); out.updaters.push(...club.updaters); out.shops.push(...club.shops); inner.doors.push(...club.doors);
   // Terrace Beach (south of downtown).
   const bch = buildBeach({ parent: group, atlas, rng: rng.fork(10) });
   out.beach = bch;
@@ -182,7 +186,7 @@ export function buildTown(scene, { network, layout, plan, terrain, wattleSite })
   if (da.quickStop) out.places.push({ kind: 'store', x: da.quickStop.x, z: da.quickStop.z, label: 'Quick Stop' });
   if (gs) out.targets.push({ id: 'gunShopCounter', key: 'E', range: 2.0, position: () => gs, label: 'Press E to shop (Barrel & Bolt)', action: () => out.hooks.openGunShop?.() });
   // Phase 6 kit shops: E at the counter opens the shared buy menu (main.js wires hooks.openShop).
-  for (const s of kit.shops) if (s.kind === 'bank') out.targets.push({ id: `${s.id}-counter`, key: 'E', range: 2.0, position: () => s.counter, label: 'Press E to ask for your balance', action: () => out.hooks.bankTeller?.(s) }); else out.targets.push({ id: `${s.id}-counter`, key: 'E', range: 2.0, position: () => s.counter, label: `Press E to shop (${s.label})`, action: () => out.hooks.openShop?.(s) });
+  for (const s of out.shops) if (s.kind === 'club') out.targets.push({ id: 'club-counter', key: 'E', range: 1.8, position: () => s.counter, label: 'Press E for a drink', action: () => out.hooks.openShop?.(s) }); else if (s.kind === 'bank') out.targets.push({ id: `${s.id}-counter`, key: 'E', range: 2.0, position: () => s.counter, label: 'Press E to ask for your balance', action: () => out.hooks.bankTeller?.(s) }); else out.targets.push({ id: `${s.id}-counter`, key: 'E', range: 2.0, position: () => s.counter, label: `Press E to shop (${s.label})`, action: () => out.hooks.openShop?.(s) });
   out.targets.push({ id: 'quickStopCounter', key: 'E', range: 2.0, position: () => q, label: 'Press E to buy a snack ($20)', action: () => out.hooks.buySnack?.() });
   return out;
 }
