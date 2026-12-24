@@ -98,7 +98,7 @@ export class AircraftBody {
       // Tyres: roll along the wheel, grip across it, brake when asked. Pushed near the centre height so turns never tip us over.
       const a = k ? 0 : this.steer; _f.set(-Math.sin(a), 0, Math.cos(a)).applyQuaternion(_q); _f.addScaledVector(_n, -_f.dot(_n)).normalize(); _l.crossVectors(_n, _f);
       const vf = pv.x * _f.x + pv.y * _f.y + pv.z * _f.z, vl = pv.x * _l.x + pv.y * _l.y + pv.z * _l.z, cap = F.tyreGrip * N * dt;
-      const lat = Math.max(-cap, Math.min(cap, -vl * m * 0.55)), lon = -Math.sign(vf) * Math.min(Math.abs(vf) * m, Math.min(cap, (F.rolling + (i.brake || 0) * c.brake) * m * dt));
+      const lat = Math.max(-cap, Math.min(cap, -vl * m * 0.55)), lon = -Math.sign(vf) * Math.min(Math.abs(vf) * m, Math.min(cap, (F.rolling + (i.power < 0.02 && !i.reverse && Math.abs(vf) < F.parkV ? F.parkDrag : 0) + (i.brake || 0) * c.brake) * m * dt)); // no power at walking pace: it stops
       _v.addScaledVector(_u, c.yC * 0.62);
       body.applyImpulseAtPoint({ x: _l.x * lat + _f.x * lon, y: _l.y * lat + _f.y * lon, z: _l.z * lat + _f.z * lon }, _v, true);
       this.wheels++;

@@ -4,6 +4,12 @@ import sys, os, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 
+class Part(Part):
+    """In this file `at` of a cylinder is its middle, not its bottom."""
+    def cyl(self, r0, r1, h, at=(0, 0, 0), slot='plain', seg=16, axis='y', *a, rot=None, **k):
+        d = Vector({'x': (h / 2, 0, 0), 'y': (0, h / 2, 0), 'z': (0, 0, h / 2)}[axis])
+        return super().cyl(r0, r1, h, tuple(Vector(at) - (rot @ d if rot is not None else d)), slot, seg, axis, *a, rot=rot, **k)
+
 pk = Pack('army')
 def put(mid, fn, ao=None, **k): add_model(pk, mid, fn, ao, **k)
 S = lambda L, a, b=None, c=None: (a, b or max(5, a // 2), c or max(4, a // 3))[L]
@@ -134,7 +140,7 @@ def wheel(P, x, y, z, R, w, L, hub='#c3c7c8@steel'):
     n = S(L, 24, 13, 8); P.lathe([(R * .55, -w / 2), (R * .9, -w / 2), (R, -w * .3), (R, w * .3), (R * .9, w / 2), (R * .55, w / 2)], (x, y, z), RUB, n, 'x', caps=False); P.lathe([(R * .56, -w * .42), (R * .3, -w * .30), (R * .3, w * .30), (R * .56, w * .42)], (x, y, z), hub, S(L, 16, 9, 6), 'x')
 def fightergear(L):
     P = Part(); wh = '#e6e4da@paintedmetal'; m = S(L, 12, 7, 5)
-    P.cyl(.055, .065, 1.05, (0, .85, 4.7), wh, m); P.cyl(.035, .035, .5, (0, .5, 4.7), CH, m); wheel(P, -.13, .29, 4.7, .29, .16, L); wheel(P, .13, .29, 4.7, .29, .16, L); bar(P, (-.2, .29, 4.7), (.2, .29, 4.7), .04, CH, 6); bar(P, (0, .95, 4.7), (0, 1.45, 3.9), .035, wh, 6); [bx(P, s * .22, s * .24, .95, 1.55, 3.9, 5.1, '#a9b2b6@carpaint') for s in (-1, 1)]; P.cyl(.07, .07, .05, (0, 1.05, 4.80), '#f5f1e4@glass', m, 'z')
+    P.cyl(.055, .065, 1.05, (0, .85, 4.7), wh, m); P.cyl(.035, .035, .5, (0, .5, 4.7), CH, m); wheel(P, -.13, .29, 4.7, .29, .16, L); wheel(P, .13, .29, 4.7, .29, .16, L); bar(P, (-.2, .29, 4.7), (.2, .29, 4.7), .04, CH, 6); bar(P, (0, .95, 4.7), (0, 1.45, 3.9), .035, wh, 6); [bx(P, s * .22, s * .24, .95, 1.55, 3.9, 5.1, '#a9b2b6@carpaint') for s in (-1, 1)]; bar(P, (-.23, 1.2, 4.6), (.23, 1.2, 4.6), .018, CH, 5); P.cyl(.07, .07, .05, (0, 1.05, 4.80), '#f5f1e4@glass', m, 'z')
     for s in (-1, 1):
         P.tube([(s * .72, 1.50, -.75), (s * 1.18, .75, -.95), (s * 1.22, .40, -1.0)], [.085, .07, .055], wh, m); bar(P, (s * .6, 1.45, -1.55), (s * 1.15, .8, -1.0), .04, wh, 6); wheel(P, s * 1.35, .39, -1.0, .39, .24, L); bar(P, (s * 1.18, .39, -1.0), (s * 1.42, .39, -1.0), .05, CH, 6); bx(P, s * 1.12, s * 1.14, .85, 1.50, -1.6, -.4, '#a9b2b6@carpaint')
     return P
@@ -189,7 +195,7 @@ def heli(L, glass=False):
         if L == 0: [P.cyl(.045, .045, .02, (s * 1.95 + .13 * math.cos(k * math.pi / 3), 1.14 + .13 * math.sin(k * math.pi / 3), .73), '#121314@plain', 8, 'z') for k in range(6)]; P.cyl(.045, .045, .02, (s * 1.95, 1.14, .73), '#121314@plain', 8, 'z')
         # wheels and struts, steps, handles
         P.tube([(s * .8, 1.05, 1.0), (s * 1.18, .55, .95), (s * 1.22, .30, .95)], .055, STEEL, S(L, 8, 5, 4)); wheel(P, s * 1.30, .30, .95, .30, .20, L)
-        if L == 0: bx(P, s * 1.0, s * 1.22, .78, .81, 1.3, 1.9, DARK); P.box((.03, .04, .16), (s * 1.075, 1.72, .60), CH); P.tube([hskin(z, s * a, .002) for z, a in ((1.95, .95), (1.95, 1.5), (1.95, 2.1), (1.2, 2.15), (.62, 2.1), (.62, 1.5), (.62, .95))], .008, '#3a3f33@plain', 3)
+        if L == 0: bx(P, s * 1.0, s * 1.22, .78, .81, 1.3, 1.9, DARK); [bar(P, (s * .72, 1.10, z), (s * 1.08, .80, z), .018, DARK, 5) for z in (1.38, 1.82)]; P.box((.03, .04, .16), (s * 1.075, 1.72, .60), CH); P.tube([hskin(z, s * a, .002) for z, a in ((1.95, .95), (1.95, 1.5), (1.95, 2.1), (1.2, 2.15), (.62, 2.1), (.62, 1.5), (.62, .95))], .008, '#3a3f33@plain', 3)
     P.tube([(0, 2.35, -6.2), (0, 1.75, -6.35), (0, .30, -6.45)], .045, STEEL, S(L, 8, 5, 4)); wheel(P, 0, .22, -6.45, .22, .14, L)
     # tail fin, tailplane, beacon mast, chin gun and sensor ball
     wing(P, [(2.45, 0, -6.1, 1.5, .10), (3.5, 0, -6.75, 1.05, .10), (4.15, 0, -7.15, .72, .09)], OL2, S(L, 10, 6, 4), vertical=True)
@@ -258,7 +264,7 @@ def tank(L):
 def turret(L):
     """Turret; origin on the ring, gun trunnion at (0, .38, 1.35)."""
     P = Part(); b = BV(L, .03); q = [(-.62, 1.75), (.62, 1.75), (1.38, .55), (1.42, -1.15), (1.05, -1.75), (-1.05, -1.75), (-1.42, -1.15), (-1.38, .55)]
-    def slab(y0, y1, s0, s1): V = [(x * s0, y0, z * s0) for x, z in q] + [(x * s1, y1, z * s1) for x, z in q]; n = len(q); P.add(V, [tuple(range(n)), tuple(reversed(range(n, 2 * n)))] + [(k, k + n, (k + 1) % n + n, (k + 1) % n) for k in range(n)], OL, False)
+    def slab(y0, y1, s0, s1): V = [(x * s0, y0, z * s0) for x, z in q] + [(x * s1, y1, z * s1) for x, z in q]; n = len(q); P.add(V, [tuple(reversed(range(n))), tuple(range(n, 2 * n))] + [(k, (k + 1) % n, (k + 1) % n + n, k + n) for k in range(n)], OL, False)
     slab(.05, .42, .97, 1.0); slab(.42, .80, 1.0, .84); P.cyl(1.05, 1.05, .10, (0, .02, 0), DARK, S(L, 28, 14, 8))
     P.box((.95, .60, .50), (0, .38, 1.52), OL2, b); hatch(P, -.55, .81, -.25, .30, L); hatch(P, .50, .81, -.25, .27, L)
     P.cyl(.38, .42, .16, (.50, .84, -.25), OL, S(L, 22, 12, 7)); hatch(P, .50, .93, -.25, .29, L)
@@ -271,7 +277,7 @@ def turret(L):
         for y in (.20, .42, .64): P.tube([(-1.02, y, -1.72), (-1.02, y, -2.2), (1.02, y, -2.2), (1.02, y, -1.72)], .02, DARK, 5)
         for x in (-1.02, -.5, 0, .5, 1.02): bar(P, (x, .20, -2.2), (x, .64, -2.2), .016, DARK, 4)
         P.box((.62, .34, .38), (-.55, .38, -1.96), '#6a6a4e@fabric', BV(L, .08), 2); P.cyl(.14, .14, .9, (.45, .36, -1.96), '#7a7250@fabric', 12, 'x')
-        bar(P, (.50, .95, .15), (.50, 1.18, .20), .025, STEEL, 6); P.box((.09, .12, .55), (.50, 1.22, .25), DARK, BV(L, .01)); bar(P, (.50, 1.24, .5), (.50, 1.24, 1.15), .02, DARK, 6); P.box((.10, .15, .20), (.36, 1.18, .30), '#5a6048@paintedmetal', BV(L, .01))
+        bar(P, (.50, .95, .15), (.50, 1.18, .20), .025, STEEL, 6); P.box((.09, .12, .55), (.50, 1.22, .25), DARK, BV(L, .01)); bar(P, (.50, 1.24, .5), (.50, 1.24, 1.15), .02, DARK, 6); P.box((.14, .15, .20), (.39, 1.18, .30), '#5a6048@paintedmetal', BV(L, .01))
     return camo(P, 2.0)
 def tankgun(L):
     """Pitches about its origin; muzzle at z 5.2."""
@@ -285,8 +291,8 @@ def apc(L):
         P.prism([(2.95, 1.18), (2.0, 1.80), (-3.45, 1.94), (-3.6, 1.60), (-3.58, 1.10)], s * 1.02, s * 1.32, OL, 'x', b)
         for z in (2.45, 1.15, -.95, -2.25): P.lathe([(.66, .16), (.70, .16), (.70, -.16), (.66, -.16)], (s * 1.18, .56, z), OL2, S(L, 20, 12, 8), 'x', caps=False, arc=(-.1, math.pi + .1)) if L == 0 else None
         for z in (2.45, 1.15, -.95, -2.25): P.cyl(.09, .09, .5, (s * .95, .52, z), DARK, S(L, 10, 6, 4), 'x')
-        lamp(P, s * .82, 1.34, 3.30, .10, L); bx(P, s * .70, s * .94, 1.44, 1.47, 3.15, 3.42, DARK); P.cyl(.05, .05, .02, (s * 1.1, 1.62, -3.63), '#a02a20@glass', 8, 'z'); bx(P, s * 1.33, s * 1.56, 1.22, 1.55, -1.7, .4, OL2, BV(L, .03)); aerial(P, s * .95, 1.95, -3.1, 2.0, L)
-        if L == 0: jerry(P, s * 1.44, 1.48, -2.35); jerry(P, s * 1.44, 1.48, -2.72); bar(P, (s * 1.34, 1.05, 1.8), (s * 1.34, 1.05, .1), .02, DARK, 5); P.box((.03, .30, .55), (s * 1.335, 1.45, 1.2), '#24343c@glass'); P.tube([(s * .5, .92, 3.56), (s * .5, 1.0, 3.74), (s * .5, .86, 3.78), (s * .5, .8, 3.60)], .03, STEEL, 6)
+        lamp(P, s * .82, 1.34, 3.30, .10, L); bx(P, s * .70, s * .94, 1.44, 1.47, 3.15, 3.42, DARK); P.cyl(.05, .05, .10, (s * 1.1, 1.62, -3.60), '#a02a20@glass', 8, 'z'); bx(P, s * 1.33, s * 1.56, 1.22, 1.55, -1.7, .4, OL2, BV(L, .03)); aerial(P, s * .95, 1.95, -3.1, 2.0, L)
+        if L == 0: jerry(P, s * 1.44, 1.48, -2.35); jerry(P, s * 1.44, 1.48, -2.72); [bar(P, (s * 1.31, 1.22, z), (s * 1.37, 1.22, z), .012, DARK, 5) for z in (1.75, .95, .15)]; bar(P, (s * 1.37, 1.22, 1.8), (s * 1.37, 1.22, .1), .018, DARK, 5); P.box((.03, .30, .55), (s * 1.335, 1.45, 1.2), '#24343c@glass'); P.tube([(s * .5, .92, 3.56), (s * .5, 1.0, 3.74), (s * .5, .86, 3.78), (s * .5, .8, 3.60)], .03, STEEL, 6)
     for x in (-.52, .0, .52): P.box((.40, .16, .04), (x, 1.68, 2.42), '#24343c@glass', rot=Matrix.Rotation(-1.12, 3, 'X')) if L < 2 else None
     hatch(P, -.5, 1.86, 1.35, .27, L); hatch(P, .5, 1.86, 1.35, .27, L); bx(P, -.62, .62, .80, 1.74, -3.64, -3.60, OL2, BV(L, .015)); bx(P, -.62, -.56, 1.1, 1.4, -3.68, -3.62, STEEL) if L < 2 else None
     P.cyl(.10, .10, 1.2, (1.12, 1.98, 1.2), '#4b4640@steel', S(L, 12, 7, 5), 'z'); P.cyl(.62, .66, .10, (0, 1.96, -.55), DARK, S(L, 26, 14, 8)); return camo(P, 1.1)
@@ -327,20 +333,20 @@ def jeep(L):
     for s in (-1, 1):
         bx(P, s * .74, s * .80, .62, 1.08, -.75, .85, OL, b); bx(P, s * .78, s * 1.02, 1.02, 1.08, .95, 2.05, OL2, BV(L, .02)); bx(P, s * .78, s * 1.02, 1.02, 1.08, -2.0, -.85, OL2, BV(L, .02)); lamp(P, s * .52, .86, 2.27, .10, L); P.cyl(.045, .045, .02, (s * .62, .95, -2.16), '#a02a20@glass', 8, 'z')
         P.tube([(s * .74, 1.10, -.9), (s * .72, 1.85, -.95), (s * .60, 1.92, -.95), (0, 1.94, -.95)], .035, DARK, S(L, 8, 5, 4)); bar(P, (s * .72, 1.80, -.95), (s * .72, 1.15, -1.9), .03, DARK, S(L, 8, 5, 4)); P.tube([(s * .74, 1.10, .92), (s * .70, 1.62, .72), (0, 1.62, .72)], .028, OL2, S(L, 8, 5, 4))
-        bx(P, s * .14, s * .60, .72, .86, -.35, .15, '#4b5040@fabric', BV(L, .04)); P.box((.46, .60, .10), (s * .37, 1.10, -.40), '#4b5040@fabric', BV(L, .04), rot=Matrix.Rotation(-.14, 3, 'X')); bx(P, s * .82, s * .98, 1.30, 1.42, .90, .93, DARK) if L < 2 else None
+        bx(P, s * .14, s * .60, .72, .86, -.35, .15, '#4b5040@fabric', BV(L, .04)); P.box((.46, .60, .10), (s * .37, 1.10, -.40), '#4b5040@fabric', BV(L, .04), rot=Matrix.Rotation(-.14, 3, 'X')); (bx(P, s * .82, s * .98, 1.30, 1.42, .90, .93, DARK), bar(P, (s * .71, 1.24, .88), (s * .86, 1.34, .90), .012, DARK, 5)) if L < 2 else None
     P.box((1.40, .44, .02), (0, 1.36, .82), 'pane@glass' if False else '#8fa7ae@glass', rot=Matrix.Rotation(-.36, 3, 'X')); bx(P, -.72, .72, .95, 1.12, .62, .90, DARK, BV(L, .02)); P.tube([(.37 + .17 * math.sin(k * math.pi / 6), 1.14 + .15 * math.cos(k * math.pi / 6), .50 + .07 * math.cos(k * math.pi / 6)) for k in range(12)], .014, DARK, 5, closed=True) if L < 2 else None
     bx(P, -.50, .50, .60, .98, 2.25, 2.28, DARK); [bx(P, x - .02, x + .02, .62, .96, 2.27, 2.30, OL) for x in (-.36, -.24, -.12, 0, .12, .24, .36)] if L == 0 else None
     bx(P, -.92, .92, .50, .62, 2.28, 2.40, DARK, BV(L, .02)); bx(P, -.92, .92, .50, .62, -2.30, -2.16, DARK, BV(L, .02)); P.merge(armywheel(max(L, 1), .38, .24), move(0, .98, -2.30) @ turn(math.pi / 2)); [P.cyl(.07, .07, 1.9, (0, .43, z), DARK, 8, 'x') for z in (1.45, -1.40)]
-    bar(P, (0, 1.0, -1.35), (0, 1.95, -1.35), .04, STEEL, S(L, 8, 5, 4)); P.box((.10, .13, .60), (0, 2.02, -1.25), DARK, BV(L, .01)); bar(P, (0, 2.04, -.95), (0, 2.04, -.20), .022, DARK, 6); P.box((.12, .16, .22), (-.15, 1.98, -1.2), '#5a6048@paintedmetal'); aerial(P, -.7, 1.1, -2.0, 1.8, L)
+    bar(P, (0, 1.0, -1.35), (0, 1.95, -1.35), .04, STEEL, S(L, 8, 5, 4)); P.box((.10, .13, .60), (0, 2.02, -1.25), DARK, BV(L, .01)); bar(P, (0, 2.04, -.95), (0, 2.04, -.20), .022, DARK, 6); P.box((.12, .16, .22), (-.10, 1.98, -1.2), '#5a6048@paintedmetal'); aerial(P, -.7, 1.1, -2.0, 1.8, L)
     if L == 0: jerry(P, .55, 1.32, -1.9)
     return camo(P, 2.6)
 def truck(L):
     P = Part(); b = BV(L, .03); bx(P, -.45, .45, .62, .82, -3.6, 3.3, DARK)
     P.prism([(3.65, .75), (3.68, 1.45), (3.45, 1.62), (2.45, 1.75), (2.10, 2.45), (1.35, 2.50), (1.30, .75)], -1.12, 1.12, OL, 'x', b); P.box((1.86, .62, .02), (0, 2.10, 2.31), '#24343c@glass', rot=Matrix.Rotation(-.46, 3, 'X'))
     for s in (-1, 1):
-        P.prism([(2.05, 1.72), (1.90, 2.32), (1.50, 2.35), (1.50, 1.72)], s * 1.125 - .01, s * 1.125 + .01, '#24343c@glass', 'x'); bx(P, s * 1.0, s * 1.28, 1.12, 1.18, 1.95, 3.45, OL2, BV(L, .02)); lamp(P, s * .82, 1.15, 3.70, .11, L); bx(P, s * 1.18, s * 1.40, 1.75, 2.10, 2.30, 2.34, DARK) if L < 2 else None
-        bx(P, s * 1.13, s * 1.16, 1.05, 1.68, 1.48, 1.50, DARK) if L == 0 else None; bx(P, s * 1.0, s * 1.24, .55, .62, 1.4, 1.9, DARK); P.cyl(.05, .05, .02, (s * .9, .98, -3.66), '#a02a20@glass', 8, 'z'); P.cyl(.24, .24, .9, (s * .82, .75, .45), OL2, S(L, 14, 8, 5), 'z')
-    P.cyl(.07, .07, 1.9, (-.95, 1.85, 1.16), '#4b4640@steel', S(L, 10, 6, 5)); bx(P, -1.0, 1.0, .72, .92, 3.62, 3.82, DARK, BV(L, .02)); [bx(P, x - .03, x + .03, .95, 1.40, 3.68, 3.71, DARK) for x in [-.45 + .15 * k for k in range(7)]] if L < 2 else None
+        P.prism([(2.05, 1.72), (1.90, 2.32), (1.50, 2.35), (1.50, 1.72)], s * 1.125 - .01, s * 1.125 + .01, '#24343c@glass', 'x'); bx(P, s * 1.0, s * 1.28, 1.12, 1.18, 1.95, 3.45, OL2, BV(L, .02)); lamp(P, s * .82, 1.15, 3.70, .11, L); (bx(P, s * 1.20, s * 1.40, 1.75, 2.10, 2.30, 2.34, DARK, BV(L, .01)), [bar(P, (s * 1.10, y, 2.0), (s * 1.24, y + .04, 2.30), .014, DARK, 5) for y in (1.78, 2.02)]) if L < 2 else None
+        bx(P, s * 1.13, s * 1.16, 1.05, 1.68, 1.48, 1.50, DARK) if L == 0 else None; bx(P, s * 1.0, s * 1.24, .55, .62, 1.4, 1.9, DARK); [bx(P, s * 1.04, s * 1.10, .58, .80, z, z + .05, DARK) for z in (1.42, 1.83)]; P.cyl(.05, .05, .02, (s * .9, .98, -3.66), '#a02a20@glass', 8, 'z'); P.cyl(.24, .24, .9, (s * .82, .75, .45), OL2, S(L, 14, 8, 5), 'z')
+    P.cyl(.07, .07, 1.9, (-.95, 1.85, 1.16), '#4b4640@steel', S(L, 10, 6, 5)); [bar(P, (-.95, y, 1.16), (-.95, y, 1.34), .025, DARK, 5) for y in (1.25, 2.15)]; bx(P, -1.0, 1.0, .72, .92, 3.62, 3.82, DARK, BV(L, .02)); [bx(P, x - .03, x + .03, .95, 1.40, 3.68, 3.71, DARK) for x in [-.45 + .15 * k for k in range(7)]] if L < 2 else None
     bx(P, -1.22, 1.22, .92, 1.05, -3.65, 1.05, OL2, b); [bx(P, s * 1.18, s * 1.22, 1.05, 1.60, -3.65, 1.05, OL, b) for s in (-1, 1)]; bx(P, -1.2, 1.2, 1.05, 1.60, -3.65, -3.60, OL, b)
     m = S(L, 16, 10, 6); hoop = lambda z, g=0: [(1.2 * math.copysign(abs(math.cos(a)) ** .45, math.cos(a)), 1.58 + (1.28 + g) * abs(math.sin(a)) ** .45, z) for a in (math.pi * k / m for k in range(m + 1))]
     zs = [1.05 - 4.68 * k / S(L, 10, 5, 2) for k in range(S(L, 10, 5, 2) + 1)]; P.grid([hoop(z, -.035 * (k % 2)) for k, z in enumerate(zs)], '#6f6f50@fabric', True, True); P.add(hoop(1.05), [tuple(reversed(range(m + 1)))], '#64644a@fabric', False); P.add(hoop(-3.60), [tuple(range(m + 1))], '#232420@fabric', False)
@@ -360,7 +366,7 @@ def barracks(L):
     xs = [-13.2 + 2.4 * k for k in range(12)]; front = [x for x in xs if abs(x) > 1.4 and abs(abs(x) - 9.6) > .9]
     windowrow(P, front, 1.25, 2.55, D / 2, L, 'home'); windowrow(P, xs, 4.25, 5.5, D / 2, L, 'home'); back = turn(math.pi); windowrow(P, xs, 1.25, 2.55, D / 2, L, 'home', back); windowrow(P, xs, 4.25, 5.5, D / 2, L, 'home', back)
     for x in (0, -9.6, 9.6):
-        bx(P, x - .55, x + .55, .35, 2.55, D / 2 - .02, D / 2 + .05, 'trim@paintedmetal', BV(L, .02)); bx(P, x - 1.2, x + 1.2, 0, .32, D / 2, D / 2 + 1.4, CON); bx(P, x - 1.3, x + 1.3, 2.80, 2.92, D / 2, D / 2 + 1.5, 'roof@corrugated'); [bar(P, (x + s * 1.15, .32, D / 2 + 1.35), (x + s * 1.15, 2.8, D / 2 + 1.35), .045, 'trim@paintedmetal', S(L, 8, 5, 4)) for s in (-1, 1)]; P.cyl(.035, .035, .14, (x + .40, 1.35, D / 2 + .11), CH, 6, 'x') if L == 0 else None
+        bx(P, x - .55, x + .55, .35, 2.55, D / 2 - .02, D / 2 + .05, 'trim@paintedmetal', BV(L, .02)); bx(P, x - 1.2, x + 1.2, 0, .32, D / 2, D / 2 + 1.4, CON); bx(P, x - 1.3, x + 1.3, 2.80, 2.92, D / 2, D / 2 + 1.5, 'roof@corrugated'); [bar(P, (x + s * 1.15, .32, D / 2 + 1.35), (x + s * 1.15, 2.8, D / 2 + 1.35), .045, 'trim@paintedmetal', S(L, 8, 5, 4)) for s in (-1, 1)]; P.cyl(.03, .03, .14, (x + .40, 1.35, D / 2 + .07), CH, 6, 'x') if L == 0 else None
     for x in (-W / 2 + .2, W / 2 - .2): [P.cyl(.05, .05, H, (x, H / 2, z), '#8f8c80@paintedmetal', S(L, 8, 5, 4)) for z in (D / 2 + .08, -D / 2 - .08)]
     [aircon(P, x, .75, D / 2 + .30, L, back) for x in (-11.8, -4.6, 2.6, 9.8)] if L < 2 else None; return P
 def depot(L):
@@ -394,7 +400,7 @@ def tower(L):
     a, b = oc(3.77, H + 1.15), oc(4.33, H + 3.2); [bar(P, a[k], b[k], .06, '#4a4f48@paintedmetal', S(L, 6, 4, 3)) for k in range(n)]
     if L < 2: r = oc(4.75, H + 1.25); [bar(P, r[k], r[(k + 1) % n], .03, STEEL, 5) for k in range(n)]; [bar(P, (x, H + .25, z), (x, y, z), .025, STEEL, 5) for x, y, z in r]; [bar(P, (r[k][0], H + .75, r[k][2]), (r[(k + 1) % n][0], H + .75, r[(k + 1) % n][2]), .02, STEEL, 4) for k in range(n)]
     bx(P, -.55, .55, 0, 2.2, 3.58, 3.66, 'trim@paintedmetal'); windowrow(P, (-2.2, 2.2), 1.3, 2.7, 3.6, L, 'office'); [windowrow(P, (0,), y, y + 1.2, 2.6, L, 'office', turn(f), .9) for y in (5.4, 8.6) for f in (0, math.pi)]
-    bar(P, (0, H + 3.6, 0), (0, H + 8.2, 0), .07, STEEL, 6); [bar(P, (-.7 + .3 * k, H + 5.2 + k * .8, 0), (.7 - .3 * k, H + 5.2 + k * .8, 0), .03, STEEL, 5) for k in range(3)]; P.sphere(.16, (0, H + 8.3, 0), '#d2331f@glass', 10, 7); P.cyl(.5, .5, .35, (2.2, H + 3.85, 1.2), '#c9c6ba@paintedmetal', S(L, 16, 9, 6)); return P
+    bar(P, (0, H + 3.6, 0), (0, H + 8.2, 0), .07, STEEL, 6); [bar(P, (-.7 + .3 * k, H + 5.2 + k * .8, 0), (.7 - .3 * k, H + 5.2 + k * .8, 0), .03, STEEL, 5) for k in range(3)]; P.sphere(.16, (0, H + 8.3, 0), '#d2331f@glass', 10, 7); P.cyl(.5, .5, .35, (2.2, H + 3.80, 1.2), '#c9c6ba@paintedmetal', S(L, 16, 9, 6)); return P
 def dome(L):
     P = Part(); [bar(P, (s * 2.2, 0, t * 2.2), (s * 1.5, 7, t * 1.5), .13, STEEL, S(L, 8, 5, 4)) for s in (-1, 1) for t in (-1, 1)]
     for y0, y1 in ((0, 2.3), (2.3, 4.6), (4.6, 7)):
@@ -434,8 +440,8 @@ def bags(L):
     return P
 def bunker(L):
     """Earth-covered store, door on +z."""
-    P = Part(); n = S(L, 20, 12, 7); hump = lambda t: [((6.5 + 2.2 * t) * math.cos(math.pi * k / n), 4.6 * (1 - .55 * t) * math.sin(math.pi * k / n) ** .9, 5.0 - 11 * t) for k in range(n + 1)]; P.grid([hump(t / 6) for t in range(7)] + [[(x * .5, 0, -8.5) for x, y, z in hump(1)]], '#7f9a4e@grass', True, True); bx(P, -4.2, 4.2, 0, 4.9, 4.7, 5.3, CON, BV(L, .06)); [P.prism([(5.0, 0), (5.0, 4.4), (9.0, .6), (9.0, 0)], s * 4.2 - .2, s * 4.2 + .2, CON, 'x', BV(L, .04)) for s in (-1, 1)]
-    [bx(P, s * .04, s * 1.5, .05, 3.2, 5.28, 5.38, 'trim@paintedmetal', BV(L, .02)) for s in (-1, 1)]; [bar(P, (s * .25, 1.2, 5.45), (s * .25, 1.9, 5.45), .03, STEEL, 5) for s in (-1, 1)]; lamp(P, 0, 3.75, 5.34, .13, L); bx(P, -2.6, -2.0, 1.4, 2.0, 5.3, 5.33, '#d8a02c@paintedmetal'); return P
+    P = Part(); n = S(L, 20, 12, 7); hump = lambda t: [((6.5 + 2.2 * t) * math.cos(math.pi * k / n), 4.6 * (1 - .55 * t) * math.sin(math.pi * k / n) ** .9, 5.0 - 11 * t) for k in range(n + 1)]; P.grid([hump(t / 6) for t in range(7)] + [[(x * .5, 0, -8.5) for x, y, z in hump(1)]], '#7f9a4e@grass', True, True); bx(P, -4.2, 4.2, 0, 4.9, 4.7, 5.3, CON, BV(L, .06)); [P.prism([(5.0, 0), (5.0, 4.4), (9.0, .6), (9.0, 0)], s * 4.2 - .2, s * 4.2 + .2, CON, 'x', BV(L, .04)) for s in (-1, 1)]; [P.prism([(s * 4.0, 0), (s * 4.0, 4.45), (s * 5.6, 3.05), (s * 6.75, 1.2), (s * 6.95, 0)], 4.75, 5.12, CON, 'z', BV(L, .04)) for s in (-1, 1)]
+    [bx(P, s * .04, s * 1.5, .05, 3.2, 5.28, 5.38, 'trim@paintedmetal', BV(L, .02)) for s in (-1, 1)]; [bar(P, (s * .25, 1.2, 5.40), (s * .25, 1.9, 5.40), .03, STEEL, 5) for s in (-1, 1)]; lamp(P, 0, 3.75, 5.34, .13, L); bx(P, -2.6, -2.0, 1.4, 2.0, 5.3, 5.33, '#d8a02c@paintedmetal'); return P
 def flag(L): P = Part(); P.cyl(.05, .09, 11, (0, 5.5, 0), '#e6e4da@paintedmetal', S(L, 12, 7, 5)); P.sphere(.11, (0, 11.08, 0), '#c7a13c@steel', 10, 7); P.cyl(.7, .9, .3, (0, .15, 0), CON, S(L, 20, 12, 7), bevel=BV(L, .03)); bar(P, (.09, 1.2, 0), (.09, 10.8, 0), .008, '#d8d4c6@fabric', 3); return P
 def mast(L): P = Part(); P.cyl(.10, .20, 13, (0, 6.5, 0), STEEL, S(L, 12, 7, 5)); bx(P, -1.5, 1.5, 12.7, 12.85, -.08, .08, STEEL); [(P.box((.55, .40, .22), (x, 13.05, .15), DARK, BV(L, .02), rot=Matrix.Rotation(.6, 3, 'X')), P.box((.46, .32, .02), (x, 12.98, .25), '#fff3cf@glass', rot=Matrix.Rotation(.6, 3, 'X'))) for x in (-1.15, -.4, .4, 1.15)]; P.cyl(.4, .4, .2, (0, .1, 0), CON, 12); return P
 def tent(L):

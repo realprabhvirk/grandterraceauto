@@ -32,6 +32,7 @@ import { TOWN } from './terrain.js';
 import { buildPowerStation } from '../industry/powerStation.js';
 import { powerPonds } from '../industry/powerConfig.js';
 import { buildWindFarm } from '../industry/windFarm.js';
+import { buildBase } from '../military/base.js';
 import { windPads, windGrades } from '../industry/windConfig.js';
 
 export function buildWorld(scene) {
@@ -103,10 +104,12 @@ export function buildWorld(scene) {
   colliders.push(...power.colliders);
   const wind=buildWindFarm({parent:scene,terrain});rural.wind=wind.site;rural.builtSurfaces.push(...wind.surfaces);rural.sites.push(...windPads());
   town.chunks.push(...wind.chunks);town.places.push(...wind.places);town.updaters.push(...wind.updaters);colliders.push(...wind.colliders);
+  const base = buildBase({ parent: scene, terrain }); rural.builtSurfaces.push(...base.surfaces);
+  town.chunks.push(...base.chunks); town.places.push(...base.places); town.updaters.push(...base.updaters); colliders.push(...base.colliders);
   const trunks = [...trees.trunks, ...town.trunks];
   trunks.push(...farms.trunks);
   console.log(`[gta] world built in ${(performance.now() - t0).toFixed(0)} ms: ${layout.regular.length} houses, ${trunks.length} trees, hero at (${layout.hero.x.toFixed(1)}, ${layout.hero.z.toFixed(1)})`);
-  return { network, layout, terrain, colliders, originalColliders, trunks, hero, town, rural, poles: [...town.poles], streetLights: lights, toggles: [...(hero ? hero.toggles : []), ...town.toggles], citySigns, highway, areas: airportAreas() };
+  return { network, layout, terrain, colliders, originalColliders, trunks, hero, town, rural, poles: [...town.poles], streetLights: lights, toggles: [...(hero ? hero.toggles : []), ...town.toggles], citySigns, highway, garrison: base.site, areas: [...airportAreas(), ...base.areas] };
 }
 
 /**

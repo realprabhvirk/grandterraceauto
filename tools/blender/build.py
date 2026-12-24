@@ -9,11 +9,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 
 R = random.Random(62)
-def pane(P, x0, x1, y0, y1, z, kind='home', floor=0.0, cells=1, m=None):
-    q = Part(); q.add([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], [(0, 1, 2, 3)], kind + '@glass', False, sway=R.randrange(1, 255), uvs=[(0, y0 - floor), (3 * cells, y0 - floor), (3 * cells, y1 - floor), (0, y1 - floor)])
-    return P.merge(q, m)
-
-
 def wallgrid(P, x0, x1, y0, y1, z, slot, step, m=None):
     """Wall face with enough points to hold soft occlusion."""
     nx = max(1, round((x1 - x0) / step)); ny = max(1, round((y1 - y0) / step))
@@ -562,7 +557,7 @@ pk = Pack('build')
 AO = dict(ao=.85, ao_dist=1.1, rays=26, ground=0)
 def put(mid, fn, ao=AO, **meta):
     lods = []
-    for L in (0, 1, 2): R.seed(hash(mid) % 997 if False else sum(map(ord, mid))); lods.append(bake(fn(L), 32, **(ao if L == 0 else {**ao, 'rays': 14} if L == 1 else {})))
+    for L in (0, 1, 2): R.seed(sum(map(ord, mid))); room_seed(sum(map(ord, mid))); lods.append(bake(fn(L), 32, **(ao if L == 0 else {**ao, 'rays': 14} if L == 1 else {})))
     if any(s.split('@')[0] in ('home', 'office', 'shop') for b in lods for s in b['slots']): meta['rooms'] = True
     pk.add(mid, lods, meta)
 

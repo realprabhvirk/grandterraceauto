@@ -44,8 +44,12 @@ inspired by Woodlands Estate, Waterford QLD, built around the hero house
   **Terrace Airport** north of Northgate (Airport Rd / Terminal Dr / Airport Link, 60 km/h): 1 km runway with
   lights, taxiway, apron + 4 gates, terminal, car park, control tower, hangars, fuel tanks, fence, windsock, apron
   vehicles, ground crew - and **autonomous aircraft** (prop plane, regional jet, airliner) that push back, taxi, hold,
-  take off, land from the east, go around if you block the runway, and park at the gates. Planes **can't be boarded
-  yet (future feature)**; they're solid only on the ground. Phantom-crash notes for discussion:
+  take off, land from the east, go around if you block the runway, and park at the gates. Any parked plane can be
+  **stolen and flown** (hold **F** at the door): 4 stars, and the army shoots at you.
+  **Stoneleaf Garrison** west of the farms (Stoneleaf Rd): barracks, vehicle halls, helipads, a range, and an airfield
+  with four **fighter jets** in shelters. Taking a jet = 5 stars and the whole army: gun and missile carriers, tanks,
+  helicopters, interceptors and soldiers. It ends when you lose your stars. Everything about it is fictional; numbers and
+  on/off switches are in `src/military/militaryConfig.js` and `src/flight/flightConfig.js`. Phantom-crash notes for discussion:
   [docs/PHANTOM_CRASHES.md](docs/PHANTOM_CRASHES.md) (fix deferred on purpose).
 
 Three.js r187 + Rapier 0.21 (WASM physics) + Vite 8, vanilla JS modules.
@@ -122,6 +126,8 @@ Click the game once: that captures the mouse (Esc releases it) and unlocks the a
 | **[ / ]** | rewind / forward 10 seconds |
 | **- / =** | lower / raise music volume |
 | **\\ / ;** | shuffle / cycle repeat off, all, one |
+| **Flying** | **W/S** power and brake, **Shift** afterburner (jet), mouse or arrows steer (up lifts the nose), **A/D** roll, **Q/E** rudder, **G** wheels, **I** swap up/down, **C** camera, **V** look around, **F** get out or bail out |
+| **Fighter jet** | left click or **Space** cannon, right click missile (hold the target near the nose to lock), **X** flares; park at the garrison to reload |
 | F2 | debug free-fly camera (WASD, Space/E up, Ctrl/Q down, Shift fast, 1-7 camera presets) |
 | F3 | FPS / draw calls / triangles overlay, plus the last car-damage cause (e.g. `DMG 2.1% building: n=(0,0,1)`) |
 | F4 | show physics colliders |
@@ -178,6 +184,9 @@ See [the world plan](docs/WORLD_PLAN.md) and [street list](docs/STREETS.md).
 .\dev.cmd node scripts/phase2test.mjs    # spawn -> walk to hero car -> F -> drive -> get out -> emotes -> night (16 checks, shots/phase2/)
 .\dev.cmd node scripts/walktest.mjs      # walking, porch step, wall collision, jump, F2
 .\dev.cmd node scripts/drivetest.mjs     # autopilot the length of Grand Terrace + into each cul-de-sac; checks height/tilt
+.\dev.cmd node scripts/flightUnit.mjs     # flight model on its own (no browser)
+.\dev.cmd node scripts/flighttest.mjs     # stealing, flying, crashing, bailing out (parts: steal fly bail crash wing land edge hide bust)
+.\dev.cmd node scripts/armytest.mjs       # garrison, fighter, missiles, flares, the army's response (parts: base steal guns flares war pilots plane foot)
 .\dev.cmd node scripts/shot.mjs          # screenshots of every preset into shots/, fails on console errors
 .\dev.cmd node scripts/vehicle-sim.mjs   # headless car tuning bench (0-100, top speed, braking, roll, crest jumps)
 .\dev.cmd node scripts/phase4test.mjs    # Phase 4 (sections: garage cameras combat police minimap town npcs) - numeric asserts, no screenshots

@@ -67,6 +67,7 @@ import { createTrafficCops } from './police/trafficCops.js';
 import { buildLandmarks } from './city/landmarks.js';
 import { createAirportOps } from './airport/airportOps.js';
 import { createFlight } from './flight/flight.js';
+import { createArmy } from './military/army.js';
 import { updateViewRange } from './render/viewRange.js';
 import { createPuffs } from './fx/puffs.js';
 import { createFarLand } from './world/farLand.js';
@@ -214,6 +215,7 @@ const landmarks = buildLandmarks({ scene, physics, terrain: world.terrain });
 const airport = createAirportOps({ scene, physics, world, controls, traffic, police, audio, cars: vehicles });
 const flight = createFlight({ scene, physics, world, controls, airport, vehicles, traffic, police, peds, combat, crimes, wanted, audio, puffs, particles, camera, breakables, hud: statusHud, lighting });
 physics.onStep((h) => flight.fixedUpdate(h));
+const army = createArmy({ scene, physics, world, camera, puffs, particles, vehicles, traffic, police, peds, controls, combat, wanted, audio, weapons, copGuns, flight, hud: statusHud });
 world.places.push(...landmarks.places);
 world.speeding = speeding;
 const ambience = createAmbience(audio);
@@ -242,7 +244,7 @@ window.addEventListener('resize', () => {
 });
 
 window.__gta = {
-  pipeline, flight, puffs, airport, music, musicUi, farmMachinery, farmAudio, industryMachinery, powerAudio,
+  pipeline, flight, army, puffs, airport, music, musicUi, farmMachinery, farmAudio, industryMachinery, powerAudio,
   ready: false, stats: () => overlay.stats(), world, scatterStats, scene, renderer, camera, controls, physics, RAPIER, vehicles, lighting, peds, traffic, mirrors, combat, breakables, wallet, particles, spawns, wanted, police, theft, minimap, cyclists, viewmodel, cutscene, weapons, copGuns, crimes, nav, mapUI, gunShop, shopMenu, landmarks, airport, jitter, speeding, limitHud, speedCams, trafficCops, pullOver, skyLife, ambience, shopLight, dayCycle,
   debug: createDebugApi({ world, vehicles, controls, camera, lighting }),
 };
@@ -262,7 +264,7 @@ renderer.setAnimationLoop(() => {
   flight.sync(physics.alpha, dt);
   controls.update(dt);
   cutscene.update(rdt);
-  traffic.update(dt, { player: controls.mode === 'walk' ? controls.player.position : null, night: lighting.dusk > 0.5, extra: [...police.movers(), ...cyclists.movers()] });
+  traffic.update(dt, { player: controls.mode === 'walk' ? controls.player.position : null, night: lighting.dusk > 0.5, extra: [...police.movers(), ...cyclists.movers(), ...army.movers()] });
   { const ac = controls.mode === 'drive' ? controls.car : null; world.playerSiren = !!ac?.emergency?.on; for (const c of vehicles.cars) c.emergency?.update(dt); }
   crimes.update(dt);
   police.update(dt);
@@ -274,7 +276,7 @@ renderer.setAnimationLoop(() => {
   farmAudio.update(dt, controls.focus(), cutscene.active);
   powerAudio.update(dt, controls.focus(), cutscene.active);
   speeding.update(dt);
-  if (!paused) { speedCams.update(dt); trafficCops.update(dt); pullOver.update(dt); landmarks.update(dt, lighting.dusk); airport.update(dt); flight.update(dt); }
+  if (!paused) { speedCams.update(dt); trafficCops.update(dt); pullOver.update(dt); landmarks.update(dt, lighting.dusk); airport.update(dt); flight.update(dt); army.update(dt, movingCars()); }
   limitHud.update(rdt, cutscene.active ? null : speeding.status());
   skyLife.update(dt, { dusk: lighting.dusk });
   {

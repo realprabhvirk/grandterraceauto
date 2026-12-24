@@ -46,7 +46,7 @@ export const FLIGHT = {
   throttleRate: 0.75, spool: 1.6,
   gearUpAlt: 14, gearDownAlt: 45, gearTime: 2.2,
   // Wheels.
-  springHz: 1.7, dampingRatio: 0.55, travel: 0.55, tyreGrip: 1.1, rolling: 0.12, reverseV: 3.5, reverseA: 2.2, steer: 0.62, steerV: 9,
+  springHz: 1.7, dampingRatio: 0.55, travel: 0.55, tyreGrip: 1.1, rolling: 0.12, parkV: 4, parkDrag: 1.1, reverseV: 3.5, reverseA: 2.2, steer: 0.62, steerV: 9,
   // Crashes: speed change (m/s) in one physics step where something touched.
   hitMin: 2.2, wingBreak: 5.5, tailBreak: 7, wreckDv: 19, hpPerDv: 5.2, scrape: 0.10, gearBreakSink: 9,
   fireT: 5.5, wreckLife: 60, partLife: 26, maxParts: 14, hurtDv: 14,

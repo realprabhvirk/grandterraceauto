@@ -57,6 +57,8 @@ export function createHitscan({ physics, world, peds, police, vehicles, traffic,
     for (const t of traffic.cars) colMap.set(t.body.collider(0).handle, { kind: 'car', car: t });
     for (const p of police.cars) colMap.set(p.body.collider(0).handle, { kind: 'car', car: p, police: true });
     for (const s of breakables.sets) for (const it of s.items) colMap.set(it.col.handle, { kind: 'prop', item: it });
+    for (const u of world.army?.units.list || []) colMap.set(u.col.handle, { kind: 'army', item: u });
+    for (const h of world.army?.helis.list || []) colMap.set(h.col.handle, { kind: 'army', item: h });
     colMapN = n;
     return colMap;
   }
@@ -65,6 +67,7 @@ export function createHitscan({ physics, world, peds, police, vehicles, traffic,
     const out = [];
     for (const p of peds.peds) if (p.ch.root.visible && p.state !== 'dead' && p !== exclude) out.push({ kind: 'ped', ref: p, ch: p.ch, scale: p.scale || 1, pos: p.pos, down: p.state === 'down' });
     for (const o of police.foot.officers) if (o.state !== 'dead' && o !== exclude && !o.cutscene) out.push({ kind: 'officer', ref: o, ch: o.ch, scale: 1, pos: o.pos });
+    for (const s of world.army?.troops.list || []) if (s.state !== 'dead' && s.ch.root.visible && s !== exclude) out.push({ kind: 'soldier', ref: s, ch: s.ch, scale: 1, pos: s.pos });
     return out;
   }
 
@@ -72,7 +75,7 @@ export function createHitscan({ physics, world, peds, police, vehicles, traffic,
     targets,
     /**
      * Cast from origin along unit dir up to maxD. opts.exclude: a person to skip (the shooter).
-     * Returns { point, normal, dist, kind: 'terrain'|'wall'|'car'|'prop'|'ped'|'officer'|'animal'|'none', ref, zone }.
+     * Returns { point, normal, dist, kind: 'terrain'|'wall'|'car'|'prop'|'ped'|'officer'|'soldier'|'army'|'animal'|'none', ref, zone }.
      */
     cast(origin, dir, maxD = 150, opts = {}) {
       let best = { dist: maxD, kind: 'none', point: origin.clone().addScaledVector(dir, maxD), normal: dir.clone().negate() };

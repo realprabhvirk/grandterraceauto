@@ -223,6 +223,13 @@ def hats(H, kind, lod):
         if lod < 2:
             for x in (-.045, -.015, .015, .045): P.tube([(x, 1.846 + .058 * math.sqrt(max(0, 1 - (x / .1) ** 2)) * math.cos(b) - .004, -.006 + .100 * math.sin(b)) for b in (lerp(-.95, .95, i / 8) for i in range(9))], (.0052, .004), '#1c1d20@plain', 5, bone=1)
             for sd in (1, -1): P.tube([(sd * .080, 1.775, .02), (sd * .066, 1.69, .022), (sd * .02, 1.598, .045)], .003, '#1c1d20@plain', 5, bone=1)
+    if kind == 'combat':  # soldier: deep shell with a cloth cover, band and chin strap
+        dome([(.0945, 1.742), (.1035, 1.741), (.1070, 1.752), (.1080, 1.785), (.1050, 1.822), (.0940, 1.858), (.0720, 1.886), (.0400, 1.902), (0, 1.907)], 'cap@fabric', sz=1.22)
+        dome([(.0880, 1.752), (.0945, 1.742)], '#1c1d20@plain', sz=1.22)
+        dome([(.1082, 1.776), (.1098, 1.778), (.1096, 1.794), (.1076, 1.796)], 'capband@fabric', sz=1.22)
+        if lod < 2:
+            for sd in (1, -1): P.tube([(sd * .092, 1.752, .018), (sd * .070, 1.69, .024), (sd * .022, 1.600, .046)], (.0045, .0025), '#3b3f2e@fabric', 5, bone=1); P.tube([(sd * .090, 1.748, -.040), (sd * .078, 1.70, -.005), (sd * .068, 1.685, .024)], (.004, .0025), '#3b3f2e@fabric', 5, bone=1)
+        if hi: P.box((.022, .020, .010), (0, 1.812, .121 * k), '#2a2c22@plain', .002, bone=1)
     return P
 
 
@@ -422,7 +429,7 @@ if __name__ == '__main__':
         def head(l): P = Part(); H.mesh(P, l); H.face(P, l); return P
         pk.add(f'head.{sex}', B(head, 60, .9, .035))
         for st in ('short', 'long', 'bun', 'cap'): pk.add(f'hair.{st}.{sex}', B(lambda l: hair(H, st, l), 60, .8, .04))
-        for h in ('cap', 'hardhat', 'akubra', 'helmet'): pk.add(f'hat.{h}.{sex}', B(lambda l: hats(H, h, l), 50, .6, .06))
+        for h in ('cap', 'hardhat', 'akubra', 'helmet', 'combat'): pk.add(f'hat.{h}.{sex}', B(lambda l: hats(H, h, l), 50, .6, .06))
         for k in ('tee', 'polo', 'uniform', 'shirt', 'vest'): pk.add(f'top.{k}.{sex}', B(lambda l: tops(sex, k, l)))
         for k in ('pants', 'shorts'): pk.add(f'bottom.{k}.{sex}', B(lambda l: bottoms(sex, k, l)))
         pk.add(f'belt.plain.{sex}', B(lambda l: belt(sex, l), 35)); pk.add(f'belt.kit.{sex}', B(lambda l: belt(sex, l, True), 35)); pk.add(f'arms.{sex}', B(lambda l: arms(sex, l), 70, .7, .03))

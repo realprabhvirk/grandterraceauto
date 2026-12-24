@@ -15,5 +15,9 @@ export const SCATTER = {
   shrub: { near: 9, mid: 28, far: 130 },
   cordyline: { near: 9, mid: 26, far: 110 },
   crop: { near: 9, mid: 26, far: 120 },
+  army: { near: 30, mid: 100, far: 900 },
+  base: { near: 45, mid: 130, far: 950 },
+  missile: { near: 40, mid: 140, far: 1600 },
+  razor: { near: 9, mid: 30, far: 90 },
   lomandra: { near: 8, mid: 24, far: 110 },
 };

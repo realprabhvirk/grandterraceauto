@@ -32,6 +32,7 @@ const ROLE = {
   cop: { shirt: '#2d4f7c', shirtTrim: '#e8e6e0', shorts: '#1f2f4a', longPants: true, cap: '#1f2f4a', hairStyle: 'cap', shoes: '#1d1d1f', top: 'uniform', feet: 'boot' },
   worker: { shirt: '#f07a1a', shirtTrim: '#e8f04a', shorts: '#3d4f63', longPants: true, cap: '#f2d23a', hairStyle: 'cap', shoes: '#5a4a3c', top: 'vest', hat: 'hardhat', feet: 'boot' },
   paramedic: { shirt: '#2f6b5a', shirtTrim: '#e2e2da', shorts: '#2f4a3f', longPants: true, shoes: '#1d1d1f', top: 'uniform', feet: 'boot' },
+  soldier: { shirt: ['#6b6f4d', '#63684a', '#737552'], shirtTrim: '#4c5138', shorts: ['#5d6145', '#565b40'], longPants: true, cap: '#5a5f42', hairStyle: 'cap', shoes: '#2c2620', belt: '#33352a', top: 'uniform', hat: 'combat', feet: 'boot' },
   guard: { shirt: '#26282c', shirtTrim: '#e2c25a', shorts: '#26282c', longPants: true, cap: '#26282c', hairStyle: 'cap', shoes: '#1d1d1f', top: 'uniform', feet: 'boot' },
   cashier: { shirt: '#3d5f8a', shirtTrim: '#f4f1e8', longPants: true, top: 'polo' },
   shopkeeper: { shirt: '#f4f1e8', shirtTrim: '#8a6446', longPants: true, top: 'polo' },

@@ -7,11 +7,11 @@ the whole army attacks. This replaces the older rules "no explosions" and "milit
 
 ## Steps
 1. Models: light plane with a real cabin, jets with proper cockpit glass. [x]
-2. `src/flight/flightConfig.js` (every number), `flightModel.js` (pure physics, unit tested in Node).
+2. `src/flight/flightConfig.js` (every number), `flightModel.js` (pure physics, unit tested in Node). [x]
 3. `src/flight/aircraftBody.js`: dynamic Rapier body, three sprung wheels, contact measurement, wings / tail that break
-   off, wreck, water. Used by the player's plane, abandoned planes and shot-down planes.
-4. `src/flight/flight.js`: theft from the airport, board / leave / parachute, cameras, HUD, sounds, explosions.
-5. Wanted: `theftPlane` = 4 stars at once, `theftJet` = 5. Radar sees anything above 25 m; below that you can hide.
-6. Base on the graded Stoneleaf Garrison pad: airfield, shelters with fighters, tower, barracks, tanks, trucks, guns.
-7. Fighter weapons (cannon, homing missiles, flares) and the army's (soldiers, guns, launchers, tanks, interceptors).
-8. Tests: `scripts/flightUnit.mjs`, `scripts/flighttest.mjs`, `scripts/armytest.mjs`; then the older suites that share code.
+   off, wreck, water. Used by the player's plane, abandoned planes and shot-down planes. [x]
+4. `src/flight/flight.js`: theft from the airport, board / leave / parachute, cameras, HUD, sounds, explosions. [x]
+5. Wanted: `theftPlane` = 4 stars at once, `theftJet` = 5. Radar sees anything above 25 m; below that you can hide. [x]
+6. Base on the graded Stoneleaf Garrison pad: airfield, shelters with fighters, tower, barracks, tanks, trucks, guns. [x]
+7. Fighter weapons (cannon, homing missiles, flares) and the army's (soldiers, guns, launchers, tanks, interceptors). [x]
+8. Tests: `scripts/flightUnit.mjs`, `scripts/flighttest.mjs`, `scripts/armytest.mjs`; then the older suites that share code. [x]

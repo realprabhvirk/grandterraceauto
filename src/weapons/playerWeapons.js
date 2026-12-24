@@ -75,6 +75,11 @@ export function createPlayerWeapons({ scene, camera, controls, physics, world, p
     if (h.kind === 'none') return false;
     st.lastHit = { kind: h.kind, zone: h.zone || null, dist: +h.dist.toFixed(1) };
     if (h.kind === 'animal') { world.rural?.animals?.hit(h.ref); return false; } // scatter only: no injury, impact/decal or hit score
+    if (h.kind === 'army') { h.ref.target.hit(W.dmg * CAR_DMG, player.position, 'player'); fx.impact(h.point, h.normal, 'car'); return false; } // armour: a rifle only scratches it
+    if (h.kind === 'soldier') {
+      const killed = world.army.troops.hurt(h.ref, hitDamage(W, h.zone, h.dist)); fx.impact(h.point, h.normal, 'body');
+      world.crimes?.report(killed ? 'killCop' : 'shootCop', player.position, { alwaysKnown: true, minStars: 5 }); st.hits++; hud.hit(killed); return true;
+    }
     if (h.kind === 'ped' || h.kind === 'officer') {
       const dmg = hitDamage(W, h.zone, h.dist);
       fx.impact(h.point, h.normal, 'body');

@@ -9,6 +9,6 @@ const cols = b ? 2 : 3, cells = files.flatMap((f) => (b ? [[a, f], [b, f]] : [[a
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
 const page = await browser.newPage({ viewport: { width: 1800, height: 400 } });
 await page.setContent(`<body style="margin:0;background:#222;display:grid;grid-template-columns:repeat(${cols},1fr);gap:4px;font:16px sans-serif;color:#fff">${cells.map(([d, f]) => `<div style="position:relative"><img style="width:100%;display:block" src="${src(d, f)}"><b style="position:absolute;left:6px;top:4px;text-shadow:0 0 4px #000">${d} / ${f}</b></div>`).join('')}</body>`);
-await page.screenshot({ path: `shots/${b || a}/sheet.jpg`, type: 'jpeg', quality: 82, fullPage: true });
+await page.evaluate(() => Promise.all([...document.images].map((i) => i.decode().catch(() => {})))); await page.waitForTimeout(300); await page.screenshot({ path: `shots/${b || a}/sheet.jpg`, type: 'jpeg', quality: 82, fullPage: true });
 await browser.close();
 console.log(`shots/${b || a}/sheet.jpg (${files.length} views)`);

@@ -82,6 +82,8 @@ class Part:
     def lathe(self, prof, at=(0, 0, 0), slot='plain', seg=16, axis='y', caps=True, rot=None, m=None, smooth=True, sway=None, bone=None, arc=(0, 2 * math.pi)):
         """Revolve (radius, height) pairs, bottom to top. slot may be a list with one entry per band."""
         full = abs(arc[1] - arc[0] - 2 * math.pi) < 1e-6
+        if full and prof[0][0] < 1e-6 and prof[-1][0] < 1e-6 and sum((r0 * r0 + r0 * r1 + r1 * r1) * (y1 - y0) for (r0, y0), (r1, y1) in zip(prof, prof[1:])) < 0:
+            prof = list(reversed(prof)); slot = list(reversed(slot)) if isinstance(slot, list) else slot  # drawn top to bottom: keep the outside outside
         n = seg if full else seg + 1
         vs, fs, ss = [], [], []
         for r, y in prof:
@@ -362,9 +364,43 @@ def beam(P, a, b, w, h, slot, bevel=0, m=None):
     return P.box((w, h, L), (0, 0, 0), slot, bevel, m=(m @ T if m else T))
 
 
+def audit(mid, P):
+    """Mistakes a picture can hide: closed shells that are inside out, and loose parts that touch nothing."""
+    ids, up = {}, []
+    def find(k):
+        while up[k] != k: up[k] = up[up[k]]; k = up[k]
+        return k
+    def vid(p):
+        q = tuple(round(c * 2000) for c in p)
+        if q not in ids: ids[q] = len(up); up.append(len(up))
+        return ids[q]
+    F = [[vid(P.v[k]) for k in f] for f in P.f]
+    for f in F:
+        for k in f[1:]: up[find(k)] = find(f[0])
+    comp = {}
+    for f, g, s in zip(F, P.f, P.s): comp.setdefault(find(f[0]), []).append((f, g, s))
+    if len(comp) > 900: return  # foliage
+    out, boxes = [], []
+    for c in comp.values():
+        pts = [P.v[k] for _, g, _ in c for k in g]; lo = [min(p[i] for p in pts) for i in range(3)]; hi = [max(p[i] for p in pts) for i in range(3)]; boxes.append((lo, hi, c[0][2]))
+        edges, vol = {}, 0.0
+        for f, g, _ in c:
+            for a, b in zip(f, f[1:] + f[:1]): edges[(a, b)] = edges.get((a, b), 0) + 1
+            o = Vector(P.v[g[0]]) - Vector(pts[0])
+            for i in range(1, len(g) - 1): vol += o.dot((Vector(P.v[g[i]]) - Vector(pts[0])).cross(Vector(P.v[g[i + 1]]) - Vector(pts[0]))) / 6
+        closed = all(edges.get((b, a), 0) == n for (a, b), n in edges.items())
+        if closed and vol < -1e-7: out.append(f'INSIDE OUT {c[0][2]} at {[round((a + b) / 2, 2) for a, b in zip(lo, hi)]}')
+    if len(boxes) > 1 and not mid.endswith(('.glass', '.lamps')):
+        for i, (lo, hi, s) in enumerate(boxes):
+            if lo[1] < .03 or s.endswith('!'): continue  # stands on the ground / painted on
+            if not any(j != i and all(lo[k] - .012 <= h[k] and hi[k] + .012 >= l[k] for k in range(3)) for j, (l, h, _) in enumerate(boxes)): out.append(f'FLOATING {s} at {[round((a + b) / 2, 2) for a, b in zip(lo, hi)]}')
+    for o in out[:30]: print(f'  CHECK line {mid}: {o}')
+
+
 def add_model(pk, mid, fn, ao=None, levels=3, angle=35, **meta):
     """fn(level) -> Part, for detail levels 0 (close) to 2 (far)."""
     ao = dict(ao=.8, ao_dist=.45, rays=20, ground=0) if ao is None else ao
+    audit(mid, fn(0))
     lods = [bake(fn(L), angle, **(ao if L == 0 else {**ao, 'rays': 12} if ao and L == 1 else {})) for L in range(levels)]
     if any(s.split('@')[0] in ('home', 'office', 'shop') for b in lods for s in b['slots']): meta['rooms'] = True
     pk.add(mid, lods, meta)
