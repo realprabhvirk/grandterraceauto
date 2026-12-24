@@ -1,6 +1,6 @@
 # Grand Terrace Auto
 
-A low-poly, GTA-style open-world shell that runs in the browser: a hilly suburb loosely
+A stylised, GTA-style open-world game that runs in the browser. You are **Harmz**. The map is a hilly suburb loosely
 inspired by Woodlands Estate, Waterford QLD, built around the hero house
 **62 Grand Terrace** (modelled on the photo in `reference/house62/`).
 
@@ -52,6 +52,20 @@ inspired by Woodlands Estate, Waterford QLD, built around the hero house
   on/off switches are in `src/military/militaryConfig.js` and `src/flight/flightConfig.js`. Phantom-crash notes for discussion:
   [docs/PHANTOM_CRASHES.md](docs/PHANTOM_CRASHES.md) (fix deferred on purpose).
 
+- **Story mode (task 022):**
+  - **Start menu and loading slideshow.** Swap the pictures in `public/loading/` (see the README there). Online is a greyed-out placeholder.
+  - **A day lasts 20 minutes**: dawn, noon, golden hour, moonlit night. `src/story/storyConfig.js` has every number.
+  - **The phone (P)**: messages, camera, FLEX (posts, likes, comments from bots), missions, App Store, pigeon Finder, Claude (scripted, no network).
+  - **Big Yahu** only texts. While any of his five **robot pigeons** fly he sends pictures of Harmz and, every evening, a summary of the day.
+    His profile picture goes in `public/phone/contacts/big-yahu.png` (placeholder and README are there).
+  - **Missions**: Birds of prey (the pigeons), Thirty-four dollars (SL Cleaner), Rich for a week (Dubai), Napoli in a hurry, Lake runner,
+    Heavy cutting, Terrace Grand Prix.
+  - **Dubai**: unlocks with the $34 from SL Cleaner and Claude Pro. Flown there by private jet (film), photograph and film expensive things, post
+    them, fill the **Larp Meter** to 80 %, fly home. Supercars, jet skis, yachts, a charter helicopter, rooftop pool, a 299 m viewing deck, mall,
+    gold, dinner, jet cabin. No police, no guns, no crime. After the mission you can also fly your own aircraft east to get there.
+- **Lakes, a river, boats, swimming; fist fighting and a weapon wheel; drive any vehicle** (tractors, harvester, buses, tanks, helicopters...).
+- **Menus**: every menu shares `src/ui/uiStyle.js`; food places hand over a printed menu, clothes are tried on live, guns turn on the counter.
+
 Three.js r187 + Rapier 0.21 (WASM physics) + Vite 8, vanilla JS modules.
 
 ## Start it
@@ -80,15 +94,17 @@ Click the game once: that captures the mouse (Esc releases it) and unlocks the a
 | Space | jump |
 | Ctrl | crouch |
 | **1 / 2 / 3 / 4** | weapons: pistol / SMG / shotgun / rifle (owned ones; draws it) |
-| **LMB** | fire (hold for the SMG / rifle) |
+| **LMB** | punch (keep clicking for a combo), or fire (hold for the SMG / rifle) |
 | **RMB** | aim: over-the-shoulder camera (first person: down the sights), slower walk |
 | **R** | reload |
-| **Q** | holster / draw |
+| **Q** | tap: holster / draw; **hold: weapon wheel** (time slows, mouse picks) |
+| **P** | **phone** (arrows + Enter or mouse, Backspace = back, P or Esc = away) |
+| Phone camera | click = photo / record, **V** video, **X** selfie, wheel zoom, **P** put away. Works in vehicles too |
 | **hold G + 1-4** | emotes: wave / dance / sit / point (any movement interrupts) |
 | Mouse / arrow keys | orbit camera |
 | **Wheel / trackpad pinch** | zoom: camera distance 1.8-8 m (first person: FOV 60-100) |
 | **F** | get into your car; **hold F** (1.2 s) to break into any parked car (car parks, petrol pumps, police bay, ambulance); F next to a traffic car = carjack (not cop cars) |
-| **E** | interact: doors (62, Terrace Central, Quick Stop, Barrel & Bolt), garage door, snack at the Quick Stop counter ($20, +25 health), **Barrel & Bolt buy menu** (ammo $30-$80, shotgun $600, rifle $1,200) |
+| **E** | interact: doors (62, Terrace Central, Quick Stop, Barrel & Bolt), garage door, snack at the Quick Stop counter ($20, +25 health), **Barrel & Bolt** (ammo $30-$80, shotgun $600, rifle $1,200, body armour $400), shops, people, lifts |
 | **C** | camera: third person <-> first person |
 
 ### Driving
@@ -102,7 +118,7 @@ Click the game once: that captures the mouse (Esc releases it) and unlocks the a
 | H | horn |
 | L | headlights |
 | B | look behind |
-| **C** | camera: chase -> cabin (dash, gauges, mirrors) -> cinematic |
+| **C** | camera: chase, inside (dash, gauges, mirrors), cinematic, far chase, bonnet, bumper, wheel, top down |
 | Wheel / pinch | zoom: chase distance, cabin FOV 65-85 (cinematic ignores it) |
 | **Y** | lights + siren (stolen police car / ambulance) |
 | E | open/close 62's garage door from the car |
@@ -116,8 +132,8 @@ Click the game once: that captures the mouse (Esc releases it) and unlocks the a
 | **Tab** | cycles hidden -> minimap -> **full map** -> hidden (Esc also closes the full map; the game pauses while it's open) |
 | Full map: **click** | set a waypoint (click a marker to snap to it): route on the full map + minimap (driven part fades), distance shown above the pin |
 | Full map: **right-click** / drag / wheel or pinch | clear the waypoint / pan / zoom |
-| **N** | toggle late afternoon <-> dusk/night (windows glow, neon + street lights + headlights on) |
-| **Shift + N** | slow automatic day/night cycle on/off (or start with `?cycle`) |
+| **Esc** | pause menu: map, missions, controls, settings, stats, back to the start menu |
+| **N** | story: skip to the evening or the next morning. Test views (`?cam=`): toggle afternoon <-> night |
 | ? (or H on foot) | show / hide the controls panel |
 | M | mute |
 | **T** | show/hide the music player (playback continues) |
@@ -134,6 +150,7 @@ Click the game once: that captures the mouse (Esc releases it) and unlocks the a
 
 URL options: `?cam=hero-photo` (or `hero-front`, `hero-34`, `hero-porch`, `hero-car`, `street`,
 `overview`, `top`, `culdesac`, `junction`, `sign`, `cars`) starts the debug camera at that view;
+any `?cam=` skips the loading screen, menu and story (tests use this); `?story` starts the story straight away, `?newgame` ignores the save;
 add `-dusk` (e.g. `?cam=hero-photo-dusk`) for night; `?hud` shows the F3 overlay; `?shot` hides the panel.
 
 ### Music
@@ -181,6 +198,13 @@ See [the world plan](docs/WORLD_PLAN.md) and [street list](docs/STREETS.md).
 ## Self-tests (Playwright driving the installed Microsoft Edge - no browser download)
 
 ```powershell
+.\dev.cmd node scripts/storytest.mjs     # the story (parts: clock phone yahu cleaner jobs camera dubai)
+.\dev.cmd node scripts/menutest.mjs      # loading screen, slideshow, start menu, save and continue, pause menu
+.\dev.cmd node scripts/camtest.mjs       # every vehicle camera on six kinds of vehicle
+.\dev.cmd node scripts/vehicletest.mjs   # drive and take everything (parts: drive take arms); boats are in watertest
+.\dev.cmd node scripts/watertest.mjs     # bridges, swimming, boats, drowning cars
+.\dev.cmd node scripts/meleetest.mjs     # fists, blocking, weapon wheel
+.\dev.cmd node scripts/slides.mjs        # makes the loading-screen pictures again;  leaks.mjs makes picture sets for sharing
 .\dev.cmd node scripts/phase2test.mjs    # spawn -> walk to hero car -> F -> drive -> get out -> emotes -> night (16 checks, shots/phase2/)
 .\dev.cmd node scripts/walktest.mjs      # walking, porch step, wall collision, jump, F2
 .\dev.cmd node scripts/drivetest.mjs     # autopilot the length of Grand Terrace + into each cul-de-sac; checks height/tilt
@@ -265,6 +289,10 @@ src/
   audio/                   carAudio.js (engine, horn, screech, thud, siren, gunshots), ambience.js (zone loops), farmAudio.js (pooled synth)
   ui/                      hud.js (speed + tacho), statusHud.js (health/cash/stars), minimap.js, prompt.js, controlsPanel.js,
                            weaponHud.js (ammo, crosshair, hit marker), gunShopMenu.js
+  boot/                    boot.js (loading slideshow, start menu), startMenu.js
+  story/                   storyConfig.js (every number), story.js (ties it together), clock, journal, yahu, pigeons, jobs, missions, people, apps
+  phone/                   phone.js, phoneCamera.js, subjects.js (what is worth posting), flex.js
+  dubai/                   dubaiConfig.js (layout), dubaiWorld.js, dubaiTrip.js (mission, things to do), cinema.js (films)
   utils/                   seeded RNG, noise, geometry helpers, F3 overlay, debugApi.js
 scripts/                   Playwright tests + tuning bench
 ```

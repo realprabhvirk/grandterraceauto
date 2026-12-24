@@ -6,12 +6,13 @@ import * as THREE from 'three';
 import { modelGeometry, setLod } from '../art/assets.js';
 import { MAT } from '../art/materials.js';
 import { CAR_MAT } from './carMaterials.js';
+import { VIEW as RANGE } from '../render/viewRange.js';
 import { CAR_TYPES } from './carTypes.js';
 import { updateDrivers } from './drivers.js';
 import { CONTACT, registerContact, updateContacts, addContact, finishContacts } from './contactShadow.js';
 import { wheelStores, wheelGeometry, wheelMaterial, wheelStyle, WHEEL_STYLES } from './wheels.js';
 
-export const VIEW = { near: 26, wheelNear: 18, wheelFar: 190, propFar: 260, revFar: 45 };
+export const VIEW = { near: 26, wheelNear: 18, wheelFar: 190, propFar: 260, revFar: 45, gone: 300 };
 const cars = [], props = [];
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
 const Y = new THREE.Vector3(0, 1, 0), DUMMY = new THREE.Vector3();
@@ -73,6 +74,9 @@ export function updateVehicleView(scene, camera) {
   for (const v of cars) {
     if (!v.group.visible || !v.group.parent) continue;
     const d = v.group.position.distanceTo(cp) * zoom;
+    // A car 300 m off is a few pixels in the haze and still eight draws: leave it out until it is nearer (layers, because `visible` belongs to the game).
+    const gone = d > VIEW.gone * RANGE.k * (v.gone ? 0.94 : 1); if (gone !== !!v.gone) { v.gone = gone; v.group.traverse((o) => { o.layers.mask = gone ? 0 : 1; }); }
+    if (gone) continue;
     setCarLod(v, d > VIEW.near + (v.lod === 0 ? 2 : 0) ? 1 : 0); // 2 m of hysteresis so nothing flickers at the edge
     v.rev.visible = !v.noRev && (d < VIEW.revFar || v.rev.material === CAR_MAT.revOn);
   }

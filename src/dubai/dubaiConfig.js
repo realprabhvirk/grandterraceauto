@@ -11,9 +11,11 @@ export const DUBAI = {
   gardens: [[-318, -290, -200, 34], [-182, -162, -200, 34], [-280, -200, -206, -182], [-136, -100, -56, 34], [-88, -54, -28, 34], [54, 88, -28, 34], [100, 136, -56, 34], [164, 198, -200, 14], [274, 318, -200, 22], [206, 264, -206, -180], [-60, 14, -262, -244], [46, 130, -262, -244]],
   planters: { v: 93, from: -388, to: -40, step: 29 },
   sign: [0, 86], dining: { u0: 62, v0: 80, nu: 4, nv: 2, du: 8, dv: 12 }, pontoons: [[-320, 2], [-220, 2], [-120, 2], [44, 1]],
-  yachts: [[-270, 150], [-170, 150], [-70, 150]], jetskis: [[38, 124], [38, 128], [38, 132], [50, 124], [50, 128], [50, 132]], speedboats: [[-306, 134], [-206, 134], [-106, 134]],
+  yachts: [[-314.6, 147], [-214.6, 147], [-114.6, 147]], jetskis: [[38, 124], [38, 128], [38, 132], [50, 124], [50, 128], [50, 132]], speedboats: [[-322.8, 131], [-222.8, 131], [-122.8, 131]],
   /** [u, v, yaw, kind, paint] */
   supercars: [[208, 36, 0, 'super', '#d8271c'], [214, 36, 0, 'hyper', '#101216'], [220, 36, 0, 'super', '#f0b51e'], [252, 36, 0, 'hyper', '#e9e6de'], [258, 36, 0, 'super', '#2456c8'], [264, 36, 0, 'hyper', '#7a2fb0'], [-262, 37, 0, 'super', '#1f9a5a'], [-256, 37, 0, 'hyper', '#d8a742'], [-214, 37, 0, 'super', '#e8e8ea'], [-208, 37, 0, 'hyper', '#c8322a'], [12, -338, 1.57, 'super', '#101216']],
+  /** The designer shop in the mall (left side): what it sells, at mall prices. */
+  boutique: [['White silk shirt', 640, { shirt: '#f4f0e6', top: 'shirt' }], ['Black silk shirt', 640, { shirt: '#17181b', top: 'shirt' }], ['Emerald polo', 420, { shirt: '#1f6b4f', top: 'polo' }], ['Wine polo', 420, { shirt: '#6e1f2f', top: 'polo' }], ['Gold patka', 900, { patka: '#d9a62e', patkaTie: null }], ['White patka', 350, { patka: '#f4f0e6', patkaTie: null }], ['Royal blue patka', 350, { patka: '#1f3fa0', patkaTie: null }]],
   roof: 78, deck: 299, cabin: { v: -760, y: 320 }, loop: [[-326.5, -221.5], [326.5, -221.5], [326.5, 46.5], [-326.5, 46.5]], traffic: 7, crowd: 18,
   larp: { goal: 80, reward: 3000 },
 };

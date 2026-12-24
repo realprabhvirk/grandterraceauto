@@ -90,7 +90,7 @@ export const ARCADE = { heli: HeliBody, bike: BikeBody };
 /** Anything that floats. W/S throttle, A/D steer, Space slows. It planes and leans, slides a little in turns and runs aground. */
 export class BoatBody extends ArcadeBody {
   constructor(physics, cfg, p) {
-    super(physics, cfg, p, { lift: 0, damping: 0.02, hull: [[cfg.W * 0.46, (cfg.belt - cfg.clearance) / 2, cfg.L * 0.34, 0, (cfg.belt + cfg.clearance) / 2, -cfg.L * 0.1], [cfg.W * 0.26, (cfg.belt - cfg.clearance) * 0.36, cfg.L * 0.2, 0, cfg.belt * 0.62, cfg.L * 0.28]] });
+    super(physics, cfg, p, { lift: 0, damping: 0.02, hull: [...[[cfg.W * 0.46, (cfg.belt - cfg.clearance) / 2, cfg.L * 0.34, 0, (cfg.belt + cfg.clearance) / 2, -cfg.L * 0.1], [cfg.W * 0.26, (cfg.belt - cfg.clearance) * 0.36, cfg.L * 0.2, 0, cfg.belt * 0.62, cfg.L * 0.28]], ...(cfg.solids || [])] });
     this.heading = p.yaw; this.speed = 0; this.pitch = this.roll = 0; this.t = (p.x * 7 + p.z * 3) % 6; this.plane = 0; this.rate = 0; this.body.setGravityScale(0, true); const w = physics.waterAt?.(p.x, p.z); if (w != null) this.body.setTranslation({ x: p.x, y: w, z: p.z }, true);
   }
   teleport(x, y, z, yaw) { super.teleport(x, y, z, yaw); this.heading = yaw; this.speed = 0; const w = this.physics.waterAt?.(x, z); if (w != null) this.body.setTranslation({ x, y: w, z }, true); }

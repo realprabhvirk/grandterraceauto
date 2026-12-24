@@ -11,6 +11,19 @@ Timestamped log of the autonomous Phase 1 build.
 
 ## CODEX LOG
 
+### 24 Dec 2026 ~19:00 - Task 022.7-.13 (Claude): story, Dubai, menus
+- **Fixed, and mine**: since 141bab0 a comment in src/world/scatter.js swallowed `m.frustumCulled = false`, so instanced models (City Hall, trees, shop
+  fronts...) vanished from some angles. The draw-call figures logged in the entry below were flattered by it. Measured again after the fix:
+  outside 62 231, town centre 430-544, all 29 perfscenes views 46-60 fps. Also fixed: the day clock overwrote the haze distance every frame.
+- **Story**: src/story, src/phone, src/dubai, src/boot (see README). Dubai plugs into farLand as a region (`addRegion`), so walking, driving, boats
+  and aircraft work there unchanged; it is built on the first visit (about 1 s) and hidden otherwise.
+- **Menus**: src/ui/uiStyle.js, banners.js, listMenu.js, foodSheet.js + foodMenus.js, dishIcons.js (33 dishes modelled and photographed), gunIcons.js;
+  new pause menu, dial, map colours and icons, key list, prompts. Body armour is new (DAMAGE.armour).
+- **Shops**: tools/blender/shops.py + src/town/fitOut.js: Barrel & Bolt rebuilt (armoury, glass counters, range), all 13 kit shops furnished per kind.
+  Interiors are drawn only from the door, because the windows show painted rooms.
+- **Cameras**: src/camera/mountedCamera.js. New Blender packs: food, story, shops, dubai.
+- **Tests**: storytest, menutest, camtest new. vehicletest no longer drives boats on the runway. phase4test cameras: C has more stops now.
+
 ### 24 Dec 2026 ~17:40 - Task 022.2, .4, .5, .6, .10 (Claude)
 - **Water**: src/world/waterConfig.js, water.js, bridges.js, art/waterMaterial.js: three lakes in natural valleys, Terrace River joining them (cut in
   terrain.js), two stone bridges, jetties and a beach marina with free boats (tinny, speedboat, jet ski, cruiser; yacht modelled for Dubai),

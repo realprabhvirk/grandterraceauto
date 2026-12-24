@@ -1,0 +1,5 @@
+// Finds code swallowed by a comment on the same line ("a(); // note b(); c();"): it still runs, just not the part behind the slashes.
+//   .\dev.cmd node scripts/lintcomments.mjs
+import { readdirSync, readFileSync, statSync } from 'node:fs'; import { join } from 'node:path';
+const bad = [], walk = (d) => readdirSync(d).forEach((f) => { const p = join(d, f); if (statSync(p).isDirectory()) walk(p); else if (p.endsWith('.js')) readFileSync(p, 'utf8').split('\n').forEach((l, i) => { const k = l.search(/(^|[\s;{}),])\/\/ /); if (k < 0) return; const c = l.slice(k).replace(/`[^`]*`|\([^()]*\)/g, (q) => (/^\([^()]*\)$/.test(q) ? q : '')); if (/(;|\{|\})\s*(if|for|const|let|return|[A-Za-z_$][\w$.]*\s*(\(|=[^=>]|\+\+|\+=))/.test(c) && /;\s*(\}|$|\/\/)/.test(c)) bad.push(`${p}:${i + 1}: ${c.trim().slice(0, 130)}`); }); });
+walk('src'); console.log(bad.length ? `${bad.join('\n')}\nFAIL ${bad.length} suspicious comment(s)` : 'PASS no code hidden behind a comment'); process.exitCode = bad.length ? 1 : 0;

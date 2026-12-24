@@ -232,7 +232,7 @@ def meadow(l, kind):
             elif l == 1: flower(P, o + lean, n, q, 'paint@plain', 1)
             else: t = n.orthogonal().normalized() * q; b = n.cross(t); put(P, [o + lean - t - b * .6, o + lean + t - b * .6, o + lean + b * 1.1], [(0, 1, 2)], 'paint@plain', n, .95, 40); put(P, [o + lean - t - b * .6, o + lean + t - b * .6, o + lean + b * 1.1], [(0, 2, 1)], 'paint@plain', n, .8, 40)
     else:
-        blades(P, rng, (90, 32, 10)[l], R, .72, (.024, .05, .13)[l], (G2, G3, G1), l, 60)
+        blades(P, rng, (90, 32, 16)[l], R, .72, (.024, .05, .11)[l], (G2, G3, G1), l, 60)
         for k in range((18, 8, 0)[l]): a = k * 2.4; r = R * math.sqrt((k + .5) / 18); o = Vector((math.cos(a) * r, 0, math.sin(a) * r)); t = o + Vector((rng.uniform(-.1, .1), rng.uniform(.7, .95), rng.uniform(-.1, .1))); P.tube([o, t], (.004, .007)[l], G3, 3, caps=False, sway=[0, 0, 0, 60, 60, 60]); P.sphere(.018, t, '#c2ad6a@foliage', 5, 3, (1, 3.4, 1), sway=60)
     return P
 def hedge(l):

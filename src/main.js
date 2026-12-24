@@ -100,7 +100,7 @@ document.getElementById('app').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.25, 2000);
 
-{ const jobs = [loadSurfaces(renderer), ...['cars', 'people', 'plants', 'guns', 'build', 'props', 'movers', 'army', 'works', 'boats', 'food', 'story', 'shops', 'dubai'].map((n) => loadPack(n))]; let n = 0; await Promise.all(jobs.map((j) => j.then(() => boot.progress(0.05 + 0.55 * ++n / jobs.length)))); }
+{ const jobs = [loadSurfaces(renderer), ...['cars', 'people', 'plants', 'guns', 'build', 'props', 'movers', 'army', 'works', 'boats', 'food', 'story', 'shops', 'dubai', 'home'].map((n) => loadPack(n))]; let n = 0; await Promise.all(jobs.map((j) => j.then(() => boot.progress(0.05 + 0.55 * ++n / jobs.length)))); }
 const breathe = () => (boot.skip ? null : new Promise((r) => setTimeout(r, 30))); await breathe(); // let the loading screen draw between the heavy steps
 makeGunIcons(renderer); setDishRenderer(renderer);
 const lighting = createLighting(scene, renderer);
@@ -254,6 +254,8 @@ const music = createMusicPlayer({ master: audio });
 const musicUi = createMusicPlayerUi(music);
 const musicMenuOpen = () => mapUI.open || gunShop.open || shopMenu.open || controls.settings.open || story.phone.open || story.cam.on;
 createMusicKeys({ music, ui: musicUi, input: controls.input, menuOpen: musicMenuOpen });
+/** Standing somewhere inside number 62 (its rooms, in the lot's own directions). */
+const inside62 = (f) => { const L = heroLot, dx = f.x - L.x, dz = f.z - L.z, c = Math.cos(L.rot), s = Math.sin(L.rot), x = dx * c - dz * s, z = dx * s + dz * c; return x > -9.3 && x < 10.1 && z > -5.9 && z < (x < 3.9 ? 3.2 : 4.9) && f.y > L.h - 0.5 && f.y < L.h + 6; };
 const story = createStory({ scene, camera, controls, physics, world, lighting, vehicles, wallet, audio, hud: statusHud, combat, melee, weapons, wanted, theft, takeAnything, shopMenu, gunShop, rigs, afloat, nav, particles, puffs, flight, peds, police, crimes, cutscene, pipeline, traffic, airport, mapUI, minimap, spawns });
 if (params.has('story')) story.start();
 renderer.info.autoReset = false; // main pass + viewmodel pass both count (mirrors render before the reset)
@@ -304,7 +306,7 @@ renderer.setAnimationLoop(() => {
     // Warm light inside the nearest enterable shop (Terrace Central / Quick Stop) when close.
     const f = controls.focus(); let best = null, bd = 1e9;
     for (const c of shopCentres) { const d = Math.hypot(f.x - c.x, f.z - c.z); if (d < c.r && d < bd) { bd = d; best = c; } }
-    shopLight.intensity = best ? 5.5 : 0; lighting.indoors = !!best && bd < best.r - 5;
+    shopLight.intensity = best ? 5.5 : 0; lighting.indoors = !!best && bd < best.r - 5 || inside62(f);
     if (best) shopLight.position.set(best.x, world.terrain.getHeight(best.x, best.z) + best.h, best.z);
   }
   if (controls.input.pressed('KeyN') && (controls.input.down('ShiftLeft') || controls.input.down('ShiftRight'))) { dayCycle.on = !dayCycle.on; statusHud.message(dayCycle.on ? 'Day/night cycle ON' : 'Day/night cycle off', 2); }

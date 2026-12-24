@@ -66,5 +66,5 @@ export function injectStyles() {
 }
 /** Hide the HUD behind a menu. Several menus can ask at once. */
 const holders = new Set();
-export function menuOpen(id, on) { if (on) holders.add(id); else holders.delete(id); document.body.classList.toggle('gta-menu', holders.size > 0); }
+export function menuOpen(id, on) { if (on) holders.add(id); else holders.delete(id); document.body.classList.toggle('gta-menu', holders.size > 0); if (!holders.size && !on && window.__gta?.story?.st.on && !document.pointerLockElement) { try { document.querySelector('#app canvas')?.requestPointerLock?.()?.catch?.(() => {}); } catch { /* the browser wants a click first */ } } }
 export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);

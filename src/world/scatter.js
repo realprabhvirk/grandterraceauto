@@ -19,7 +19,7 @@ const Y = new THREE.Vector3(0, 1, 0), _cp = new THREE.Vector3(), _f = new THREE.
 export class ModelSet {
   constructor(id, colours = {}, { material = MAT.instancedPaint, shadow = true, kind = null, group = null } = {}) {
     this.id = id; this.colours = colours; this.material = material; this.shadow = shadow; this.group = group;
-    this.view = SCATTER[kind || id] || SCATTER[id.replace(/\.lamps$/, '')] || SCATTER[id.split('.')[0]] || SCATTER.default;
+    this.view = SCATTER[kind || id] || SCATTER[id.replace(/\.(lamps|night)$/, '')] || SCATTER[id.split('.')[0]] || SCATTER.default;
     this.matrices = []; this.tints = []; this.tintsB = null; this.bounds = null; this.count = 0; this.visible = true; this.isModelSet = true; this.userData = {};
     this.instanceMatrix = { needsUpdate: false };
     this.name = `scatter-${id}`;
@@ -37,7 +37,7 @@ export class ModelSet {
 export function place(id, x, y, z, { rot = 0, scale = 1, tint = null, colours, group = null, material = null } = {}) {
   const key = `${id}|${colours ? JSON.stringify(colours) : ''}|${group?.uuid || ''}`;
   let set = shared.get(key);
-  if (!set) shared.set(key, (set = new ModelSet(id, colours, { group, ...(material === 'glow' ? { material: MAT.instancedGlow, shadow: false } : null) })));
+  if (!set) shared.set(key, (set = new ModelSet(id, colours, { group, ...(material ? { material: material === 'night' ? MAT.instancedNight : MAT.instancedGlow, shadow: false } : null) })));
   _q.setFromAxisAngle(Y, rot);
   _s.set(...(Array.isArray(scale) ? scale : [scale, scale, scale]));
   return { set, i: set.add(_m.compose(_p.set(x, y, z), _q, _s), tint) };
@@ -78,8 +78,8 @@ function meshes(set) {
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       m.setColorAt(0, _c.set('#ffffff')); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
       if (set.tintsB) { m.tintB = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3).setUsage(THREE.DynamicDrawUsage); g.setAttribute('tintB', m.tintB); }
-      m.castShadow = set.shadow && l < (set.view.shade ?? 2); m.receiveShadow = true; // distant small things do not need their own shadow passes
-      m.frustumCulled = false; m.count = 0; m.visible = false; // updateScatter() culls each instance itself
+      m.shades = m.castShadow = set.shadow && l < (set.view.shade ?? 2); m.receiveShadow = true; // distant small things do not need their own shadow passes
+      m.count = 0; m.visible = false; m.lo = new THREE.Vector3(); m.hi = new THREE.Vector3(); m.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6); // kept exact by updateScatter(), which also culls each instance itself
       m.name = `${set.name}-${l}${part === 'panes' ? '-panes' : ''}`;
       parent.add(m);
       return m;
@@ -89,7 +89,7 @@ function meshes(set) {
       const split = rooms && l < n - 1, m = make(l, rooms && !split ? rooms : set.material, split ? 'walls' : null);
       if (split) {
         m.panes = make(l, rooms, 'panes'); m.panes.castShadow = false;
-        m.panes.instanceMatrix = m.instanceMatrix; m.panes.instanceColor = m.instanceColor;
+        m.panes.boundingSphere = m.boundingSphere; m.panes.instanceMatrix = m.instanceMatrix; m.panes.instanceColor = m.instanceColor;
         if (m.tintB) m.panes.geometry.setAttribute('tintB', m.tintB);
       }
       e.lods.push(m);
@@ -119,11 +119,13 @@ export function updateScatter(scene, camera) {
   const zoom = Math.tan(THREE.MathUtils.degToRad(Math.min(camera.fov, 75)) / 2) / Math.tan(Math.PI / 6);
   camera.updateMatrixWorld();
   _f.setFromProjectionMatrix(_pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-  for (const e of out.values()) for (const m of e.lods) m.count = 0;
+  for (const e of out.values()) for (const m of e.lods) { m.count = 0; m.near = false; m.lo.set(1e9, 1e9, 1e9); m.hi.set(-1e9, -1e9, -1e9); }
   const pl = _f.planes;
+  // Past the haze everything is one flat colour: only tall things (towers against the sky) are still worth drawing.
+  const haze = (scene.fog?.far ?? 1e5) + 20;
   for (const s of sets) {
     if (!s.count || !s.visible || (s.group && !shown(s.group))) continue;
-    const e = meshes(s), v = s.view, far = v.far * VIEW.k, M = s.matrices, white = _c.set('#ffffff');
+    const e = meshes(s), v = s.view, far = v.tall ? v.far * VIEW.k : Math.min(v.far * VIEW.k, haze * zoom), M = s.matrices, white = _c.set('#ffffff');
     s.bounds ??= boundsOf(s, e);
     if ((s.bounds.center.distanceTo(_cp) - s.bounds.radius) * zoom > far) continue;
     for (let i = 0; i < s.count; i++) {
@@ -135,10 +137,11 @@ export function updateScatter(scene, camera) {
       // Behind the camera only matters while its shadow can still fall into view.
       if (flat > r + SCATTER.shadowKeep) { let seen = true; for (let k = 0; k < 6 && seen; k++) if (k !== 4 && pl[k].normal.x * x + pl[k].normal.y * y + pl[k].normal.z * z + pl[k].constant < -r - 4) seen = false; if (!seen) continue; }
       const lod = d < v.near ? 0 : d < v.mid ? 1 : 2, m = e.lods[Math.min(lod, e.lods.length - 1)];
-      m.setMatrixAt(m.count, M[i]); if (m.tintB) { const t = s.tintsB[i] || white; m.tintB.setXYZ(m.count, t.r, t.g, t.b); } m.setColorAt(m.count++, s.tints[i] || white);
+      if (flat - r < VIEW.shadow) m.near = true; m.lo.set(Math.min(m.lo.x, x - r), Math.min(m.lo.y, y - r), Math.min(m.lo.z, z - r)); m.hi.set(Math.max(m.hi.x, x + r), Math.max(m.hi.y, y + r), Math.max(m.hi.z, z + r)); m.setMatrixAt(m.count, M[i]); if (m.tintB) { const t = s.tintsB[i] || white; m.tintB.setXYZ(m.count, t.r, t.g, t.b); } m.setColorAt(m.count++, s.tints[i] || white);
     }
   }
-  for (const e of out.values()) for (const m of e.lods) { m.visible = m.count > 0; if (m.panes) { m.panes.visible = m.visible; m.panes.count = m.count; } if (m.visible) { m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, m.count * 16); m.instanceMatrix.needsUpdate = true; m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, m.count * 3); m.instanceColor.needsUpdate = true; if (m.tintB) { m.tintB.clearUpdateRanges(); m.tintB.addUpdateRange(0, m.count * 3); m.tintB.needsUpdate = true; } } }
+  // Exact bounds, so each of the sun's two shadow ranges draws only what reaches it.
+  for (const e of out.values()) for (const m of e.lods) { m.visible = m.count > 0; m.castShadow = m.shades && m.near; if (m.visible) { m.boundingSphere.center.addVectors(m.lo, m.hi).multiplyScalar(0.5); m.boundingSphere.radius = m.lo.distanceTo(m.hi) / 2; } if (m.panes) { m.panes.visible = m.visible; m.panes.count = m.count; } if (m.visible) { m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, m.count * 16); m.instanceMatrix.needsUpdate = true; m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, m.count * 3); m.instanceColor.needsUpdate = true; if (m.tintB) { m.tintB.clearUpdateRanges(); m.tintB.addUpdateRange(0, m.count * 3); m.tintB.needsUpdate = true; } } }
 }
 export const scatterStats = () => ({ sets: sets.length, instances: sets.reduce((n, s) => n + s.count, 0), drawn: [...out.values()].flatMap((e) => e.lods).reduce((n, m) => n + m.count, 0), calls: [...out.values()].flatMap((e) => e.lods).filter((m) => m.visible).length });
 

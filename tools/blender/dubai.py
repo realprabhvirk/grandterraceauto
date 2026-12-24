@@ -20,7 +20,19 @@ def tower(P, L, levels, n, fn, floor=3.8, glass=GL, band=FIN, every=1, cap=True)
     for i in range(k):
         y0, y1 = H * i / k, H * (i + 1) / k; h = (y1 - y0) * (.20 if L == 0 else .12); rows += [ring(fn(y0), y0, n), ring(fn(y0 + h), y0 + h, n)]; slots += [band, glass]
     rows.append(ring(fn(H), H, n)); P.grid(rows, lambda j, i: slots[j], False, False)
+    windows(P, L, H, n, fn, floor)
     if cap: P.add(rows[-1][:-1], [tuple(range(n))], '#8d9094@concrete', False)
+# Lit windows and edge lights go into <name>.night, which the game only shows after dark.
+LIT = ('#ffd9a1@plain', '#fff1cf@plain', '#ffb867@plain', '#cfe6ff@plain'); EDGE = '#ffc46b@plain'; _q = random.Random(99)
+def windows(P, L, H, n, fn, floor=3.8, share=.20):
+    m = (1, 2, 5)[L]; k = max(1, int(H / (floor * m)))
+    for i in range(k):
+        y0, y1 = (i + .28) * H / k, (i + .92) * H / k; a, b = ring(fn(y0), y0, n), ring(fn(y1), y1, n); run = 0
+        for j in range(n):
+            if run <= 0: run = _q.randint(1, 3); on = _q.random() < share * (1.0 if L < 2 else .8); c = _q.choice(LIT[:3] + LIT[:2] + LIT[3:])
+            run -= 1
+            if not on: continue
+            q = [Vector(p) for p in (a[j], a[j + 1], b[j + 1], b[j])]; nr = (q[1] - q[0]).cross(q[3] - q[0]); nr = nr.normalized() * .12 if nr.length > 1e-6 else Vector((0, 0, 0)); e = (q[1] - q[0]) * .06; P.add([q[0] + e + nr, q[1] - e + nr, q[2] - e + nr, q[3] + e + nr], [(0, 1, 2, 3)], c, False)
 sup = lambda a, b, e: (lambda t: (a * abs(math.sin(t)) ** e * (1 if math.sin(t) >= 0 else -1), b * abs(math.cos(t)) ** e * (1 if math.cos(t) >= 0 else -1)))
 def rot2(f, a): return lambda t: (lambda p: (p[0] * math.cos(a) + p[1] * math.sin(a), -p[0] * math.sin(a) + p[1] * math.cos(a)))(f(t))
 
@@ -37,6 +49,8 @@ def needle(L):
     core = Part(); tower(core, L, 318, S(L, 24, 14, 8), lambda y: sup(9.5 - y * .012, 9.5 - y * .012, 1), 3.8, GL2); P.merge(core)
     P.lathe([(5.6, 316), (4.6, 330), (3.0, 334), (2.6, 356), (1.4, 358), (.9, 384), (.15, 392), (0, 392)], slot=STEEL, seg=S(L, 20, 12, 7))
     P.lathe([(54, 0), (54, 1.1), (50, 1.1), (49, 7.6), (0, 7.6)], slot=[STONE, STONE, GL2, STONE], seg=S(L, 60, 30, 14)); P.lathe([(20, 296), (22, 298.5), (22, 299), (9, 299)], slot=[FIN, FIN, '#b9b3a6@concrete'], seg=S(L, 40, 20, 10), caps=False)  # deck at 299
+    for w in range(3): a = w * 2 * math.pi / 3; [P.tube([(math.sin(a) * r0, y0, math.cos(a) * r0), (math.sin(a) * r1, y1, math.cos(a) * r1)], .30, EDGE, 5) for r0, y0, r1, y1 in ((34.5, 20, 34.5, 46), (28, 72, 28, 96), (20, 140, 20, 168), (13, 210, 13, 240))]
+    P.lathe([(22.3, 298.7), (22.5, 299)], slot=EDGE, seg=S(L, 40, 20, 10), caps=False); P.tube([(0, 392.2, 0), (0, 394, 0)], .5, '#fff1cf@plain', 6)
     P.lathe([(21.7, 299), (21.7, 300.2)], slot='#c9dfe2@glass', seg=S(L, 40, 20, 10), caps=False); return P
 def twist(L):
     P = Part(); tower(P, L, 214, S(L, 40, 24, 12), lambda y: rot2(sup(15 - y * .018, 15 - y * .018, .45), y / 214 * 1.57), 3.7, GL2); return P
@@ -61,6 +75,7 @@ def fin(L):
     for i in range(k + 1): y = 8 + (H - 8) * i / k; w = b(y); rows.append([(math.sin(t) * w * .5, y, -8 + (1 - math.cos(t)) * .0 + math.cos(t) * w * .72) for t in [-math.pi / 2 + math.pi * q / n for q in range(n + 1)]])
     P.grid(rows, lambda j, i: WHITE if j % 4 == 0 else GL, False, False); P.grid([[r[0], r[-1]] for r in rows], WHITE, False, True); P.grid([[(-1.6, y, -9), (0, y, -13), (1.6, y, -9)] for y in (0, H + 8, H + 34)], WHITE, True, True)
     for s in (-1, 1): P.tube([(s * b(y) * .5, y, -8) for y in [8 + (H - 8) * q / 12 for q in range(13)]], 1.1, WHITE, S(L, 8, 5, 4))
+    windows(P, L, H - 8, n, lambda y: (lambda t: (math.sin(-math.pi / 2 + (t / 2)) * b(y + 8) * .5, -8 + math.cos(-math.pi / 2 + (t / 2)) * b(y + 8) * .72)), 3.8, .26); [P.tube([(s * b(y) * .5, y, -6.8) for y in [8 + (H - 8) * q / 12 for q in range(13)]], .45, EDGE, 5) for s in (-1, 1)]
     P.lathe([(58, -9), (58, 1.2), (55, 1.8), (0, 1.8)], (0, 0, 6), [SAND, STONE, STONE], S(L, 48, 24, 12)); P.lathe([(26, 1.8), (26, 9), (0, 10)], (0, 0, 4), [GL2, WHITE], S(L, 40, 20, 10)); P.lathe([(9, 0), (10.5, 2.2), (0, 2.4)], (0, 178, 22), WHITE, S(L, 26, 14, 8)); P.box((3, 1, 26), (0, 177.4, 10), WHITE); return P
 HW, HD, HH = 58, 26, 78
 def hotel(L):
@@ -73,6 +88,12 @@ def hotel(L):
     if L == 0: [bx(P, x - .10, x + .10, 12, 12 + nf * f, s * d, s * (d + 1.85), WHITE) for x in [-w + k * HW / 14 for k in range(15)] for s in (-1, 1)]
     for s in (-1, 1): bx(P, s * w - (.0 if s > 0 else 1.0), s * w + (1.0 if s > 0 else 0), 0, h + 1.2, -d - 2, d + 2, SAND, BV(L, .15))
     bx(P, -w, w, 0, 1, d, d + 2, STONE); bx(P, -13, 13, 0, 12, d - .5, d + 2.2, SAND, BV(L, .2)); P.prism([(-6, 0), (6, 0), (6, 6.6), (4.4, 9.2), (0, 10.6), (-4.4, 9.2), (-6, 6.6)], d + 2.2, d + 2.32, GL3, 'z'); [bx(P, x - .12, x + .12, 0, 9.4, d + 2.3, d + 2.45, GOLD) for x in (-3, 0, 3)]; bx(P, -11, 11, 5.0, 5.5, d + 2, d + 14, WHITE, BV(L, .12)); [P.cyl(.38, .38, 5, (x, 0, d + 12.6), GOLD, S(L, 18, 10, 6)) for x in (-9.6, 9.6)]
+    for k in range(nf):
+        for j in range(14):
+            if L < 2 or (j + k) % 2:
+                for s in (-1, 1):
+                    if _q.random() < .34: x = -w + (j + .5) * HW / 14; y = 12 + k * f; z = s * (d + .06); c = _q.choice(LIT); P.add([(x - 1.7, y + .5, z), (x + 1.7, y + .5, z), (x + 1.7, y + 3.2, z), (x - 1.7, y + 3.2, z)], [(0, 1, 2, 3) if s > 0 else (3, 2, 1, 0)], c, False)
+    bx(P, -10.6, 10.6, 4.96, 4.99, d + 2.4, d + 13.6, '#fff1cf@plain'); [bx(P, s * (w + 1.05) - .12, s * (w + 1.05) + .12, 1, h, d + 1.9, d + 2.1, EDGE) for s in (-1, 1)]
     V, F = letters('THE MIRAGE', 2.0); P.add([(x, y + 5.72, d + 13.2) for x, y in V], F, GOLD, False); bx(P, -9.5, 9.5, 5.5, 5.75, d + 13, d + 13.3, GOLD); return P
 def roof(L):
     """Hotel roof, y 0 = roof slab at 78 m: infinity pool along the front edge, deck, loungers, bar and helipad."""
@@ -234,9 +255,18 @@ def arch_sign(L):
         if (key(b), key(a)) not in K: P.add([(T[a][0], T[a][1] + .6, .5), (T[a][0], T[a][1] + .6, -.5), (T[b][0], T[b][1] + .6, -.5), (T[b][0], T[b][1] + .6, .5)], [(0, 1, 2, 3)], WHITE, False)
     bx(P, -9, 9, 0, .62, -1.2, 1.2, STONE, BV(L, .06)); return P
 
+def part_of(fn, night):
+    def g(L):
+        _q.seed(99); P = fn(L); Q = Part()
+        for sm in (True, False):
+            F = [(f, s) for f, s, k in zip(P.f, P.s, P.sm) if k == sm and (s in LIT or s == EDGE) == night]
+            if not F: continue
+            used = sorted({i for f, _ in F for i in f}); at_ = {i: k for k, i in enumerate(used)}; Q.add([P.v[i] for i in used], [tuple(at_[i] for i in f) for f, _ in F], [s for _, s in F], sm)
+        return Q
+    return g
 BIG = dict(ao=.55, ao_dist=6, rays=12, ground=0)
-for n, f in (('needle', needle), ('twist', twist), ('sail', sail), ('step', step), ('grid', grid_t), ('fin', fin)): put('dubai.' + n, f, NO, angle=30)
-put('dubai.hotel', hotel, BIG); put('dubai.roof', roof); put('dubai.mall', mall, dict(ao=.7, ao_dist=2.5, rays=12, ground=0)); put('dubai.gold', gold); put('dubai.jet', jet, angle=40); put('dubai.jet.roll', lambda L: jet(L, roll=True), angle=40); put('dubai.jet.fly', lambda L: jet(L, fly=True), angle=40); put('dubai.cabin', cabin, dict(ao=.7, ao_dist=.5, rays=16, ground=None), angle=40); put('dubai.cabin.lamps', cabin_lamps, NO)
+for n, f in (('needle', needle), ('twist', twist), ('sail', sail), ('step', step), ('grid', grid_t), ('fin', fin)): put('dubai.' + n, part_of(f, False), NO, angle=30); put('dubai.' + n + '.night', part_of(f, True), NO)
+put('dubai.hotel', part_of(hotel, False), BIG); put('dubai.hotel.night', part_of(hotel, True), NO); put('dubai.roof', roof); put('dubai.mall', mall, dict(ao=.7, ao_dist=2.5, rays=12, ground=0)); put('dubai.gold', gold); put('dubai.jet', jet, angle=40); put('dubai.jet.roll', lambda L: jet(L, roll=True), angle=40); put('dubai.jet.fly', lambda L: jet(L, fly=True), angle=40); put('dubai.cabin', cabin, dict(ao=.7, ao_dist=.5, rays=16, ground=None), angle=40); put('dubai.cabin.lamps', cabin_lamps, NO)
 for k in CAR:
     b, g, h, t = supercar(k); put(f'car.{k}', b, dict(ao=.75, ao_dist=.25, rays=20, ground=0), angle=40); put(f'car.{k}.glass', g, NO, angle=40); put(f'car.{k}.head', h, NO); put(f'car.{k}.tail', t, NO)
 put('dubai.lounger', lounger); put('dubai.parasol', parasol, NO); put('dubai.dining', dining); put('food.steak', steak, dict(ao=.6, ao_dist=.05, rays=16, ground=0)); put('dubai.lamp', lamp); put('dubai.lamp.lamps', lamp_glow, NO); put('dubai.quay', quay, NO); put('dubai.pontoon', pontoon, NO); put('dubai.terminal', terminal, BIG); put('dubai.sign', arch_sign, NO)

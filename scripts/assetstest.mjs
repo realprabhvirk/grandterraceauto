@@ -8,7 +8,7 @@ import { CAR_TYPES } from '../src/vehicles/carTypes.js';
 
 // Thin things that are meant to drop out far away: high brake lamps, chin straps, window hoods, aerials, gun barrels, seat legs, conduits.
 // heli.glass: from far away the windows are painted on the body instead.
-const THIN = new Set(['hatch.tail', 'sedan.tail', 'suv.tail', 'hat.helmet.m', 'hat.helmet.f', 'hat.combat.m', 'hat.combat.f', 'win.office', 'heli.glass', 'army.turret', 'army.apc', 'army.jeep', 'civic.seats', 'works.panel']);
+const THIN = new Set(['hatch.tail', 'sedan.tail', 'suv.tail', 'hat.helmet.m', 'hat.helmet.f', 'hat.combat.m', 'hat.combat.f', 'win.office', 'heli.glass', 'army.turret', 'army.apc', 'army.jeep', 'civic.seats', 'works.panel', 'yard.aircon']);
 const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8'), bad = [];
 const pyLayers = (file) => read(file).match(/^LAYERS = \[([\s\S]*?)\]/m)[1].split(',').map((s) => s.trim().replace(/['"]/g, '')).filter(Boolean);
 assert.deepEqual(pyLayers('tools/blender/kit.py'), LAYERS, 'kit.py layer order');
@@ -17,7 +17,7 @@ assert.deepEqual(JSON.parse(read('public/assets/surf_layers.json')), LAYERS, 'su
 assert.deepEqual(Object.keys(SPEC), LAYERS, 'surfaces.js SPEC order');
 
 // ---- every pack the game loads ----
-const packs = [...read('src/main.js').matchAll(/loadPack\('(\w+)'\)/g)].map((m) => m[1]), models = new Map();
+const packs = [...read('src/main.js').match(/loadSurfaces\(renderer\), \.\.\.\[([^\]]+)\]/)[1].matchAll(/'(\w+)'/g)].map((m) => m[1]), models = new Map(); assert.ok(packs.length >= 14, 'the list of packs in main.js');
 let tris = 0, bytes = 0;
 for (const pack of packs) {
   const head = JSON.parse(read(`public/assets/${pack}.json`)), bin = fs.readFileSync(new URL(`../public/assets/${pack}.bin`, import.meta.url)), buf = bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.length); bytes += bin.length;
@@ -38,7 +38,7 @@ for (const pack of packs) {
     for (let i = 1; i < lods.length; i++) {
       if (lods[i].t > lods[0].t) bad.push(`${id}: detail ${i} is heavier than detail 0`);
       const size = lods[0].hi.map((h, a) => h - lods[0].lo[a]), big = Math.max(...size); // far versions must keep the outline
-      for (let a = 0; a < 3; a++) if (!THIN.has(id) && Math.max(Math.abs(lods[i].lo[a] - lods[0].lo[a]), Math.abs(lods[i].hi[a] - lods[0].hi[a])) > .14 * big + .05) bad.push(`${id}: detail ${i} changes size on axis ${a} (${lods[i].lo[a].toFixed(2)}..${lods[i].hi[a].toFixed(2)} for ${lods[0].lo[a].toFixed(2)}..${lods[0].hi[a].toFixed(2)})`);
+      for (let a = 0; a < 3; a++) if (!(THIN.has(id) || id.endsWith('.night')) && Math.max(Math.abs(lods[i].lo[a] - lods[0].lo[a]), Math.abs(lods[i].hi[a] - lods[0].hi[a])) > .14 * big + .05) bad.push(`${id}: detail ${i} changes size on axis ${a} (${lods[i].lo[a].toFixed(2)}..${lods[i].hi[a].toFixed(2)} for ${lods[0].lo[a].toFixed(2)}..${lods[0].hi[a].toFixed(2)})`);
     }
     models.set(id, { ...lods[0], lods, used, meta: m.meta, pack });
   }

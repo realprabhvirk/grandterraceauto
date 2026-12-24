@@ -390,7 +390,7 @@ def audit(mid, P):
             for i in range(1, len(g) - 1): vol += o.dot((Vector(P.v[g[i]]) - Vector(pts[0])).cross(Vector(P.v[g[i + 1]]) - Vector(pts[0]))) / 6
         closed = all(edges.get((b, a), 0) == n for (a, b), n in edges.items())
         if closed and vol < -1e-7: out.append(f'INSIDE OUT {c[0][2]} at {[round((a + b) / 2, 2) for a, b in zip(lo, hi)]}')
-    if len(boxes) > 1 and not mid.endswith(('.glass', '.lamps')):
+    if len(boxes) > 1 and not mid.endswith(('.glass', '.lamps', '.night')):
         for i, (lo, hi, s) in enumerate(boxes):
             if lo[1] < .03 or s.endswith('!'): continue  # stands on the ground / painted on
             if not any(j != i and all(lo[k] - .012 <= h[k] and hi[k] + .012 >= l[k] for k in range(3)) for j, (l, h, _) in enumerate(boxes)): out.append(f'FLOATING {s} at {[round((a + b) / 2, 2) for a, b in zip(lo, hi)]}')

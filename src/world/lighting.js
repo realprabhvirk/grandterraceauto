@@ -69,7 +69,7 @@ export function createLighting(scene, renderer) {
   scene.add(sky);
 
   const tmp = new THREE.Color(), sunDir = new THREE.Vector3();
-  let api = null; const SHADE = new THREE.Color('#b9bfc4'); const setFog = () => { const k = api?.fogK ?? 1; scene.fog.far = fogFar * k * (1 + 0.95 * VIEW.air); scene.fog.near = 90 * k + 130 * VIEW.air; }; // every path to the haze goes through here
+  let api = null; const SHADE = new THREE.Color('#b9bfc4'); const setRoom = () => { hemi.color.copy(skyC).lerp(ROOM[0], inside * 0.9); hemi.groundColor.copy(gndC).lerp(ROOM[1], inside * 0.9); hemi.intensity = baseHemi + (2.1 - baseHemi) * inside; scene.environmentIntensity = baseEnv * (1 - 0.4 * inside); }; const setFog = () => { const k = api?.fogK ?? 1; scene.fog.far = fogFar * k * (1 + 0.95 * VIEW.air); scene.fog.near = 90 * k + 130 * VIEW.air; }; // every path to the haze goes through here
   let dusk = 0, target = 0, probe = -1, hour = null, fogFar = 700, inside = 0; const skyC = new THREE.Color(), gndC = new THREE.Color(), ROOM = [new THREE.Color('#d9ccb8'), new THREE.Color('#a89880')]; let baseEnv = 1, baseHemi = 1;
 
   /** Everything that follows the clock, for blend f. */
@@ -93,7 +93,7 @@ export function createLighting(scene, renderer) {
     SURF.uSunFog.value.copy(tmp.copy(sun.color).multiplyScalar(n('sunFog')));
     SURF.uRoomSky.value.copy(hemi.color).lerp(sun.color, 0.35).multiplyScalar(0.12 + 1.15 * (1 - dark)); // rooms behind windows
     SURF.uRoomLamp.value = Math.min(1, Math.max(0, (dark - 0.25) / 0.5)); fogFar = n('fogFar'); setFog();
-    scene.environmentIntensity = baseEnv = n('envI'); hemi.color.lerp(SHADE, 0.3); skyC.copy(hemi.color); gndC.copy(hemi.groundColor); baseHemi = hemi.intensity;
+    scene.environmentIntensity = baseEnv = n('envI'); hemi.color.lerp(SHADE, 0.3); skyC.copy(hemi.color); gndC.copy(hemi.groundColor); baseHemi = hemi.intensity; setRoom();
   }
   function apply(f) {
     const i = Math.round(f * probes.STEPS);
@@ -134,10 +134,10 @@ export function createLighting(scene, renderer) {
         apply(dusk);
       }
       // Indoors the blue of the sky does not come through the ceiling: neutral room light instead.
-      inside += ((this.indoors ? 1 : 0) - inside) * Math.min(1, dt * 4); hemi.color.copy(skyC).lerp(ROOM[0], inside * 0.9); hemi.groundColor.copy(gndC).lerp(ROOM[1], inside * 0.9); hemi.intensity = baseHemi + (2.1 - baseHemi) * inside; scene.environmentIntensity = baseEnv * (1 - 0.4 * inside);
+      inside += ((this.indoors ? 1 : 0) - inside) * Math.min(1, dt * 4); setRoom();
       setFog();
       const high = Math.max(0, cameraPos.y - focus.y - 14);
-      sun.shadow.camera.far = Math.min(SHADOW_RANGE_MAX, this.shadowRange + high * 3);
+      sun.shadow.camera.far = Math.min(SHADOW_RANGE_MAX, this.shadowRange + high * 3); VIEW.shadow = sun.shadow.camera.far;
       SURF.uTime.value = (SURF.uTime.value + dt) % 3600;
       sky.position.copy(cameraPos);
     },

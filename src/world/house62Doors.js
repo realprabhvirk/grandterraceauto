@@ -106,6 +106,7 @@ export function buildSwingDoor(o) {
   const state = { t: 0, target: 0 };
   let handles = null;
   const toggle = () => { state.target = state.target > 0.5 ? 0 : 1; };
+  const leaf = []; root.traverse((m) => { if (m.isMesh && m.castShadow) leaf.push(m); });
   return {
     group: root, state, toggle,
     toggles: [{ id: o.id, x: o.x, y: o.y + o.h / 2, z: o.z, hx: o.w / 2, hy: o.h / 2, hz: 0.08, rot: o.rot }],
@@ -113,6 +114,8 @@ export function buildSwingDoor(o) {
     attach(h) { handles = h; },
     update(dt) {
       state.t += Math.sign(state.target - state.t) * Math.min(Math.abs(state.target - state.t), dt / 0.6);
+      // A shut door throws no shadow the wall around it does not already throw.
+      leaf.forEach((m) => { m.castShadow = state.t > 0.02; });
       pivot.rotation.y = state.t * state.t * (3 - 2 * state.t) * 1.6; // swings inward
       handles?.[o.id]?.setEnabled(state.t < 0.3);
     },

@@ -180,3 +180,10 @@ One line per judgment call made during the autonomous build.
 - 022: Yahu's pigeons are robots, so shooting them does not break the "animals are never hurt" rule.
 - 022: the river joins the lakes but does not reach the sea: every way there runs into a road, the stadium or the TV hill.
 - 022: people cast shadows within 42 m and small props only in their near detail levels; it halves the draw calls and cannot be seen at those sizes.
+- 022: the story starts only from the start menu (or `?story`); every `?cam=` address stays clock-less and quiet so tests and photo views do not change.
+- 022: $34 is SL Cleaner's money, not a price barrier: Claude Pro cannot be bought before he has paid, whatever is in the wallet. "Claude" on the phone is scripted text, nothing leaves the computer.
+- 022: Dubai uses invented towers, brands and cars; its own flag (`world.peaceful`) blocks guns, fists, vehicle weapons, stars and crime reports.
+- 022: posts are rated once (what is in frame, how big, selfie, using it, video in motion, golden hour) and repeats of the same thing fade fast; seven to twelve good posts reach 80 %.
+- 022: only the mission needs 80 % to go home; afterwards the jet and your own aircraft go both ways.
+- 022: shop windows keep their painted rooms, so real interiors are drawn only from the door; that pays for the detail inside.
+- 022: the loading pictures are made from the game (scripts/slides.mjs) with a cut-out in front of a scene; the owner's art replaces files in public/loading.

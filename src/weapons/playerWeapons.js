@@ -34,7 +34,7 @@ export function createPlayerWeapons({ scene, camera, controls, physics, world, p
   const hand = {}, holster = {}, vm = {};
   for (const id of ORDER) {
     hand[id] = createGun(id); hand[id].group.visible = false; scene.add(hand[id].group);
-    holster[id] = createGun(id);
+    holster[id] = createGun(id, { shadow: false }); // Harmz's own shadow covers them
     vm[id] = createGun(id, { shadow: false }); vm[id].group.rotation.y = Math.PI;
     const h = holster[id].group;
     if (id === 'pistol') {
@@ -273,7 +273,7 @@ export function createPlayerWeapons({ scene, camera, controls, physics, world, p
       for (const id of ORDER) {
         const owned = arsenal.owns(id);
         hand[id].group.visible = !fp && id === inHandId;
-        holster[id].group.visible = owned && id !== inHandId && controls.mode !== 'drive' && controls.mode !== 'pilot' && !fp;
+        holster[id].group.visible = owned && id !== inHandId && controls.mode !== 'drive' && controls.mode !== 'pilot' && !fp && !world.peaceful;
       }
       const reloadK = arsenal.reloadProgress, pumpK = arsenal.pumpProgress;
       st.kick = Math.max(0, st.kick - dt * 9);

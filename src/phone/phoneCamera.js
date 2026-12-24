@@ -17,7 +17,7 @@ export function createPhoneCamera({ camera, controls, physics, input, audio, hud
   function shoot() { if (st.cool > 0) return; if (!st.video) { st.want = 'photo'; st.cool = 0.6; } else if (st.rec > 0) { st.rec = CLIP_MAX + 1; } else { st.rec = 0.001; st.frames = []; st.moved = 0; st.clipT = 0; audio.ding?.(1320); label(); } }
   const api = {
     st, hooks, get on() { return st.on; }, shoot, grab,
-    open() { if (st.on) return; st.on = true; st.zoom = 1; st.rec = 0; st.selfie = false; st.cool = 0.35; const s = controls.player.state, c = controls.mode === 'drive' ? controls.car : null; st.yaw = c ? c.body.yaw() : s.yaw; st.pitch = 0; last = { ...input.turned }; el.style.display = 'block'; document.body.classList.add('gta-photo'); label(); },
+    open() { if (st.on) return; if (controls.mode !== 'walk' && controls.mode !== 'drive') { hud.message(controls.mode === 'pilot' ? 'Both hands on the stick' : 'In a moment', 1.6); return; } st.on = true; st.zoom = 1; st.rec = 0; st.selfie = false; st.cool = 0.35; const s = controls.player.state, c = controls.mode === 'drive' ? controls.car : null; st.yaw = c ? c.body.yaw() : s.yaw; st.pitch = 0; last = { ...input.turned }; el.style.display = 'block'; document.body.classList.add('gta-photo'); label(); },
     close() { if (!st.on) return; st.on = false; if (controls.player.state.action === 'selfie') controls.player.state.action = null; st.rec = 0; el.style.display = 'none'; document.body.classList.remove('gta-photo'); controls.player.character.root.visible = true; controls.applyCam?.(); hooks.onClose?.(); },
     /** After the controls and cutscenes have placed the camera. */
     update(dt) {

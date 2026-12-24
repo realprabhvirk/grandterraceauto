@@ -48,6 +48,8 @@ Object.assign(VEHICLE_TYPES, {
   speedboat: boat({ body: 'boat.speedboat' }, 6.8, 2.3, { label: 'Speedboat', clearance: -0.35, belt: 0.8, roof: 1.4, draft: 0.5, seat: [-0.55, 0.64, -0.35], mass: 1300, top: 27, accel: 6.2, turn: 1.0 }),
   jetski: boat({ body: 'boat.jetski' }, 3.0, 1.15, { label: 'Jet ski', clearance: -0.2, belt: 0.6, roof: 1.0, draft: 0.3, seat: [0, 0.93, -0.42], mass: 320, top: 31, accel: 9, turn: 1.75, pose: 'ride', camera: -1.4 }),
   cruiser: boat({ body: 'boat.cruiser' }, 11.6, 3.7, { label: 'Cruiser', clearance: -0.6, belt: 1.2, roof: 3.0, draft: 0.9, seat: [-0.55, 1.0, -0.55], mass: 7800, top: 20, accel: 3.4, turn: 0.55 }),
-  yacht: boat({ body: 'boat.yacht' }, 34, 7.3, { label: 'Yacht', clearance: -1.4, belt: 2.4, roof: 7.4, draft: 1.9, seat: [0, 4.9 + HIP_HEIGHT, 2.35], mass: 140000, top: 11, accel: 1.1, turn: 0.2, pose: 'helm', camera: 20 }),
+  yacht: boat({ body: 'boat.yacht' }, 34, 7.3, { label: 'Yacht', clearance: -1.4, belt: 2.4, roof: 7.4, draft: 1.9, seat: [0, 4.9 + HIP_HEIGHT, 2.35], mass: 140000, top: 11, accel: 1.1, turn: 0.2, pose: 'helm', camera: 20,
+    // Walkable decks (tools/blender/boats.py): [half x, half y, half z, x, y, z]. Saloon, helm deck, upper house, sun deck, rails, swim platform.
+    solids: [[2.75, 1.18, 7.6, 0, 3.54, -1.9], [3.0, 0.09, 9.5, 0, 4.81, -4.1], [2.35, 1.19, 4.6, 0, 6.09, -1.7], [2.45, 0.09, 6.4, 0, 7.37, -3.3], [0.05, 0.5, 11.5, 3.4, 2.85, -4.4], [0.05, 0.5, 11.5, -3.4, 2.85, -4.4], [3.4, 0.5, 0.05, 0, 2.85, -15.7], [0.05, 0.5, 9.4, 3.08, 5.4, -4.2], [0.05, 0.5, 9.4, -3.08, 5.4, -4.2], [3.0, 0.5, 0.05, 0, 5.4, -13.5], [0.05, 0.5, 6.3, 2.55, 7.95, -3.4], [0.05, 0.5, 6.3, -2.55, 7.95, -3.4], [2.5, 0.5, 0.05, 0, 7.95, -9.7], [2.4, 0.5, 0.05, 0, 7.95, 3.0], [3.2, 0.075, 1.35, 0, 0.52, -17.2]] }),
 });
 export const typeOf = (type) => VEHICLE_TYPES[type] || CAR_TYPES[type];
