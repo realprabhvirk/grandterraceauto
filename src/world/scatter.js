@@ -41,6 +41,12 @@ export function place(id, x, y, z, { rot = 0, scale = 1, tint = null, colours, g
   _s.set(...(Array.isArray(scale) ? scale : [scale, scale, scale]));
   return { set, i: set.add(_m.compose(_p.set(x, y, z), _q, _s), tint) };
 }
+/** One ModelSet standing at every item ({ x, y, z, rot, s }), in item order, as breakables need it. tint: colour or (item, i) => colour. */
+export function standAt(id, items, { tint = null, ...o } = {}) {
+  const set = new ModelSet(id, o.colours, o);
+  items.forEach((it, i) => set.add(_m.compose(_p.set(it.x, it.y, it.z), _q.setFromAxisAngle(Y, it.rot || 0), _s.setScalar(it.s || 1)), typeof tint === 'function' ? tint(it, i) : tint));
+  return set;
+}
 /** Collision height etc. baked with the model. */
 export const metaOf = (id) => modelMeta(id);
 

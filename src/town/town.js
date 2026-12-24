@@ -32,7 +32,7 @@ export function buildTown(scene, { network, layout, plan, terrain, wattleSite })
   group.name = 'town';
   scene.add(group);
   group.add(buildTownRoads(plan));
-  const atlas = createSignAtlas();
+  const atlas = createSignAtlas(40);
   const chunks = new Map();
   const chunk = (name) => { if (!chunks.has(name)) chunks.set(name, makeChunk(name)); return chunks.get(name); };
 

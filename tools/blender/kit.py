@@ -336,3 +336,33 @@ def curve(points):
         i = next(k for k in range(n - 1) if x <= xs[k + 1]); h = xs[i + 1] - xs[i]; t = (x - xs[i]) / h
         return (2 * t ** 3 - 3 * t * t + 1) * ys[i] + (t ** 3 - 2 * t * t + t) * h * m[i] + (3 * t * t - 2 * t ** 3) * ys[i + 1] + (t ** 3 - t * t) * h * m[i + 1]
     return f
+
+
+# ---- shared by the model scripts ------------------------------------------------------------------
+FACE = {'z': 0, 'x': math.pi / 2, '-z': math.pi, '-x': -math.pi / 2}
+def at(x, y, z, face='z'): return Matrix.Translation((x, y, z)) @ Matrix.Rotation(FACE[face], 4, 'Y')
+def turn(a, axis='Y'): return Matrix.Rotation(a, 4, axis)
+def move(x, y, z): return Matrix.Translation((x, y, z))
+
+
+def bx(P, x0, x1, y0, y1, z0, z1, slot, bevel=0, m=None, rot=None):
+    return P.box((abs(x1 - x0), abs(y1 - y0), abs(z1 - z0)), ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), slot, bevel, m=m, rot=rot)
+
+
+def bar(P, a, b, r, slot, seg=8, m=None):
+    """Straight round bar between two points."""
+    return P.tube([a, b], r, slot, seg, m=m, up=(0, 0, 1) if abs((Vector(b) - Vector(a)).normalized().y) > .9 else (0, 1, 0))
+
+
+def beam(P, a, b, w, h, slot, bevel=0, m=None):
+    """Straight square timber between two points: w across, h upright."""
+    A, B = Vector(a), Vector(b); d = B - A; L = d.length; d.normalize()
+    x = Vector((0, 1, 0)).cross(d); x = Vector((1, 0, 0)) if x.length < 1e-3 else x.normalized(); y = d.cross(x)
+    T = Matrix((( x.x, y.x, d.x, (A.x + B.x) / 2), (x.y, y.y, d.y, (A.y + B.y) / 2), (x.z, y.z, d.z, (A.z + B.z) / 2), (0, 0, 0, 1)))
+    return P.box((w, h, L), (0, 0, 0), slot, bevel, m=(m @ T if m else T))
+
+
+def add_model(pk, mid, fn, ao=None, levels=3, angle=35, **meta):
+    """fn(level) -> Part, for detail levels 0 (close) to 2 (far)."""
+    ao = dict(ao=.8, ao_dist=.45, rays=20, ground=0) if ao is None else ao
+    pk.add(mid, [bake(fn(L), angle, **(ao if L == 0 else {**ao, 'rays': 12} if ao and L == 1 else {})) for L in range(levels)], meta)

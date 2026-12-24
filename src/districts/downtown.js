@@ -8,7 +8,10 @@ import * as THREE from 'three';
 import { frame, makeChunk, createSignAtlas, faces, roofTop, put } from '../town/townKit.js';
 import { T } from '../town/townPlan.js';
 import { staticCar } from '../town/townBuildings.js';
-import { box, cylinder, paint } from '../utils/geom.js';
+import { paint } from '../utils/geom.js';
+import { PALETTE } from '../art/palette.js';
+import { plantTree, plantSmall } from '../world/plants.js';
+import { busShelter } from '../town/townProps.js';
 
 export const DOWNTOWN = { iFrom: 3, x0: 610, x1: 970, plaza: { i: 4, j: 1 }, carpark: { i: 6, j: 1 } };
 const WALLS = ['#b9c0c6', '#cfc6b6', '#9fa9b0', '#d8d2c6', '#a8a196', '#c4cbc4', '#8f979e'];
@@ -60,13 +63,7 @@ export function tower(ch, F, { w, d, floors, floorH = 3.3, wall, glass, lobby = 
 /** Fountain at (x, z): basin ring, inner pool, three tiers + water columns. */
 function fountain(ch, F, lx, lz) {
   const p = F.toW(lx, lz), y = F.y;
-  ch.solid.push(cylinder(7.2, 7.4, 0.6, 24, p.x, y, p.z, '#cfc8bb'));
-  ch.solid.push(cylinder(6.6, 6.6, 0.5, 24, p.x, y + 0.12, p.z, '#5fa3c4'));
-  ch.solid.push(cylinder(1.4, 1.8, 1.6, 12, p.x, y + 0.3, p.z, '#d8d2c6'));
-  ch.solid.push(cylinder(3.0, 2.6, 0.35, 16, p.x, y + 1.9, p.z, '#cfc8bb'));
-  ch.solid.push(cylinder(2.6, 2.6, 0.2, 16, p.x, y + 2.05, p.z, '#6fb4d4'));
-  ch.solid.push(cylinder(0.5, 0.7, 1.4, 8, p.x, y + 2.25, p.z, '#d8d2c6'));
-  ch.solid.push(cylinder(0.12, 0.35, 1.6, 6, p.x, y + 3.6, p.z, '#bfe6f6'));  // spout
+  put(F, 'park.fountain', lx, 0.05, lz);
   ch.colliders.push({ x: p.x, y: y + 0.4, z: p.z, hx: 7.2, hy: 0.4, hz: 7.2, rot: 0 });
 }
 
@@ -152,24 +149,23 @@ export function buildDowntown({ parent, plan, rng, atlas: townAtlas }) {
     for (let r = 0; r < 6; r++) ch.box(F, bx1 - bx0 - 2, 0.02, 0.18, 0, 0.065, -50 + r * 20, '#bdb3a2'); // paving bands
     fountain(ch, F, 0, 0);
     for (const [lx, lz] of [[-28, -40], [28, -40], [-28, 40], [28, 40], [-28, 0], [28, 0]]) {
-      ch.block(F, 3.2, 0.7, 3.2, lx, 0, lz, '#a8a196');
+      ch.collide(F, 3.2, 0.7, 3.2, lx, 0, lz);
+      put(F, 'park.planter', lx, 0, lz);
       const p = F.toW(lx, lz);
-      ch.solid.push(cylinder(0.22, 0.3, 3.4, 6, p.x, y + 0.7, p.z, '#6b5040'));
-      ch.solid.push(paint(new THREE.IcosahedronGeometry(2.3, 0).translate(p.x, y + 5.2, p.z), '#5f8a4a', 0.08));
+      plantTree('shade', p.x, y + 0.5, p.z, { scale: 0.85, rot: lx + lz, tint: PALETTE.tree.leaves[lz ? 0 : 1] });
+      for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const q = F.toW(lx + dx, lz + dz); plantSmall('lomandra', q.x, y + 0.5, q.z, { scale: 0.7, rot: dx * 2 + dz }); }
     }
     for (const [lx, lz, r] of [[-12, -14, 0], [12, -14, 0], [-12, 14, Math.PI], [12, 14, Math.PI]]) {
       const Bf = frame(F.toW(lx, lz).x, F.toW(lx, lz).z, Math.sin(r + F.rot), Math.cos(r + F.rot), y);
-      ch.block(Bf, 2.4, 0.45, 0.6, 0, 0, 0, '#8a6446'); ch.box(Bf, 2.4, 0.6, 0.12, 0, 0.45, -0.25, '#8a6446');
+      ch.collide(Bf, 2.4, 0.45, 0.6, 0, 0, 0); put(Bf, 'bench.plaza', 0, 0, 0);
       out.benches.push({ x: F.toW(lx, lz).x, z: F.toW(lx, lz).z, yaw: r + F.rot });
     }
     // Food truck (static) with a serving hatch + awning, vendor inside.
     const tr = frame(F.toW(18, 28).x, F.toW(18, 28).z, 1, 0, y);
-    ch.block(tr, 5.6, 2.6, 2.3, 0, 0.45, 0, '#e2c25a');
-    ch.box(tr, 2.2, 1.1, 0.06, -0.6, 1.4, 1.17, '#2b2b2e');
-    ch.box(tr, 2.6, 0.1, 1.1, -0.6, 2.6, 1.7, '#c8322a');
-    ch.box(tr, 2.0, 1.2, 2.2, 2.4, 0.45, 0, '#f4f1e8');
-    for (const [x, z] of [[-1.9, 1.0], [1.9, 1.0], [-1.9, -1.0], [1.9, -1.0]]) ch.box(tr, 0.6, 0.6, 0.25, x, 0.05, z * 1.1, '#262628');
-    townAtlas.sign(tr, townAtlas.row('TACO TRUCK', '#e2c25a', '#c8322a'), 3.2, 0.6, -0.6, 2.95, 1.2);
+    ch.collide(tr, 5.6, 2.6, 2.3, 0, 0.45, 0);
+    put(tr, 'plaza.foodtruck', 0, 0, 0, { colours: { body: PALETTE.town.foodTruck } });
+    townAtlas.sign(tr, townAtlas.row('TACO TRUCK', '#e2c25a', '#c8322a'), 2.3, 0.42, -0.6, 3.24, 1.0);
+    ch.box(tr, 2.4, 0.5, 0.05, -0.6, 2.99, 0.96, '#2b2b2e');
     const vp = tr.toW(-0.6, 0.3);
     out.npcSpots.push({ role: 'vendor', x: vp.x, y: y + 0.45, z: vp.z, yaw: tr.rot, action: 'look' });
     const cust = tr.toW(-0.6, 2.6);
@@ -179,9 +175,8 @@ export function buildDowntown({ parent, plan, rng, atlas: townAtlas }) {
     ch.box(frame(cx, bz0 + 1.5, 0, -1, y), 8.4, 1.6, 0.3, 0, 1.4, -0.2, '#2b2b2e');
     for (const [s, ad] of [[-1, ADS[0]], [1, ADS[3]]]) {
       const Bf = frame(cx + s * 36, bz1 - 3, 0, 1, y);
-      ch.box(Bf, 0.35, 5, 0.35, 0, 0, -0.3, '#2b2b2e');
-      ch.box(Bf, 9, 3.4, 0.3, 0, 5, -0.4, '#2b2b2e');
-      townAtlas.sign(Bf, townAtlas.row(ad[0], ad[1], ad[2]), 8.6, 3.0, 0, 6.7, -0.2);
+      put(Bf, 'billboard.plaza', 0, 0, -0.24);
+      townAtlas.sign(Bf, townAtlas.row(ad[0], ad[1], ad[2]), 9, 3.4, 0, 6.7, -0.225, { u0: 0.2, u1: 0.8 });
     }
     out.places.push({ kind: 'park', x: cx, z: cz, label: 'City Plaza' });
     out.landmarks.push({ name: 'City Plaza fountain', x: cx, z: cz });
@@ -195,10 +190,7 @@ export function buildDowntown({ parent, plan, rng, atlas: townAtlas }) {
     const z = Z[1] + side * (T.hw + T.kerb + 2.9);
     const ch = chunk(`d${x < X[4] ? 3 : x < X[5] ? 4 : x < X[6] ? 5 : 6}${side < 0 ? 0 : 1}`);
     const S = frame(x, z, 0, -side, y);
-    ch.block(S, 3.6, 0.1, 1.4, 0, 2.4, 0, '#cfd3d6');
-    ch.box(S, 3.6, 2.4, 0.06, 0, 0, -0.65, '#9fc4d6', { glassy: true });
-    for (const sx of [-1.75, 1.75]) ch.block(S, 0.08, 2.4, 0.08, sx, 0, -0.65, '#5c5f66');
-    ch.block(S, 2.4, 0.45, 0.4, 0, 0, -0.35, '#8a6446');
+    busShelter(ch, S, 3.8);
     out.stops.push({ x, z });
   }
 

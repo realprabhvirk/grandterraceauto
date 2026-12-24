@@ -30,7 +30,7 @@ for (const s of JSON.parse(q.get('show') || '[]')) {
 }
 const cam = JSON.parse(q.get('cam') || '[4.5,1.6,5,0,0.6,0]');
 window.view = (c) => { camera.position.set(c[0], c[1], c[2]); camera.lookAt(c[3], c[4], c[5]); };
-view(cam);
+view(cam); window.studio = { scene, camera, renderer };
 let n = 0;
 renderer.setAnimationLoop(() => { lighting.update(0, camera.position, camera.position); pipe.render(scene, camera, 0); if (++n > 5) window.ready = true; });
 </script>

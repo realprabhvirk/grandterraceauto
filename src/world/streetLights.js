@@ -1,10 +1,11 @@
-// Street lights along every road: instanced poles (with arm) + instanced glowing heads +
+// Street lights along every road: Blender poles + instanced glowing heads +
 // instanced additive light pools on the road. They switch on with the night factor
 // (setGlow in materials.js). No real light sources -> no extra shadow casters, 3 draw calls.
 import * as THREE from 'three';
 import { PALETTE } from '../art/palette.js';
 import { MAT } from '../art/materials.js';
-import { cylinder, box, merge } from '../utils/geom.js';
+import { modelGeometry } from '../art/assets.js';
+import { ModelSet } from './scatter.js';
 import { ROAD } from './roadNetwork.js';
 
 const SPACING = 30, POLE_H = 6.2, ARM = 1.5;
@@ -45,21 +46,12 @@ export function buildStreetLights(network, layout) {
     }
   }
 
-  const C = PALETTE.road.signPole;
-  // Pole + arm in a local frame where the arm reaches along +Z (toward the road).
-  const poleGeo = merge([
-    cylinder(0.07, 0.1, POLE_H, 7, 0, 0, 0, C),
-    box(0.07, 0.07, ARM, 0, POLE_H - 0.1, ARM / 2, C),
-    box(0.14, 0.4, 0.14, 0, 0, 0, '#7a7c78'),
-  ]);
-  const headGeo = new THREE.BoxGeometry(0.28, 0.1, 0.55).translate(0, POLE_H - 0.18, ARM - 0.05);
   const poolGeo = new THREE.CircleGeometry(5.5, 20).rotateX(-Math.PI / 2);
 
   const n = spots.length;
-  const poles = new THREE.InstancedMesh(poleGeo, MAT.instanced, n);
-  const heads = new THREE.InstancedMesh(headGeo, MAT.streetHead, n);
+  const poles = new ModelSet('light.street', { pole: PALETTE.road.signPole });
+  const heads = new THREE.InstancedMesh(modelGeometry('lens.street'), MAT.streetHead, n); // only the lens glows
   const pools = new THREE.InstancedMesh(poolGeo, MAT.pool, n);
-  poles.castShadow = true;
   pools.renderOrder = 4;
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), qt = new THREE.Quaternion();
   const one = new THREE.Vector3(1, 1, 1), p = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
@@ -67,7 +59,7 @@ export function buildStreetLights(network, layout) {
   spots.forEach((s, i) => {
     q.setFromAxisAngle(Y, Math.atan2(s.ax, s.az));
     m.compose(p.set(s.x, s.h - 0.05, s.z), q, one);
-    poles.setMatrixAt(i, m);
+    poles.add(m);
     heads.setMatrixAt(i, m);
     // Pool under the head, tilted to the road grade so it sits on the surface.
     const hx = s.x + s.ax * ARM, hz = s.z + s.az * ARM;
@@ -77,9 +69,9 @@ export function buildStreetLights(network, layout) {
     pools.setMatrixAt(i, m);
     colliders.push({ x: s.x, y: s.h - 0.05, z: s.z, r: 0.12, h: POLE_H });
   });
-  for (const mesh of [poles, heads, pools]) mesh.computeBoundingSphere();
+  for (const mesh of [heads, pools]) mesh.computeBoundingSphere();
   const group = new THREE.Group();
   group.name = 'street-lights';
-  group.add(poles, heads, pools);
+  group.add(heads, pools);
   return { group, poles: colliders, count: n, meshes: { poles, heads, pools } };
 }

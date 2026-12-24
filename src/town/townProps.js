@@ -2,21 +2,20 @@
 // signs. Static: bus shelters. Also builds the pedestrian loops round every block.
 import * as THREE from 'three';
 import { MAT } from '../art/materials.js';
-import { box, cylinder, merge } from '../utils/geom.js';
+import { modelGeometry } from '../art/assets.js';
 import { PALETTE } from '../art/palette.js';
 import { T } from './townPlan.js';
-import { frame } from './townKit.js';
-import { ModelSet } from '../world/scatter.js';
+import { frame, put } from './townKit.js';
+import { ModelSet, standAt } from '../world/scatter.js';
+import { signFaces } from '../world/signFaces.js';
 import { treeColours } from '../world/plants.js';
 
-function instanced(geo, mat, items, shadow = true) {
-  const mesh = new THREE.InstancedMesh(geo, mat === MAT.solid ? MAT.instanced : mat, Math.max(1, items.length));
-  mesh.count = items.length;
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
-  items.forEach((it, i) => { m.compose(new THREE.Vector3(it.x, it.y, it.z), q.setFromAxisAngle(Y, it.rot || 0), it.s ? new THREE.Vector3(it.s, it.s, it.s) : one); mesh.setMatrixAt(i, m); });
-  mesh.castShadow = shadow; mesh.receiveShadow = true;
-  mesh.computeBoundingSphere();
-  return mesh;
+/** Blender shelter plus its colliders (frame, back glass, seat). */
+export function busShelter(ch, F, w) {
+  put(F, w > 4 ? 'shelter.bus' : 'shelter.slim', 0, 0, 0);
+  for (const s of [-1, 1]) ch.collide(F, 0.1, 2.5, 0.1, s * (w / 2 - 0.1), 0, -0.87);
+  ch.collide(F, w - 0.2, 1.8, 0.06, 0, 0.4, -0.87);
+  ch.collide(F, 2.5, 0.45, 0.46, -0.2, 0, -0.5);
 }
 
 export function buildTownProps({ plan, rng, chunk, atlas, avoid }) {
@@ -57,18 +56,17 @@ export function buildTownProps({ plan, rng, chunk, atlas, avoid }) {
 
   // --- Street lights (kerb side, opposite phase to the trees) -----------------------------------
   const lights = spots(kerb + 0.5, 32, 8).map((p) => ({ ...p, y: h + 0.05 }));
-  const poleGeo = merge([cylinder(0.08, 0.11, 7, 7, 0, 0, 0, '#7d807c'), box(0.12, 0.12, 1.8, 0, 6.95, 0.85, '#7d807c')]);
-  const headGeo = box(0.5, 0.16, 0.9, 0, 6.85, 1.65, '#e9e2cf');
-  const poleMesh = instanced(poleGeo, MAT.solid, lights);
-  const headMesh = instanced(headGeo, MAT.streetHead, lights, false);
-  group.add(poleMesh, headMesh);
+  const poleMesh = standAt('light.town', lights, { colours: { pole: PALETTE.street.townPole } });
+  const headMesh = new THREE.InstancedMesh(modelGeometry('lens.town'), MAT.streetHead, Math.max(1, lights.length));
+  lights.forEach((l, i) => { const m = new THREE.Matrix4(); poleMesh.getMatrixAt(i, m); headMesh.setMatrixAt(i, m); });
+  headMesh.count = lights.length; headMesh.computeBoundingSphere();
+  group.add(headMesh);
   defs.push({ name: 'townLight', meshes: [{ mesh: poleMesh, mode: 'follow' }, { mesh: headMesh, mode: 'hide' }], items: lights, r: 0.12, h: 7, toughness: 8, carDamage: 20, sparks: true });
 
   // --- Bins (public litter bins at corners and bus stops) ---------------------------------------
   const bins = [];
   for (const b of plan.blocks) for (const [x, z] of [[b.x0 + 1.4, b.z0 + 1.4], [b.x1 - 1.4, b.z0 + 1.4], [b.x0 + 1.4, b.z1 - 1.4], [b.x1 - 1.4, b.z1 - 1.4]]) if (!blocked(x, z, 0.5)) bins.push({ x, y, z, rot: 0 });
-  const binMesh = instanced(merge([cylinder(0.3, 0.27, 0.95, 8, 0, 0, 0, '#3d5e45'), cylinder(0.33, 0.33, 0.08, 8, 0, 0.95, 0, '#2b2b2e')]), MAT.solid, bins);
-  group.add(binMesh);
+  const binMesh = standAt('street.townbin', bins);
   defs.push({ name: 'townBin', meshes: [{ mesh: binMesh, mode: 'follow' }], items: bins, r: 0.32, h: 1, toughness: 2, carDamage: 2 });
 
   // --- Give-way signs on minor approaches (face = atlas row) ------------------------------------
@@ -84,14 +82,10 @@ export function buildTownProps({ plan, rng, chunk, atlas, avoid }) {
       signs.push({ x, y, z, rot: Math.atan2(-dx, -dz) + Math.PI });
     }
   }
-  const row = atlas.row('GIVE WAY', '#c8322a', '#ffffff', 'bold 44px Arial');
-  const face = new THREE.PlaneGeometry(0.75, 0.6);
-  const uv = face.attributes.uv;
-  for (let k = 0; k < uv.count; k++) { uv.setX(k, 0.3 + uv.getX(k) * 0.4); uv.setY(k, 1 - (row + 1 - uv.getY(k)) / 16); }
-  face.rotateY(Math.PI).translate(0, 2.3, -0.035);
-  const signPole = instanced(merge([cylinder(0.04, 0.04, 2.6, 6, 0, 0, 0, '#8d8f8a'), box(0.8, 0.65, 0.04, 0, 2.3, 0, '#f4f1e8')]), MAT.solid, signs);
-  const signFace = instanced(face, atlas.mat, signs, false);
-  group.add(signPole, signFace);
+  // The items face away from the driver by an old convention; the Blender sign's front is +Z.
+  signs.forEach((p) => { p.rot += Math.PI; });
+  const signPole = standAt('sign.give', signs), signFace = signFaces('give', signs);
+  group.add(signFace);
   defs.push({ name: 'townSign', meshes: [{ mesh: signPole, mode: 'follow' }, { mesh: signFace, mode: 'follow' }], items: signs, r: 0.08, h: 2.7, toughness: 5, carDamage: 6 });
 
   // --- Bus shelters on Terrace Pde (static) -------------------------------------------------------
@@ -100,12 +94,9 @@ export function buildTownProps({ plan, rng, chunk, atlas, avoid }) {
     const z = Z[1] + (north ? -1 : 1) * (hw + kerb + 2.9);
     const F = frame(x, z, 0, north ? 1 : -1, y);
     const ch = chunk(north ? (x < X[1] ? 'b00' : 'b10') : 'b11');
-    ch.box(F, 4.2, 0.12, 1.7, 0, 2.5, -0.2, '#5c6772');
-    for (const s of [-1, 1]) ch.block(F, 0.1, 2.5, 0.1, s * 2, 0, -0.9, '#5c6772');
-    ch.box(F, 4, 1.8, 0.05, 0, 0.5, -0.95, '#9fc4d6', { glassy: true });
-    ch.block(F, 3, 0.45, 0.45, 0, 0, -0.6, PALETTE.town.wood);
-    ch.block(F, 0.08, 2.7, 0.08, 2.6, 0, 0.5, '#8d8f8a');
-    ch.box(F, 0.5, 0.6, 0.04, 2.6, 2.1, 0.5, '#2f6b5a');
+    busShelter(ch, F, 4.2);
+    ch.block(F, 0.08, 2.7, 0.08, 2.6, 0, 0.5, '#8d8f8a@steel');
+    ch.box(F, 0.5, 0.6, 0.04, 2.6, 2.1, 0.5, '#2f6b5a@paintedmetal');
     atlas.sign(F, atlas.row('BUS', '#2f6b5a', '#ffffff'), 0.46, 0.3, 2.6, 2.4, 0.53, { u0: 0.4, u1: 0.6 });
     stops.push({ x, z });
   }

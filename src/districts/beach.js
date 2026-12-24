@@ -3,16 +3,23 @@
 // collision, beach kiosk, lifeguard tower, volleyball net, palms, a small car park of stealable
 // cars, beach NPC spots (sunbathers, volleyball, lifeguard, kiosk vendor) and seagulls (boids).
 import * as THREE from 'three';
-import { frame, makeChunk } from '../town/townKit.js';
+import { frame, makeChunk, put } from '../town/townKit.js';
 import { staticCar } from '../town/townBuildings.js';
 import { BEACH, WATER_Y, beachHeight, TOWN } from '../world/terrain.js';
-import { cylinder, paint, merge } from '../utils/geom.js';
+import { boxB, paint, merge } from '../utils/geom.js';
 import { makeRng } from '../utils/rng.js';
 import { PALETTE } from '../art/palette.js';
 import { plantTree } from '../world/plants.js';
+import { place } from '../world/scatter.js';
 
 export const PIER = { x: 800, z0: BEACH.prom - 1, z1: 205, w: 5.2, y: TOWN.h };
-const SAND = '#e6d3a3', WOOD = '#9a7650', RAIL = '#e8e4d8';
+const SAND = '#e6d3a3', WOOD = '#9a7650';
+
+/** Hipped shade roof at the end of the pier. */
+function pierRoof(E) {
+  const p = E.toW(0, 0), g = new THREE.ConeGeometry(4.3, 1.3, 4, 1).rotateY(Math.PI / 4 + E.rot).translate(p.x, E.y + 3.5, p.z);
+  return [paint(g, '#3d7ea6@corrugated', 0.02), boxB(6.0, 0.16, 6.0, p.x, E.y + 2.76, p.z, WOOD, { rotY: E.rot })];
+}
 
 function palm(ch, x, z, y, rng) {
   const h = 6 + rng.next() * 3, lean = (rng.next() - 0.5) * 0.5, dirA = rng.next() * Math.PI * 2;
@@ -39,8 +46,7 @@ export function buildBeach({ parent, atlas, rng: seed }) {
     for (let x = p.a; x < p.b; x += 4) {
       const gap = Math.abs(((x - BEACH.x0) % 40) - 20) < 2.2 || Math.abs(x - PIER.x) < PIER.w / 2 + 0.6;
       if (gap) continue;
-      p.ch.box(F0, 0.08, 1.0, 0.08, x, 0, BEACH.prom - 0.2, RAIL);
-      p.ch.box(F0, 4, 0.07, 0.07, x + 2, 0.95, BEACH.prom - 0.2, RAIL);
+      place('beach.railing', x, y, BEACH.prom - 0.2);
       p.ch.collide(F0, 4, 1.0, 0.15, x + 2, 0, BEACH.prom - 0.2);
     }
   }
@@ -52,21 +58,17 @@ export function buildBeach({ parent, atlas, rng: seed }) {
   // ---- Pier (timber deck on piles, railings, shelter at the end) --------------------------------
   {
     const ch = chunkAt(PIER.x), L = PIER.z1 - PIER.z0, zc = (PIER.z0 + PIER.z1) / 2;
-    ch.block(F0, PIER.w, 0.3, L, PIER.x, -0.3, zc, WOOD);
-    for (let z = PIER.z0 + 4; z < PIER.z1; z += 8) {
-      for (const s of [-1, 1]) {
-        const ground = beachHeight(z);
-        ch.solid.push(cylinder(0.18, 0.18, y - 0.3 - ground + 0.5, 6, PIER.x + s * (PIER.w / 2 - 0.4), ground - 0.5, z, '#6b5040'));
-      }
-      for (let k = 0; k < 2; k++) ch.box(F0, PIER.w, 0.02, 0.12, PIER.x, 0.005, z + k * 4, '#86643f');
+    ch.collide(F0, PIER.w, 0.3, L, PIER.x, -0.3, zc);
+    const bays = Math.round(L / 8), bay = L / bays;
+    for (let k = 0; k < bays; k++) {
+      const z = PIER.z0 + (k + 0.5) * bay;
+      place('beach.pierbay', PIER.x, y, z, { scale: [1, 1, bay / 8] });
+      for (const s of [-1, 1]) for (const dz of [-3.85, 0]) { const pz = z + (dz * bay) / 8; place('beach.pile', PIER.x + s * (PIER.w / 2 - 0.4), y - 0.55, pz, { scale: [1, y - 0.55 - beachHeight(pz) + 1, 1] }); }
     }
-    for (const s of [-1, 1]) {
-      ch.box(F0, 0.1, 1.0, L, PIER.x + s * (PIER.w / 2 - 0.05), 0, zc, RAIL);
-      ch.collide(F0, 0.2, 1.1, L, PIER.x + s * (PIER.w / 2 - 0.05), 0, zc);
-    }
+    for (const s of [-1, 1]) ch.collide(F0, 0.2, 1.1, L, PIER.x + s * (PIER.w / 2 - 0.05), 0, zc);
     const E = frame(PIER.x, PIER.z1 - 5, 0, -1, y);
     for (const [x, z] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) ch.block(E, 0.2, 2.8, 0.2, x, 0, z, WOOD);
-    ch.box(E, 5.4, 0.25, 5.4, 0, 2.8, 0, '#2f6fc0');
+    ch.solid.push(...pierRoof(E));
     atlas.sign(frame(PIER.x, PIER.z0 + 1.5, 0, -1, y), atlas.row('TERRACE PIER', '#2f6fc0', '#ffffff'), 5, 0.8, 0, 3.2, 0);
     ch.box(frame(PIER.x, PIER.z0 + 1.5, 0, -1, y), 0.2, 3.6, 0.2, -2.7, 0, 0, '#2b2b2e'); ch.box(frame(PIER.x, PIER.z0 + 1.5, 0, -1, y), 0.2, 3.6, 0.2, 2.7, 0, 0, '#2b2b2e');
     out.landmarks.push({ name: 'Terrace Pier', x: PIER.x, z: zc });
@@ -77,11 +79,10 @@ export function buildBeach({ parent, atlas, rng: seed }) {
   {
     const kx = 705, ch = chunkAt(kx);
     const K = frame(kx, BEACH.prom - 6.5, 0, 1, y);
-    ch.block(K, 6, 2.8, 4, 0, 0, -2, '#f4f1e8');
-    ch.box(K, 4, 1.2, 0.08, 0, 1.0, 0.02, '#2b2b2e');
-    ch.box(K, 7, 0.14, 2.4, 0, 2.8, 0.8, '#3fb0c0');
-    ch.box(K, 6.6, 0.25, 4.6, 0, 2.95, -2, '#e2553e');
-    atlas.sign(K, atlas.row('SURF SHACK', '#3fb0c0', '#ffffff'), 4.6, 0.6, 0, 3.4, 0.05);
+    ch.collide(K, 6, 2.8, 4, 0, 0, -2);
+    put(K, 'beach.kiosk', 0, 0, 0);
+    ch.box(K, 4.8, 0.72, 0.08, 0, 3.22, 1.68, '#2b2b2e');
+    atlas.sign(K, atlas.row('SURF SHACK', '#3fb0c0', '#ffffff'), 4.6, 0.6, 0, 3.58, 1.73);
     const v = K.toW(0, -1.2);
     out.npcSpots.push({ role: 'vendor', x: v.x, y, z: v.z, yaw: K.rot, action: 'look' });
     out.places.push({ kind: 'shop', x: kx, z: BEACH.prom - 8, label: 'Surf Shack' });
@@ -91,19 +92,15 @@ export function buildBeach({ parent, atlas, rng: seed }) {
   {
     const lx = 860, lz = 92, ch = chunkAt(lx), g = beachHeight(lz);
     const Lf = frame(lx, lz, 0, 1, g);
-    for (const [x, z] of [[-1.1, -1.1], [1.1, -1.1], [-1.1, 1.1], [1.1, 1.1]]) ch.block(Lf, 0.18, 2.6, 0.18, x, 0, z, '#e8e4d8');
-    ch.block(Lf, 2.8, 0.2, 2.8, 0, 2.6, 0, WOOD);
-    ch.box(Lf, 2.6, 1.6, 2.6, 0, 2.8, 0, '#e2332a');
-    ch.box(Lf, 3.2, 0.2, 3.2, 0, 4.4, 0, '#f2d23a');
-    ch.box(Lf, 1.6, 0.8, 0.1, 0, 3.3, 1.32, '#9fc4d6', { glassy: true });
-    ch.box(Lf, 0.06, 3.0, 0.06, 1.4, 4.6, 1.4, '#2b2b2e'); ch.box(Lf, 0.9, 0.5, 0.03, 1.85, 7.1, 1.4, '#e2332a'); // flag
-    for (let s = 0; s < 5; s++) ch.box(Lf, 0.8, 0.08, 0.3, 0, 0.5 * s + 0.2, 1.6 + s * 0.35, WOOD); // ladder
-    out.npcSpots.push({ role: 'lifeguard', x: Lf.toW(0, 0.2).x, y: g + 2.75, z: Lf.toW(0, 0.2).z, yaw: 0, action: 'look' });
+    for (const [x, z] of [[-1.1, -1.1], [1.1, -1.1], [-1.1, 1.1], [1.1, 1.1]]) ch.collide(Lf, 0.18, 2.6, 0.18, x, 0, z);
+    ch.collide(Lf, 2.8, 0.2, 2.8, 0, 2.6, 0);
+    put(Lf, 'beach.tower', 0, 0, 0);
+    out.npcSpots.push({ role: 'lifeguard', x: Lf.toW(0, 1.55).x, y: g + 2.78, z: Lf.toW(0, 1.55).z, yaw: 0, action: 'look' });
     out.landmarks.push({ name: 'Lifeguard tower', x: lx, z: lz });
     // Volleyball court.
     const vx = 760, vz = 92, vg = beachHeight(vz), V = frame(vx, vz, 1, 0, vg), vch = chunkAt(vx);
-    for (const s of [-1, 1]) vch.box(V, 0.1, 2.5, 0.1, s * 4.6, 0, 0, '#e8e4d8');
-    vch.box(V, 9.2, 0.9, 0.04, 0, 1.55, 0, '#f4f1e8');
+    put(V, 'beach.net', 0, 0, 0);
+    for (const [w, d, x, z] of [[9, 0.07, 0, -9], [9, 0.07, 0, 9], [0.07, 18, -4.5, 0], [0.07, 18, 4.5, 0]]) vch.box(V, w, 0.03, d, x, 0, z, '#3178b0@fabric'); // court lines
     for (const [x, z, yaw] of [[0, -4, 0], [-2.5, -6, 0.2], [0, 4, Math.PI], [2.4, 6, Math.PI - 0.2]]) {
       const p = V.toW(x, z);
       out.npcSpots.push({ role: 'beach', x: p.x, y: beachHeight(p.z) + 0.02, z: p.z, yaw: yaw + V.rot, action: 'volley' });
@@ -115,8 +112,7 @@ export function buildBeach({ parent, atlas, rng: seed }) {
       const Tw = frame(x, z, 0, 1, gy + 0.01);
       ch2.box(Tw, 0.95, 0.02, 2.0, 0, 0, 0, towel[n % towel.length]);
       const up = Tw.toW(1.2, -0.6);
-      ch2.solid.push(cylinder(0.035, 0.035, 2.3, 5, up.x, gy, up.z, '#e8e4d8'));
-      ch2.solid.push(paint(new THREE.ConeGeometry(1.4, 0.55, 8).translate(up.x, gy + 2.3, up.z), towel[(n + 2) % towel.length], 0.05));
+      place('beach.umbrella', up.x, gy - 0.05, up.z, { rot: n, tint: towel[(n + 2) % towel.length] });
       if (n < 3) out.npcSpots.push({ role: 'beach', x: Tw.toW(0, 0.75).x, y: gy + 0.03, z: Tw.toW(0, 0.75).z, yaw: Math.PI, action: 'sunbathe' });
     }
     for (let n = 0; n < 14; n++) {

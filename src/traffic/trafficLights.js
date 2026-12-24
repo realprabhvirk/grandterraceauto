@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { T } from '../town/townPlan.js';
 import { paint, merge } from '../utils/geom.js';
 import { MAT } from '../art/materials.js';
+import { standAt } from '../world/scatter.js';
 
 export const SIGNAL = { ew: 14, ns: 10, amber: 3, allRed: 1.5, offset: 4.5 };
 const CYCLE = SIGNAL.ew + SIGNAL.ns + 2 * (SIGNAL.amber + SIGNAL.allRed);
@@ -39,17 +40,14 @@ export function buildTrafficLights({ scene, plan, graph, physics, terrain }) {
       for (const e of L.exits) { const c = graph.lanes[e.lane]; if (c && !c.slow) c.giveWay = null; }
     }
   }
-  const parts = [], lamps = [];
+  const parts = [], lamps = [], posts = [];
   const y0 = (x, z) => terrain.getHeight(x, z);
   for (const j of junctions) {
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       // Approach travelling (dx, dz) into the junction; its left kerb = (dz, -dx).
       const lx = dz, lz = -dx, px = j.x - dx * (STOP + 0.4) + lx * (T.hw + T.kerb + 0.7), pz = j.z - dz * (STOP + 0.4) + lz * (T.hw + T.kerb + 0.7);
       const y = y0(px, pz), yaw = Math.atan2(-dx, -dz); // head faces the oncoming approach
-      const m = new THREE.Matrix4().makeRotationY(yaw).setPosition(px, y, pz);
-      parts.push(paint(new THREE.CylinderGeometry(0.09, 0.11, 3.6, 8).translate(0, 1.8, 0), '#3a3d42', 0.02).applyMatrix4(m));
-      parts.push(paint(new THREE.BoxGeometry(0.42, 1.15, 0.3).translate(0, 3.55, 0), '#26282b', 0.02).applyMatrix4(m));
-      parts.push(paint(new THREE.BoxGeometry(0.5, 1.25, 0.04).translate(0, 3.55, -0.16), '#f2c41a', 0.02).applyMatrix4(m)); // backboard
+      posts.push({ x: px, y, z: pz, rot: yaw });
       const head = { axis: dx !== 0 ? 'ew' : 'ns', lamps: [] };
       ['red', 'amber', 'green'].forEach((c, k) => {
         const lm = new THREE.Matrix4().makeRotationY(yaw).setPosition(px, y + 3.92 - k * 0.37, pz).multiply(new THREE.Matrix4().makeTranslation(0, 0, 0.16));
@@ -69,10 +67,11 @@ export function buildTrafficLights({ scene, plan, graph, physics, terrain }) {
       }
     }
   }
-  const mesh = new THREE.Mesh(merge(parts), MAT.solid);
-  mesh.name = 'traffic-lights'; mesh.castShadow = true; mesh.receiveShadow = true;
+  standAt('street.signal', posts);
+  const mesh = new THREE.Mesh(merge(parts), MAT.solid); // stop lines and crossings
+  mesh.name = 'traffic-lights'; mesh.receiveShadow = true;
   scene.add(mesh);
-  const lampMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(0.13, 10), new THREE.MeshBasicMaterial({ toneMapped: false }), lamps.length);
+  const lampMesh = new THREE.InstancedMesh(new THREE.CircleGeometry(0.127, 20), new THREE.MeshBasicMaterial({ toneMapped: false }), lamps.length);
   lampMesh.name = 'traffic-lamps';
   lamps.forEach((l, i) => { lampMesh.setMatrixAt(i, l.m); lampMesh.setColorAt(i, COL.off); });
   scene.add(lampMesh);

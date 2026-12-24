@@ -3,6 +3,7 @@
 // Each door has a "toggle" collider that is enabled only while the door is mostly shut.
 import * as THREE from 'three';
 import { MAT } from '../art/materials.js';
+import { modelGeometry } from '../art/assets.js';
 import { box, boxB, merge } from '../utils/geom.js';
 
 /**
@@ -98,11 +99,8 @@ export function buildSwingDoor(o) {
   const pivot = new THREE.Group();
   pivot.position.set(-o.w / 2, 0, 0);
   root.add(pivot);
-  const panel = new THREE.Mesh(merge([
-    boxB(o.w, o.h, 0.06, o.w / 2, 0, 0, o.color || '#3a3a3c', { jitter: 0.02 }),
-    box(o.w - 0.3, o.h - 0.5, 0.07, o.w / 2, o.h / 2 + 0.05, 0, o.glass || '#6f8797'),
-    box(0.04, 0.5, 0.12, o.w - 0.15, 1.05, 0, '#b9b6ae'),
-  ]), MAT.solid);
+  const panel = new THREE.Mesh(modelGeometry('door.shop', { paint: o.color || '#3a3a3c', pane: o.glass || '#5c7480' }), MAT.solid);
+  panel.scale.set(o.w, o.h, 1);
   panel.castShadow = true;
   pivot.add(panel);
   const state = { t: 0, target: 0 };

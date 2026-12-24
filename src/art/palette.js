@@ -62,7 +62,7 @@ export const PALETTE = {
     brick: '#9a5a44', brickDark: '#7e4636', police: '#2d5aa0', policeLight: '#dfe6ef',
     hospital: '#f1efe9', hBlue: '#2f6fc0', concrete: '#bdb6aa', roofFlat: '#8d8a84',
     office: ['#c9c4b8', '#b8bfc4', '#d6cbb6', '#a9b2a8'], fuelRed: '#c4473a', canopy: '#f0ede6',
-    grassPark: '#7da35a', water: '#5f8fa8', gravel: '#d6c9ae', wood: '#8a6446', play: ['#d8553e', '#3f7fc0', '#e2b33a', '#4f9a55'],
+    foodTruck: '#e2b93a', grassPark: '#7da35a', water: '#5f8fa8', gravel: '#d6c9ae', wood: '#8a6446', play: ['#d8553e', '#3f7fc0', '#e2b33a', '#4f9a55'],
   },
 
   // Regular houses pick from these. Kept warm and slightly desaturated.
@@ -156,6 +156,14 @@ export const PALETTE = {
     plate: '#f2efe6',
     beam: '#ffe9b8',
   },
+
+  // Street furniture and printed road signs.
+  street: {
+    townPole: '#7d807c',
+    letterboxes: ['#3f6e7a', '#9c5b43', '#5a5c60', '#3d4f45', '#b9b3a4'],
+    binLids: ['#b8443a', '#d9b03a'],
+  },
+  sign: { white: '#f4f1e8', red: '#c8322a', ink: '#1d1d1d' },
 
   // 62 Grand Terrace interior.
   interior: {

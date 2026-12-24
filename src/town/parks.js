@@ -3,18 +3,15 @@
 // benches, playground (swings, slide, climbing frame), pond, picnic shelter, trees.
 import * as THREE from 'three';
 import { MAT } from '../art/materials.js';
-import { box, boxB, cylinder, icosa, merge, painted } from '../utils/geom.js';
+import { box, boxB, cylinder, icosa, merge } from '../utils/geom.js';
 import { PALETTE } from '../art/palette.js';
 import { T } from './townPlan.js';
 import { plantTree } from '../world/plants.js';
+import { place } from '../world/scatter.js';
 
 const C = PALETTE.town;
 
-function bench(list, x, y, z, rot) {
-  const g = [boxB(1.8, 0.08, 0.5, 0, 0.42, 0, C.wood), boxB(1.8, 0.4, 0.07, 0, 0.55, -0.24, C.wood), boxB(0.08, 0.42, 0.45, -0.8, 0, 0, '#3a3a3c'), boxB(0.08, 0.42, 0.45, 0.8, 0, 0, '#3a3a3c')];
-  const m = new THREE.Matrix4().makeRotationY(rot).setPosition(x, y, z);
-  for (const q of g) list.push(q.applyMatrix4(m));
-}
+function bench(x, y, z, rot) { place('bench.park', x, y, z, { rot }); }
 function tree(k, x, y, z, s = 1, tint = '#5f8a45') {
   const kind = k % 4 === 3 ? 'gum' : 'shade';
   plantTree(kind, x, y - 0.05, z, { scale: s * (kind === 'gum' ? 0.85 : 1.1), rot: k * 2.4, tint: k % 5 === 2 ? PALETTE.tree.jacaranda : tint });
@@ -30,17 +27,14 @@ export function buildCentralGardens(ch, atlas, rng) {
   // Gravel ring round the fountain.
   for (let k = 0; k < 24; k++) { const a = (k / 24) * Math.PI * 2; S.push(box(2.8, 0.1, 2.4, cx + Math.cos(a) * 9, y + 0.022, cz + Math.sin(a) * 9, C.gravel, { rotY: -a })); }
   // Fountain.
-  S.push(cylinder(4.2, 4.4, 0.7, 16, cx, y, cz, C.concrete), cylinder(3.9, 3.9, 0.08, 16, cx, y + 0.55, cz, C.water));
-  S.push(cylinder(0.35, 0.5, 1.8, 8, cx, y + 0.5, cz, C.concrete), cylinder(1.3, 0.4, 0.4, 10, cx, y + 2.2, cz, C.concrete), cylinder(1.1, 1.1, 0.06, 10, cx, y + 2.55, cz, C.water));
+  place('park.fountain.small', cx, y + 0.04, cz);
   ch.colliders.push({ x: cx, y: y + 0.35, z: cz, hx: 3.6, hy: 0.35, hz: 3.6, rot: Math.PI / 8 });
   // Bandstand (west lawn).
   const bx = 446, bz = cz + 22;
-  S.push(cylinder(4.6, 4.8, 0.7, 8, bx, y, bz, '#e9e4d8'));
-  for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2 + Math.PI / 8; S.push(cylinder(0.12, 0.12, 3, 6, bx + Math.cos(a) * 4.2, y + 0.7, bz + Math.sin(a) * 4.2, '#f4f1e8')); }
-  S.push(painted(new THREE.ConeGeometry(5.4, 2.2, 8).rotateY(Math.PI / 8), '#2f6b5a', bx, y + 4.8, bz));
+  place('park.bandstand', bx, y, bz, { rot: Math.PI });
   ch.colliders.push({ x: bx, y: y + 0.35, z: bz, hx: 4.2, hy: 0.35, hz: 4.2, rot: 0 });
   // Benches around the fountain, trees around the edge.
-  for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2 + 0.5; const x = cx + Math.cos(a) * 12.5, z = cz + Math.sin(a) * 12.5; bench(S, x, y, z, Math.atan2(cx - x, cz - z)); benches.push({ x, y, z, yaw: Math.atan2(cx - x, cz - z) }); }
+  for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2 + 0.5; const x = cx + Math.cos(a) * 12.5, z = cz + Math.sin(a) * 12.5; bench(x, y, z, Math.atan2(cx - x, cz - z)); benches.push({ x, y, z, yaw: Math.atan2(cx - x, cz - z) }); }
   for (let k = 0; k < 16; k++) {
     const x = rng.range(x0 + 3, x1 - 3), z = rng.range(z0 + 4, z1 - 3);
     if (Math.abs(x - cx) < 4 || Math.abs(z - cz) < 4 || Math.hypot(x - cx, z - cz) < 16 || Math.hypot(x - bx, z - bz) < 8) continue;
@@ -91,25 +85,14 @@ export function buildWattlePark(site, terrain, atlas, rng) {
   for (let k = 0; k < 4; k++) S.push(icosa(0.5, 0, px + Math.cos(k * 1.7) * 4.5, ph + 0.1, pz + Math.sin(k * 1.7) * 4.5, '#9a958b', { sy: 0.6 }));
   // Playground (inside the loop, west): swings, slide, climbing frame on bark.
   const gx = cx - 7, gz = cz, gy = H(gx, gz);
-  S.push(box(9, 0.08, 7, gx, gy + 0.04, gz, '#9a7752'));
-  const P = C.play;
-  for (const s of [-1, 1]) S.push(painted(new THREE.CylinderGeometry(0.07, 0.07, 2.6, 6).rotateX(s * 0.25), P[1], gx - 2.5 + s * 1.6, gy + 1.25, gz - 2.2));
-  S.push(painted(new THREE.CylinderGeometry(0.06, 0.06, 3.4, 6).rotateZ(Math.PI / 2), P[1], gx - 2.5, gy + 2.5, gz - 2.2));
-  for (const dx of [-0.6, 0.6]) { S.push(boxB(0.5, 0.05, 0.2, gx - 2.5 + dx, gy + 0.5, gz - 2.2, '#2b2b2e')); S.push(boxB(0.02, 2.0, 0.02, gx - 2.5 + dx, gy + 0.5, gz - 2.2, '#9a9a9a')); }
-  S.push(boxB(1.4, 1.5, 1.4, gx + 2.4, gy, gz - 1.6, P[0]), boxB(1.6, 0.1, 1.6, gx + 2.4, gy + 1.5, gz - 1.6, P[2]));
-  S.push(painted(new THREE.BoxGeometry(0.8, 0.08, 3.2).rotateX(0.5), P[2], gx + 2.4, gy + 0.85, gz + 0.6));
-  for (const [dx, dz] of [[-0.8, -0.8], [0.8, -0.8], [-0.8, 0.8], [0.8, 0.8]]) S.push(cylinder(0.05, 0.05, 1.8, 5, gx + dx, gy, gz + 2.6 + dz, P[3]));
-  for (const yy of [0.6, 1.2, 1.8]) S.push(boxB(1.7, 0.05, 1.7, gx, gy + yy, gz + 2.6, P[3]));
+  place('park.playground', gx, gy, gz);
   colliders.push({ x: gx + 2.4, y: gy + 0.75, z: gz - 1.6, hx: 0.7, hy: 0.75, hz: 0.7, rot: 0 }, { x: gx, y: gy + 0.9, z: gz + 2.6, hx: 0.85, hy: 0.9, hz: 0.85, rot: 0 });
   // Picnic shelter (north of the loop) with a table.
   const sx = cx, sz = cz - rz - 6, sy = H(sx, sz);
-  S.push(box(6, 0.12, 4.6, sx, sy + 0.04, sz, C.concrete));
-  for (const [dx, dz] of [[-2.6, -2], [2.6, -2], [-2.6, 2], [2.6, 2]]) S.push(boxB(0.18, 2.6, 0.18, sx + dx, sy, sz + dz, C.wood));
-  S.push(painted(new THREE.ConeGeometry(4.4, 1.4, 4).rotateY(Math.PI / 4).scale(1, 1, 0.8), '#7a3f31', sx, sy + 3.3, sz));
-  S.push(boxB(2.6, 0.08, 1.0, sx, sy + 0.75, sz, C.wood), boxB(2.6, 0.06, 0.3, sx, sy + 0.45, sz - 0.75, C.wood), boxB(2.6, 0.06, 0.3, sx, sy + 0.45, sz + 0.75, C.wood));
+  place('park.picnic', sx, sy, sz);
   colliders.push({ x: sx, y: sy + 0.4, z: sz, hx: 1.3, hy: 0.4, hz: 0.5, rot: 0 });
   // Benches on the loop, trees around, sign.
-  for (const k of [5, 16, 27, 38]) { const p = loop[k], yaw = Math.atan2(cx - p.x, cz - p.z); const bxp = p.x - Math.sin(yaw) * 1.4, bzp = p.z - Math.cos(yaw) * 1.4; bench(S, bxp, H(bxp, bzp), bzp, yaw); benches.push({ x: bxp, y: H(bxp, bzp), z: bzp, yaw }); }
+  for (const k of [5, 16, 27, 38]) { const p = loop[k], yaw = Math.atan2(cx - p.x, cz - p.z); const bxp = p.x - Math.sin(yaw) * 1.4, bzp = p.z - Math.cos(yaw) * 1.4; bench(bxp, H(bxp, bzp), bzp, yaw); benches.push({ x: bxp, y: H(bxp, bzp), z: bzp, yaw }); }
   for (let k = 0; k < 11; k++) {
     const a = rng.range(0, Math.PI * 2), r = rng.range(1.25, 1.6);
     const x = cx + Math.cos(a) * rx * r, z = cz + Math.sin(a) * rz * r;

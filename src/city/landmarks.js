@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { paint, merge } from '../utils/geom.js';
 import { MAT } from '../art/materials.js';
-import { frame, createSignAtlas } from '../town/townKit.js';
+import { frame, createSignAtlas, put } from '../town/townKit.js';
 
 export const LANDMARKS = {
   cityHall: { x: 530, z: -20, w: 28, d: 28 },            // front (west face) on Station St's building line
@@ -135,10 +135,9 @@ export function buildLandmarks({ scene, physics, terrain }) {
   // ---------------------------------------------------------------- Roadside billboards
   for (const b of LANDMARKS.billboards) {
     const y = terrain.getHeight(b.x, b.z), F = frame(b.x, b.z, 0, b.fz, y), ad = ADS[b.ad];
-    for (const s of [-1, 1]) { const p = F.toW(s * 5, -0.3); box(0.5, 7, 0.5, p.x, y, p.z, '#5c5f66'); col(0.25, 3.5, 0.25, p.x, y + 3.5, p.z); }
-    const p = F.toW(0, -0.5);
-    box(15, 4.6, 0.3, p.x, y + 6, p.z, '#2b2b2e', F.rot);
-    atlas.sign(F, atlas.row(ad[0], ad[1], ad[2], 'bold 40px Arial'), 14.4, 4.0, 0, 8.3, -0.3);
+    for (const s of [-1, 1]) { const p = F.toW(s * 5, -0.7); col(0.25, 3.5, 0.25, p.x, y + 3.5, p.z); }
+    put(F, 'billboard.road', 0, 0, -0.34);
+    atlas.sign(F, atlas.row(ad[0], ad[1], ad[2], 'bold 40px Arial'), 15, 4.6, 0, 8.3, -0.32, { u0: 0.14, u1: 0.86 });
   }
 
   const mesh = new THREE.Mesh(merge(parts), MAT.solid);

@@ -9,7 +9,7 @@
 import * as THREE from 'three';
 import { T } from '../town/townPlan.js';
 import { SPEED_LIMITS, DOWNTOWN_AREA } from '../world/speedLimits.js';
-import { paint } from '../utils/geom.js';
+import { ModelSet } from '../world/scatter.js';
 
 /** Grid atlas (cols x rows cells) drawn by draw(ctx, i, x, y, w, h). */
 function gridAtlas(cols, rows, cellW, cellH, items, draw) {
@@ -24,7 +24,7 @@ function gridAtlas(cols, rows, cellW, cellH, items, draw) {
 function cellMesh(geo, tex, cols, rows, max) {
   const g = geo.clone();
   g.setAttribute('aCell', new THREE.InstancedBufferAttribute(new Float32Array(max), 1));
-  const mat = new THREE.MeshLambertMaterial({ map: tex, emissive: new THREE.Color('#ffffff'), emissiveMap: tex, emissiveIntensity: 0.12 });
+  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.42, metalness: 0, emissive: new THREE.Color('#ffffff'), emissiveMap: tex, emissiveIntensity: 0.12 });
   mat.onBeforeCompile = (sh) => {
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aCell;')
       .replace('#include <uv_vertex>', `#include <uv_vertex>
@@ -80,14 +80,12 @@ export function buildStreetSigns({ network, plan, terrain }) {
   const BW = 1.6, BH = 0.22;
   const face = new THREE.PlaneGeometry(BW, BH);
   const blades = [0, 1, 2, 3].map(() => cellMesh(face, bladeTex, 1, ROWS, junctions.length));
-  const poleGeo = paint(new THREE.CylinderGeometry(0.045, 0.05, 3.1, 6).translate(0, 1.55, 0), '#8d9196', 0.03);
-  const poles = new THREE.InstancedMesh(poleGeo, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), junctions.length);
-  poles.castShadow = true; poles.count = 0;
+  const poles = new ModelSet('sign.post');
   const off = T.hw + T.kerb + 1.0;
   const bladeItems = [];
   junctions.forEach((j, i) => {
     const x = j.n.x + off, z = j.n.z + off, y = terrain.getHeight(x, z);
-    _m.compose(new THREE.Vector3(x, y, z), _q.identity(), _s); poles.setMatrixAt(i, _m);
+    _m.makeTranslation(x, y, z + 0.045); poles.setMatrixAt(i, _m);
     // Blade naming the N-S street runs along z (faces +-x); blade naming the E-W street runs along x.
     const put = (mesh, name, yaw, h, side) => {
       _q.setFromAxisAngle(Y, yaw);
@@ -103,7 +101,6 @@ export function buildStreetSigns({ network, plan, terrain }) {
     registry.blades.push({ x: j.n.x, z: j.n.z, names: [j.v, j.h] });
   });
   for (const b of blades) { b.count = junctions.length; b.geometry.attributes.aCell.needsUpdate = true; b.instanceMatrix.needsUpdate = true; group.add(b); }
-  poles.count = junctions.length; poles.instanceMatrix.needsUpdate = true; group.add(poles);
 
   // ---- Speed limit signs ------------------------------------------------------------------------
   const cells = ['30', '40', '50', '60', '80', '100', 'SCHOOL', 'CAMERA'];
@@ -148,28 +145,26 @@ export function buildStreetSigns({ network, plan, terrain }) {
   for (const c of network.cameraAheadSigns || []) addLimit(c.x, c.z, c.yaw, cells.indexOf('CAMERA'), { camera: true });
   // Drop any sign that would stand in a carriageway (road ends meeting another road at an odd angle).
   for (let i = spots.length - 1; i >= 0; i--) { const s = spots[i]; if (network.allRoads.some((r) => r.samples.some((q) => Math.hypot(q.x - s.x, q.z - s.z) < (r.halfW || 3.6) - 0.5))) spots.splice(i, 1); }
-  const disc = new THREE.CircleGeometry(0.36, 20);
-  const limFace = cellMesh(disc, limitTex, 8, 1, spots.length), limBack = new THREE.InstancedMesh(paint(new THREE.CircleGeometry(0.36, 20).rotateY(Math.PI), '#9aa0a6', 0.02), new THREE.MeshLambertMaterial({ vertexColors: true }), spots.length);
-  const limPole = new THREE.InstancedMesh(paint(new THREE.CylinderGeometry(0.035, 0.04, 2.3, 6).translate(0, 1.15, 0), '#8d9196', 0.03), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), spots.length);
+  const disc = new THREE.CircleGeometry(0.36, 32);
+  const limFace = cellMesh(disc, limitTex, 8, 1, spots.length), limPole = new ModelSet('sign.round');
   const limItems = [];
   spots.forEach((s, i) => {
     const y = terrain.getHeight(s.x, s.z);
     _q.setFromAxisAngle(Y, s.yaw);
-    _m.compose(new THREE.Vector3(s.x, y, s.z), _q.identity(), _s); limPole.setMatrixAt(i, _m);
+    _m.compose(new THREE.Vector3(s.x, y - 0.05, s.z), _q, _s.setScalar(1.09).setY(1)); _s.setScalar(1); limPole.setMatrixAt(i, _m);
     _q.setFromAxisAngle(Y, s.yaw);
-    _m.compose(new THREE.Vector3(s.x, y + 2.3, s.z), _q, _s); limFace.setMatrixAt(i, _m);
-    _m.compose(new THREE.Vector3(s.x - Math.sin(s.yaw) * 0.01, y + 2.3, s.z - Math.cos(s.yaw) * 0.01), _q, _s); limBack.setMatrixAt(i, _m);
+    _m.compose(new THREE.Vector3(s.x + Math.sin(s.yaw) * 0.006, y + 2.3, s.z + Math.cos(s.yaw) * 0.006), _q, _s); limFace.setMatrixAt(i, _m);
     limFace.geometry.attributes.aCell.array[i] = s.cell;
     limItems.push({ x: s.x, y, z: s.z, rot: s.yaw });
     if (s.limit && !s.camera) registry.limits.push({ road: s.road, limit: s.limit, x: s.x, z: s.z, change: !!s.change, school: !!s.school });
     if (s.camera) registry.school.push(s);
   });
-  for (const m of [limFace, limBack, limPole]) { m.count = spots.length; m.instanceMatrix.needsUpdate = true; group.add(m); }
+  limFace.count = spots.length; limFace.instanceMatrix.needsUpdate = true; group.add(limFace);
   limFace.geometry.attributes.aCell.needsUpdate = true;
 
   const defs = [
     { name: 'streetBlade', meshes: [{ mesh: poles, mode: 'follow' }, ...blades.map((mesh) => ({ mesh, mode: 'follow' }))], items: bladeItems, r: 0.06, h: 3.1, toughness: 5, carDamage: 6 },
-    { name: 'limitSign', meshes: [{ mesh: limPole, mode: 'follow' }, { mesh: limFace, mode: 'follow' }, { mesh: limBack, mode: 'follow' }], items: limItems, r: 0.05, h: 2.6, toughness: 5, carDamage: 6 },
+    { name: 'limitSign', meshes: [{ mesh: limPole, mode: 'follow' }, { mesh: limFace, mode: 'follow' }], items: limItems, r: 0.05, h: 2.6, toughness: 5, carDamage: 6 },
   ];
   return { group, defs, registry, junctions };
 }

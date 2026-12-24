@@ -85,7 +85,7 @@ document.getElementById('app').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.25, 2000);
 
-await Promise.all([loadSurfaces(renderer), loadPack('cars'), loadPack('people'), loadPack('plants'), loadPack('guns'), loadPack('build')]);
+await Promise.all([loadSurfaces(renderer), loadPack('cars'), loadPack('people'), loadPack('plants'), loadPack('guns'), loadPack('build'), loadPack('props')]);
 const lighting = createLighting(scene, renderer);
 const pipeline = createPipeline(renderer, { sun: lighting.sun, lighting });
 const world = buildWorld(scene);

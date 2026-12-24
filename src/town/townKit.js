@@ -162,9 +162,9 @@ export function dressShop(atlas, F, { w = 16.6, k = 0, name, bg, fg, font, wall,
   atlas.sign(F, atlas.row(name, bg, fg, font), w - 1.4, 0.82, 0, 3.95, 0.13);
 }
 
-/** One shared canvas atlas of sign texts: rows of 64 px. */
-export function createSignAtlas() {
-  const W = 1024, ROW = 64, ROWS = 16;
+/** One shared canvas atlas of sign texts: rows of 64 px. The town's holds every district's signs. */
+export function createSignAtlas(ROWS = 16) {
+  const W = 1024, ROW = 64;
   const canvas = document.createElement('canvas');
   canvas.width = W; canvas.height = ROW * ROWS;
   const g = canvas.getContext('2d');
@@ -181,6 +181,7 @@ export function createSignAtlas() {
       const key = `${text}|${bg}|${fg}`;
       if (rows.has(key)) return rows.get(key);
       const i = rows.size;
+      if (i >= ROWS) console.error(`[gta] sign atlas is full (${ROWS} rows): ${text}`);
       g.fillStyle = bg; g.fillRect(0, i * ROW, W, ROW);
       g.fillStyle = fg; g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(text, W / 2, i * ROW + ROW / 2 + 2, W - 40);
@@ -189,13 +190,14 @@ export function createSignAtlas() {
       return i;
     },
     /** A sign face (plane) at frame-local position, facing +Z local. u0/u1 crop the row. */
-    sign(F, row, w, h, lx, ly, lz, { u0 = 0, u1 = 1, back = false } = {}) {
+    sign(F, row, w, h, lx, ly, lz, { u0 = 0, u1 = 1, back = false, tilt = 0 } = {}) {
       const geo = new THREE.PlaneGeometry(w, h);
       const uv = geo.attributes.uv;
       for (let k = 0; k < uv.count; k++) {
         uv.setX(k, u0 + uv.getX(k) * (u1 - u0));
         uv.setY(k, 1 - (row + 1 - uv.getY(k)) * ROW / (ROW * ROWS));
       }
+      if (tilt) geo.rotateX(tilt);
       if (back) geo.rotateY(Math.PI);
       geo.rotateY(F.rot);
       const p = F.toW(lx, lz);

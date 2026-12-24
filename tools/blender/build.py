@@ -9,14 +9,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 
 R = random.Random(62)
-FACE = {'z': 0, 'x': math.pi / 2, '-z': math.pi, '-x': -math.pi / 2}
-def at(x, y, z, face='z'): return Matrix.Translation((x, y, z)) @ Matrix.Rotation(FACE[face], 4, 'Y')
-
-
-def bx(P, x0, x1, y0, y1, z0, z1, slot, bevel=0, m=None, rot=None):
-    return P.box((abs(x1 - x0), abs(y1 - y0), abs(z1 - z0)), ((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), slot, bevel, m=m, rot=rot)
-
-
 def pane(P, x0, x1, y0, y1, z, kind='home', floor=0.0, cells=1, m=None):
     q = Part(); q.add([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], [(0, 1, 2, 3)], kind + '@glass', False, sway=R.randrange(1, 255), uvs=[(0, y0 - floor), (3 * cells, y0 - floor), (3 * cells, y1 - floor), (0, y1 - floor)])
     return P.merge(q, m)
