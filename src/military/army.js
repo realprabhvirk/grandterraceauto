@@ -100,6 +100,12 @@ export function createArmy(ctx) {
     const j = { b, gunS: { t: 1, left: 0, k: 0 }, mslT: C.jetAi.missile.first, away: 0, look: 0, wall: 0, los: false, i: { pitch: 0, roll: 0, yaw: 0, power: 0.8, boost: false, airbrake: false, brake: 0, gear: 0, steer: 0, reverse: false }, left: 4 };
     Object.assign(b.target, { enemy: true, vel: b.vel, kind: 'jet', dead: () => b.dead, hit: (n, from, by) => { if (by !== 'army') b.damage(n); } }); b.ai = (h) => think(j, h); b.army = true; jets.push(j); return j;
   }
+  // Will b and o pass too close within the next seconds? Then lean the wanted direction away from where they would meet.
+  const _r = new THREE.Vector3(), _w = new THREE.Vector3();
+  function keepClear(b, o, out) {
+    const K = C.jetAi.clear; _r.subVectors(o.pos, b.pos); if (_r.lengthSq() > K.look * K.look) return; _w.subVectors(b.vel, o.vel); const t = clamp(_r.dot(_w) / Math.max(1, _w.lengthSq()), 0, K.sec); _r.addScaledVector(_w, -t); const miss = _r.length(); if (miss > K.miss) return;
+    if (miss < 4) _r.set(0, b.pos.y >= o.pos.y ? -1 : 1, 0); else _r.divideScalar(miss); out.addScaledVector(_r, -K.push * (1.15 - miss / K.miss)); if (out.lengthSq() < 0.01) out.set(0, 1, 0); out.normalize();
+  }
   function think(j, h) {
     const b = j.b, i = j.i, A = C.jetAi, q = seen(), leave = st.level === 0, agl = b.pos.y - ground(b.pos.x, b.pos.z); j.away -= h; let want = 150; b.forward(_b);
     if (leave) { _a.set(b.pos.x - st.last.x, 0, b.pos.z - st.last.z).normalize(); _a.y = b.pos.y < 420 ? 0.25 : 0; want = 200; }
@@ -119,6 +125,8 @@ export function createArmy(ctx) {
         lead(b.pos, q, A.gun.v + b.speed * 0.5, 0, _a);
       }
     }
+    // Never into the aircraft they chase, nor into each other.
+    _a.normalize(); if (q?.kind === 'air') keepClear(b, q.who, _a); for (const o of jets) if (o !== j && !o.b.dead) keepClear(b, o.b, _a);
     // Never into the ground, a hill or a tower.
     if ((j.wall -= h) <= 0) { j.wall = 0.15; const l = b.speed * 2.6, hit = W.castRay(new RAPIER.Ray(b.pos, _b), l, true, undefined, STATIC_ONLY), g = ridge(b.pos.x, b.pos.z, b.vel.x, b.vel.z, 3.6); j.up = !!hit || b.pos.y + b.vel.y * 1.6 - g < A.minAgl; }
     if (j.up) { _a.set(_b.x, 0, _b.z).normalize(); _a.y = 0.75; want = 200; } i.yaw = i.pitch = i.roll = 0; steer(b.quat, b.o, _a.normalize(), i, 1); const dv = want - b.speed; i.power = clamp(0.55 + dv / 40, 0, 1); i.boost = dv > 35; i.airbrake = dv < -25 && agl > 100; return i;

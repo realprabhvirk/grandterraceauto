@@ -1,52 +1,23 @@
 {
  "slides": [
-  {
-   "back": "01-harmz.jpg",
-   "front": "01-harmz-front.webp",
-   "right": "3%"
-  },
-  {
-   "back": "02-pigeon.jpg",
-   "front": "02-pigeon-front.webp",
-   "right": "2%"
-  },
-  {
-   "back": "03-super.jpg",
-   "front": "03-super-front.webp",
-   "right": "-6%"
-  },
-  {
-   "back": "04-jetski.jpg",
-   "front": "04-jetski-front.webp",
-   "right": "0%"
-  },
-  {
-   "back": "05-heli.jpg",
-   "front": "05-heli-front.webp",
-   "right": "-4%"
-  },
-  {
-   "back": "06-gun.jpg",
-   "front": "06-gun-front.webp",
-   "right": "6%"
-  },
-  {
-   "back": "07-cleaner.jpg",
-   "front": "07-cleaner-front.webp",
-   "right": "6%"
-  },
-  {
-   "back": "08-hyper.jpg",
-   "front": "08-hyper-front.webp",
-   "right": "-8%"
-  },
-  {
-   "back": "09-sunny.jpg",
-   "front": "09-sunny-front.webp",
-   "right": "4%"
-  },
-  {
-   "back": "10-farm.jpg"
-  }
+  {"back": "art-1-car.jpg"},
+  {"back": "art-2-quad.jpg", "title": "right"},
+  {"back": "art-3-surrounded.jpg"},
+  {"back": "art-4-suit.jpg", "title": "right"},
+  {"back": "art-5-plaza.jpg"},
+  {"back": "art-6-loyalty.jpg", "title": "right"},
+  {"back": "art-7-handshake.jpg"}
+ ],
+ "spare": [
+  {"back": "01-harmz.jpg", "front": "01-harmz-front.webp", "right": "3%"},
+  {"back": "02-pigeon.jpg", "front": "02-pigeon-front.webp", "right": "2%"},
+  {"back": "03-super.jpg", "front": "03-super-front.webp", "right": "-6%"},
+  {"back": "04-jetski.jpg", "front": "04-jetski-front.webp", "right": "0%"},
+  {"back": "05-heli.jpg", "front": "05-heli-front.webp", "right": "-4%"},
+  {"back": "06-gun.jpg", "front": "06-gun-front.webp", "right": "6%"},
+  {"back": "07-cleaner.jpg", "front": "07-cleaner-front.webp", "right": "6%"},
+  {"back": "08-hyper.jpg", "front": "08-hyper-front.webp", "right": "-8%"},
+  {"back": "09-sunny.jpg", "front": "09-sunny-front.webp", "right": "4%"},
+  {"back": "10-farm.jpg"}
  ]
 }

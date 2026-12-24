@@ -34,10 +34,6 @@ try {
   });
   const E = (fn, a) => page.evaluate(fn, a), snap = async (n) => { if (shots) await page.screenshot({ path: `shots/${shots}/${n}.jpg`, type: 'jpeg', quality: 86 }); };
 
-  if (run('dubai')) { // after the Dubai job you can fly there and back yourself
-    const r = await E(async () => { const g = __gta, S = g.story, { MAP } = await import('/src/world/terrain.js'), out = {}; await T.fresh('regional'); T.air(MAP.x1 + 720, 260, 100, Math.PI / 2, 95); await T.wait(1.2); out.before = [S.st.place, F0().dead]; S.missions.done.dubai = 1; T.air(MAP.x1 + 780, 260, 100, Math.PI / 2, 95); out.there = await T.until(() => S.st.place === 'dubai', 8); await T.wait(1.5); out.a = T.info(); out.stars = g.wanted.stars; out.built = S.trip.world.st.on; T.air(6000 - 860, 220, 0, -Math.PI / 2, 95); out.back = await T.until(() => S.st.place === 'terrace', 8); await T.wait(1); out.b = T.info(); delete S.missions.done.dubai; T.clear(); return out; function F0() { return g.flight.pilot.b; } });
-    ok(r.before[0] === 'terrace' && !r.before[1], 'the way east stays shut until the Dubai job is done', JSON.stringify(r.before)); ok(r.there && r.built && r.a && !r.a.dead && r.a.x > 5000 && r.a.agl > 60 && r.stars === 0, 'flying east brings you to Dubai in the air, no stars', JSON.stringify(r)); ok(r.back && r.b && !r.b.dead && r.b.x < 3000, 'and west brings you home', JSON.stringify(r.b)); await snap('00-dubai');
-  }
   if (run('steal')) {
     ok((await E(() => T.steal('prop'))) === 'pilot', 'hold F at the door steals the light plane', JSON.stringify(await E(() => T.info())));
     ok((await E(() => __gta.wanted.stars)) === 4, 'taking an aeroplane is 4 stars');
@@ -91,6 +87,10 @@ try {
     await E(() => T.fresh('prop')); await E(() => T.air(-200, 150, -1500, Math.PI, 60)); await E(() => T.wait(0.4)); await snap('17-edge');
     const r = await E(async () => { const p = __gta.flight.pilot; await T.until(() => p.st.turned, 14); const z0 = p.b.pos.z; await T.until(() => p.b && p.b.pos.z > z0 + 120, 25); return { turned: p.b?.pos.z > z0 + 120, i: T.info() }; }); ok(r.turned && !r.i.dead, 'the aeroplane turns back beyond the edge of the map', JSON.stringify(r));
     await E(() => T.air(800, 60, 500, 0, 40)); await E(() => T.wait(0.4)); await snap('18-sea');
+  }
+  if (run('dubai')) { // last, because it ends in the air: after the Dubai job you can fly there and back yourself
+    const r = await E(async () => { const g = __gta, S = g.story, { MAP } = await import('/src/world/terrain.js'), out = {}; await T.fresh('regional'); T.air(MAP.x1 + 720, 260, 100, Math.PI / 2, 95); await T.wait(1.2); out.before = [S.st.place, F0().dead]; S.missions.done.dubai = 1; T.air(MAP.x1 + 780, 260, 100, Math.PI / 2, 95); out.there = await T.until(() => S.st.place === 'dubai', 8); await T.wait(1.5); out.a = T.info(); out.stars = g.wanted.stars; out.built = S.trip.world.st.on; T.air(6000 - 860, 220, 0, -Math.PI / 2, 95); out.back = await T.until(() => S.st.place === 'terrace', 8); await T.wait(1); out.b = T.info(); delete S.missions.done.dubai; T.clear(); return out; function F0() { return g.flight.pilot.b; } });
+    ok(r.before[0] === 'terrace' && !r.before[1], 'the way east stays shut until the Dubai job is done', JSON.stringify(r.before)); ok(r.there && r.built && r.a && !r.a.dead && r.a.x > 5000 && r.a.agl > 60 && r.stars === 0, 'flying east brings you to Dubai in the air, no stars', JSON.stringify(r)); ok(r.back && r.b && !r.b.dead && r.b.x < 3000, 'and west brings you home', JSON.stringify(r.b)); await snap('00-dubai');
   }
   const bad = await E(() => ({ nan: __gta.flight.bodies.some((b) => !Number.isFinite(b.pos.x + b.pos.y + b.pos.z)), bodies: __gta.flight.bodies.length })); ok(!bad.nan, 'no broken numbers', JSON.stringify(bad));
   ok(!errors.length, 'no page errors', [...new Set(errors)].slice(0, 6).join(' | '));

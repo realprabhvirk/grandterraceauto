@@ -11,6 +11,19 @@ Timestamped log of the autonomous Phase 1 build.
 
 ## CODEX LOG
 
+### 24 Dec 2026 ~21:45 - Task 022.15 (Claude): the owner's loading pictures, GTA-style title, army jets keep clear
+- **Loading screen**: the owner's seven pictures (public/loading/art-1..7). The title moves to the empty side of each picture (`"title": "right"` in
+  slides.json); only pictures with a free left side play behind the start menu. The files are NOT in git yet: they show recognisable people and the
+  repo is public, so they are listed in .git/info/exclude until the owner says yes. Without them the game shows the `spare` list.
+- **Title**: our own lettering in the GTA style, drawn as shapes in src/ui/logo.js (no font file).
+- **Army jets** now steer clear of the aircraft they chase and of each other (`jetAi.clear`). Before: 11 m between two of them; after: 48 m or more in
+  four flights, with as many rounds fired. One earlier armytest run had lost the stolen plane; the cause was not recorded, the test now prints it.
+- **Film**: two shots made longer so that every line ends in its own scene; `storytest voice` checks this.
+- **Tests**: armytest 28/28, flighttest 30/30 (Dubai part moved last, it ends in the air), braketest 57/57, vehicletest take/arms, menutest, storytest
+  voice/dubai, worldtest farmtraffic/powerops and machinery (twice; it now waits for the stop instead of a fixed 1.8 s; 16 of 16 places round the
+  route stop 8.7 m short), mapcoverage, perfscenes. shaketest: still fails 1-3 on-foot smoothness checks in some runs and none in others (limit is 3x
+  the walk measured in that same run); no spikes, no shake. Listed as flaky before, left alone.
+
 ### 24 Dec 2026 ~20:20 - Task 022.14 (Claude): voices, sirens, small fixes
 - **Voices**: 63 lines for Harmz, Sunny, SL Cleaner, the waiter, the jeweller and the delivery customers, made here with Kokoro (tools/voices ->
   public/voices, 1.3 MB). src/story/voice.js plays them, the subtitle stays as long as the voice, music steps back, the speaker nods and gestures;

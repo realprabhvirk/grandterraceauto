@@ -24,7 +24,7 @@ export const ARMY = {
     jeep: { hull: 'jeep', hp: 60, gun: { rps: 9, burst: 9, pause: 1.4, v: 560, dmg: 1.3, spread: 0.022, range: 380 }, ring: [0, 2.0, -1.25], pivot: [0, 0, 0], muzzles: [[0, 0.04, 1.1]], pitch: [-0.3, 1.2] },
   },
   heli: { hp: 110, v: 48, alt: 34, standOff: 95, gun: { rps: 10, burst: 12, pause: 1.6, v: 560, dmg: 1.5, spread: 0.02, range: 420 } },
-  jetAi: { gun: { rps: 14, burst: 14, pause: 1.6, v: 800, dmg: 2.2, spread: 0.008, range: 700 }, missile: { range: 1300, min: 260, cone: 0.35, reload: 14, first: 9 }, minAgl: 55 },
+  jetAi: { clear: { look: 700, sec: 2.4, miss: 60, push: 1.3 }, /* m, s, m: steer away when two will pass closer than `miss` */ gun: { rps: 14, burst: 14, pause: 1.6, v: 800, dmg: 2.2, spread: 0.008, range: 700 }, missile: { range: 1300, min: 260, cone: 0.35, reload: 14, first: 9 }, minAgl: 55 },
   soldier: { hp: 60, gun: { rps: 7, burst: 6, pause: 1.9, v: 640, dmg: 0.9, spread: 0.03, range: 300 } },
   personDmg: 2.2,       // rounds hurt the player on foot this much more than an aircraft's skin
   carDmg: 1.3,
