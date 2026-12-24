@@ -11,6 +11,16 @@ Timestamped log of the autonomous Phase 1 build.
 
 ## CODEX LOG
 
+### 25 Dec 2026 - Task 023.11 (Claude): ragdolls, exploding wrecks, panic, bystanders, livelier shops
+- **Ragdolls** (physics/ragdoll.js): people who are run over, shot, knocked out or blown up become eleven jointed bodies (knee and elbow limits, cones
+  elsewhere), tumble over bonnets and come to rest, then the lying pose melts back into the animation as they get up. Walkers, officers, soldiers and
+  Harmz (a car hits you: you fly, then stand up; WASTED drops for real). Nine at once at most. Officers can be run over (three stars).
+- **Wrecks explode** 7.6 s after the engine dies (damageConfig WRECK): 7 m, hurts cars and people, throws them. The player is thrown out at 5 s.
+- **Gunfire and blasts** make drivers floor it for 6-10 s (red lights ignored); with one to three stars some passers-by stop and film you.
+- **Shops**: tables in the middle, display cubes, two to four customers, better light and paler ceilings; customers duck during a robbery.
+- **Police** stop and get out when something blocks the way to you on foot (they used to drive round the block for ever).
+- **Fixed**: reflections no longer show on wet grass. New test `dolltest`; `crimetest boom`.
+
 ### 25 Dec 2026 - Task 023.10 (Claude): respray garages, shop robberies, taxis, Polair, streets that fill up around you
 - **Spray N Pray** (vehicles/respray.js, two on the map): drive in, $250, repaired, new colour, stars gone - unless the police are within 60 m and see you.
 - **Hold up a shop** (story/robbery.js): aim at the keeper for 5 s. $90-420 by kind of shop, two stars, an alarm bell, nothing left until the next day.

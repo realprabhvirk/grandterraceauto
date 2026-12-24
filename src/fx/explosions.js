@@ -28,12 +28,12 @@ export function createExplosions({ puffs, vehicles, traffic, police, peds, comba
         damageCar(c, power * k);
         if (c.body?.body) { const m = c.body.body.mass(), l = Math.max(1, d3(p, q)); c.body.body.applyImpulse({ x: (q.x - p.x) / l * m * 7 * k, y: m * 5 * k, z: (q.z - p.z) / l * m * 7 * k }, true); }
       }
-      for (const o of peds.peds) { if (o.gone || o.state === 'dead' || !o.ch.root.visible) continue; const k = near(o.pos); if (k > 0) peds.shoot(o, power * k, p); }
-      peds.alarm(p, 90); world.rural?.animals?.alarm?.(p);
+      for (const o of peds.peds) { if (o.gone || o.state === 'dead' || !o.ch.root.visible) continue; const k = near(o.pos); if (k > 0 && !(power * k >= o.hp && peds.shoot(o, power * k, p)) && k > 0.08) peds.blow(o, p, Math.min(1, k * 1.3)); }
+      peds.alarm(p, 90); traffic.panic?.(p, 90); world.rural?.animals?.alarm?.(p);
       for (const o of police.foot.officers) { const k = near(o.pos); if (k > 0) police.foot.damage(o, power * k); }
       if (controls.mode === 'walk' && !combat.ko) {
         const q = controls.player.position, k = near(q, 0.5);
-        if (k > 0) { combat.damagePlayer(power * k * 0.8, 'blast'); up.set(q.x - p.x, 0, q.z - p.z).normalize(); controls.player.state.vel.addScaledVector(up, 9 * k); }
+        if (k > 0) { combat.damagePlayer(power * k * 0.8, 'blast'); if (k > 0.2) combat.thrown?.({ x: q.x - p.x, z: q.z - p.z }, k); up.set(q.x - p.x, 0, q.z - p.z).normalize(); controls.player.state.vel.addScaledVector(up, 9 * k); }
       }
       for (const t of [...targets]) { if (t === skip) continue; const k = near(t.pos(), t.r || 0); if (k > 0) t.hit(power * k, p, by); }
       for (const s of breakables.sets) for (const it of s.items) if (!it.broken && Math.hypot(it.x - p.x, it.z - p.z) < r * 0.7 && Math.abs(it.y - p.y) < r) breakables.breakItem(it, up.set(it.x - p.x, 0, it.z - p.z));

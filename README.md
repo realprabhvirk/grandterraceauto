@@ -220,6 +220,7 @@ See [the world plan](docs/WORLD_PLAN.md) and [street list](docs/STREETS.md).
 .\dev.cmd node scripts/flightUnit.mjs     # flight model on its own (no browser)
 .\dev.cmd node scripts/flighttest.mjs     # stealing, flying, crashing, bailing out (parts: steal fly bail crash wing land edge hide bust)
 .\dev.cmd node scripts/armytest.mjs       # garrison, fighter, missiles, flares, the army's response (parts: base steal guns flares war pilots plane foot)
+.\dev.cmd node scripts/dolltest.mjs       # ragdolls: walkers, officers, Harmz
 .\dev.cmd node scripts/crimetest.mjs      # respray, robbery, street life, taxi, police helicopter
 .\dev.cmd node scripts/weathertest.mjs    # weather, wet roads, crash dents, windows
 .\dev.cmd node scripts/tracktest.mjs      # skid marks, smoke, dust on every ground

@@ -28,7 +28,7 @@ function updateVisibleMatrices(force) {
   if (this.visible) THREE.Object3D.prototype.updateMatrixWorld.call(this, force);
 }
 
-export function createPedestrians({ scene, physics, world, count = COUNT, townCount = 6, downtownCount = 7, crowd = 0 }) {
+export function createPedestrians({ scene, physics, world, count = COUNT, townCount = 6, downtownCount = 7, crowd = 0, dolls = null }) {
   const rng = makeRng(3131);
   const parkLines = world.town?.parkLines || [];
   const graph = buildFootpaths(world.network, world.layout, world.terrain, [...(world.town?.pedLines || []), ...parkLines]);
@@ -163,11 +163,12 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
 
   /** Put a walker on a footpath (somewhere nobody is looking) or away altogether. */
   function place(ped, li, idx) {
-    const p = graph.lines[li][idx]; ped.li = li; ped.idx = idx; ped.dir = ped.rng.chance(0.5) ? 1 : -1; ped.pos.set(p.x, p.y, p.z); ped.away = false; if (ped.gone || ped.hp < 100) revive2(ped); ped.state = 'walk'; ped.detour = ped.dodge = ped.action = null; ped.flee = ped.cower = 0; ped.cur = ped.speed;
+    letGo(ped); const p = graph.lines[li][idx]; ped.li = li; ped.idx = idx; ped.dir = ped.rng.chance(0.5) ? 1 : -1; ped.pos.set(p.x, p.y, p.z); ped.away = false; if (ped.gone || ped.hp < 100) revive2(ped); ped.state = 'walk'; ped.detour = ped.dodge = ped.action = null; ped.flee = ped.cower = 0; ped.cur = ped.speed;
     const q = graph.lines[li][Math.max(0, Math.min(graph.lines[li].length - 1, idx + ped.dir))]; ped.yaw = Math.atan2(q.x - p.x, q.z - p.z); ped.body.setTranslation({ x: p.x, y: p.y + (HALF + RADIUS) * ped.scale, z: p.z }, false); ped.collider.setEnabled(true);
   }
   const revive2 = (ped) => { const li = ped.li, idx = ped.idx, p = ped.pos.clone(); revive(ped); ped.li = li; ped.idx = idx; ped.pos.copy(p); };
-  function sendAway(ped) { ped.away = true; ped.ch.root.visible = false; ped.collider.setEnabled(false); if (ped.dog) ped.dog.group.visible = ped.dog.leash.visible = false; }
+  const letGo = (ped) => { if (ped.doll) { ped.doll.drop(); ped.doll = null; } };
+  function sendAway(ped) { letGo(ped); ped.away = true; ped.ch.root.visible = false; ped.collider.setEnabled(false); if (ped.dog) ped.dog.group.visible = ped.dog.leash.visible = false; }
 
   const hitListeners = [], scareListeners = [];
   /** Run away from a point (walkers pick the line direction away from it). */
@@ -194,6 +195,7 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
     ped.hp -= dmg;
     if (ped.hp > 0) { ped.cower = 0; fleeFrom(ped, from); alarm(ped.pos, 25); return false; }
     ped.state = 'dead'; ped.downT = 0; ped.dodge = null; ped.action = null; ped.cower = 0; ped.flee = 0;
+    if (dolls && ped.ch.root.visible) { const dx = ped.pos.x - from.x, dz = ped.pos.z - from.z, l = Math.hypot(dx, dz) || 1; ped.doll = dolls.fromBlow(ped.ch, dx / l, dz / l, 1.6 + Math.min(2.4, dmg / 30), ped.id); }
     ped.collider.setEnabled(false);
     alarm(ped.pos, 30);
     return true;
@@ -214,7 +216,7 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
   function blockedAt(ped, x, z) { const dx = x - ped.pos.x, dz = z - ped.pos.z, d = Math.hypot(dx, dz); if (d < 1e-4) return true; return !!physics.world.castRay(new physics.RAPIER.Ray({ x: ped.pos.x, y: ped.pos.y + 1, z: ped.pos.z }, { x: dx / d, y: 0, z: dz / d }), d + 0.35, true, undefined, groups(GROUP.PLAYER, GROUP.STATIC)); }
   function endFight(ped) { const b = ped.fight?.back || 'walk'; ped.fight = null; ped.state = b; if (b === 'walk') { ped.detour = null; } }
   function revive(ped) {
-    ped.hp = 100; ped.gone = false; ped.state = ped.home ? 'home' : 'walk'; ped.downT = 0;
+    letGo(ped); ped.hp = 100; ped.gone = false; ped.state = ped.home ? 'home' : 'walk'; ped.downT = 0;
     if (ped.fadeMat) { ped.ch.mesh.material = MAT.skinned; ped.fadeMat.dispose(); ped.fadeMat = null; ped.ch.mesh.castShadow = true; }
     if (ped.home) ped.pos.set(ped.home.x, ped.home.y, ped.home.z);
     else { const L = graph.lines[ped.li]; ped.idx = ped.rng.int(1, L.length - 2); const p = L[ped.idx]; ped.pos.set(p.x, p.y, p.z); }
@@ -222,13 +224,20 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
     ped.ch.root.rotation.set(0, ped.yaw, 0);
     if (ped.home?.route) { ped.jobIndex = 0; ped.workT = 0; }
   }
+  /** Thrown by a blast at p; k 0..1 = how close. */
+  function blow(ped, p, k) {
+    if (ped.state === 'dead' || ped.state === 'down') return; const dx = ped.pos.x - p.x, dz = ped.pos.z - p.z, l = Math.hypot(dx, dz) || 1; ped.state = 'down'; ped.downT = 0; ped.dodge = ped.action = null; ped.collider.setEnabled(false); if (ped.workTool) ped.workTool.visible = false; if (ped.home?.route) ped.workT = 0;
+    if (dolls && ped.ch.root.visible) { ped.outFor = 4 + ped.rng.next() * 2; ped.doll = dolls.start(ped.ch, { vel: { x: dx / l * 9 * k, y: 2.5 + 5 * k, z: dz / l * 9 * k }, spin: { x: dz / l * 7 * k, y: (ped.rng.next() - 0.5) * 5, z: -dx / l * 7 * k }, tag: ped.id }); }
+  }
   function knockDown(ped, car, report = true) {
     ped.state = 'down'; ped.downT = 0; ped.dodge = null; ped.action = null;
     if (ped.workTool) ped.workTool.visible = false;
     if (ped.home?.route) ped.workT = 0;
-    ped.yaw = Math.atan2(-car.fx * Math.sign(car.speed), -car.fz * Math.sign(car.speed)); // falls away from the car
     ped.collider.setEnabled(false);
-    ped.pos.x += car.fx * Math.sign(car.speed) * 1.2; ped.pos.z += car.fz * Math.sign(car.speed) * 1.2;
+    if (dolls && ped.ch.root.visible) ped.doll = car.speed === 1 ? dolls.fromBlow(ped.ch, car.fx, car.fz, 2.6, ped.id) : dolls.fromCar(ped.ch, car, ped.id); // over the bonnet
+    else {
+    ped.yaw = Math.atan2(-car.fx * Math.sign(car.speed), -car.fz * Math.sign(car.speed)); // falls away from the car
+    ped.pos.x += car.fx * Math.sign(car.speed) * 1.2; ped.pos.z += car.fz * Math.sign(car.speed) * 1.2; }
     // Everyone nearby runs off for ~8 s.
     for (const o of peds) if (o !== ped && o.state !== 'down' && o.state !== 'dead' && o.state !== 'fight' && o.pos.distanceTo(ped.pos) < 25) { o.flee = 8; o.action = null; o.fleeFrom = ped.pos.clone();
       if (o.home) { o.flee = 5; o.state = 'home'; if (o.home.route) o.workT = 0; continue; }
@@ -238,14 +247,20 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
     if (report) hitListeners.forEach((f) => f({ ped, car }));
   }
 
-  function update(dt, { focus, player, cars }) {
+  /** Something is going on around the player: some people stop and film it. */
+  function film(ped, dt, d) {
+    if (ped.filmed > 0) { ped.filmed -= dt; return; } if (d < 5 || d > 24 || ped.flee > 0 || !ped.rng.chance(Math.min(1, dt * 0.35))) return;
+    ped.state = 'pause'; ped.detour = null; ped.action = 'film'; ped.timer = ped.rng.range(4, 8); ped.filmed = 25; if (!ped.lens) { ped.lens = new THREE.Mesh(phoneGeo ??= paint(new THREE.BoxGeometry(0.075, 0.15, 0.012).translate(0, -0.33, 0.045), '#17191b@carpaint', 0), MAT.solid); ped.ch.bones.rElbow.add(ped.lens); }
+  }
+  let phoneGeo = null;
+  function update(dt, { focus, player, cars, drama = false }) {
     for (const ped of peds) {
       if (ped.away) continue;
       const dist = Math.hypot(ped.pos.x - focus.x, ped.pos.z - focus.z);
       const asleep = dist > SLEEP_DIST;
       ped.ch.root.visible = !asleep && !ped.gone;
       if (ped.dog) ped.dog.group.visible = ped.dog.leash.visible = !asleep;
-      if (asleep) continue;
+      if (asleep) { if (ped.doll) { letGo(ped); if (ped.state === 'down') { ped.state = ped.home ? 'home' : 'walk'; ped.outFor = 0; ped.collider.setEnabled(true); } } continue; }
 
       // --- Shot: drop, lie still ~5 s, fade out; back (somewhere) ~30 s later ----------------
       if (ped.state === 'dead') {
@@ -256,7 +271,7 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
           if (ped.downT > DEAD_FADE + 1.2) { ped.gone = true; ped.ch.root.visible = false; if (ped.dog) ped.dog.group.visible = ped.dog.leash.visible = false; }
         }
         if (ped.gone && ped.downT > DEAD_RESPAWN && dist > 50) revive(ped);
-        if (!ped.gone) finishPed(ped, dt, dist, 0, 'dead');
+        if (ped.gone && ped.doll) letGo(ped); if (!ped.gone && ped.doll) { ped.ch.animate({ dt, speed: 0, grounded: true, crouch: false, action: null, steer: 0 }); const h = ped.doll.hips; if (h) { ped.pos.x = h.x; ped.pos.z = h.z; } } else if (!ped.gone) finishPed(ped, dt, dist, 0, 'dead');
         continue;
       }
       if (ped.cower > 0) { ped.cower -= dt; finishPed(ped, dt, dist, 0, 'cower'); continue; }
@@ -272,6 +287,12 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
       }
       if (ped.state === 'down') {
         ped.downT += dt;
+        if (ped.doll) { // tumbling, lying there, then getting up from wherever they ended
+          const d = ped.doll, wait = ped.outFor || 3.2; ped.ch.root.visible = true;
+          if (d.phase === 'limp') { ped.ch.animate({ dt, speed: 0, grounded: true, crouch: false, action: null, steer: 0 }); const h = d.hips; ped.pos.x = h.x; ped.pos.z = h.z; if (ped.downT > wait && (d.still || ped.downT > wait + 3)) { const g = world.terrain.driveHeight ? world.terrain.driveHeight(h.x, h.z, h.y) : world.terrain.getHeight(h.x, h.z), r = d.rise(g + 0.05); ped.pos.y = r.y; ped.yaw = r.yaw; } continue; }
+          ped.ch.root.position.copy(ped.pos); ped.ch.root.rotation.set(0, ped.yaw, 0); ped.ch.animate({ dt, speed: 0, grounded: true, crouch: false, action: null, steer: 0 });
+          if (!ped.ch.limp) { ped.doll = null; ped.outFor = 0; ped.punched = false; ped.state = ped.home ? 'home' : 'walk'; ped.collider.setEnabled(true); } continue;
+        }
         const lie = ped.outFor || 4, k = ped.downT < 0.35 ? ped.downT / 0.35 : ped.downT < lie ? 1 : Math.max(0, 1 - (ped.downT - lie) / 0.6);
         ped.ch.root.position.copy(ped.pos);
         ped.ch.root.rotation.set(-k * 1.45, ped.yaw, 0);
@@ -350,7 +371,7 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
         // Wave at the player if they're close (once per encounter).
         const pd = player ? Math.hypot(player.x - ped.pos.x, player.z - ped.pos.z) : 99;
         if (pd < 6 && ped.waved <= 0) { ped.action = 'wave'; ped.waved = 12; ped.timer = Math.max(ped.timer, 2.2); }
-        if (ped.action === 'wave' && player) faceToward(ped, player.x, player.z, dt);
+        if ((ped.action === 'wave' || ped.action === 'film') && player) faceToward(ped, player.x, player.z, dt); if (ped.lens) ped.lens.visible = ped.action === 'film';
         if (ped.timer <= 0) { ped.state = ped.detour === 'there' ? 'return' : 'walk'; ped.action = null; ped.timer = ped.rng.range(6, 16); }
       } else if (ped.state === 'detour' || ped.state === 'return') {
         const tgt = ped.state === 'detour' ? ped.detourTarget : lineAt(ped, ped.idx);
@@ -361,6 +382,7 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
           else { ped.state = 'walk'; ped.detour = null; }
         }
       } else {
+        if (drama && ped.state === 'walk') film(ped, dt, dist);
         // --- Walk the polyline -----------------------------------------------------------
         const line = graph.lines[ped.li];
         const nextI = ped.idx + ped.dir;
@@ -407,7 +429,7 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
     update,
     /** Debug: count awake / waving etc. */
     onHit(f) { hitListeners.push(f); },
-    shoot, punch, alarm, revive, place, sendAway, brawl: null,
+    shoot, punch, alarm, revive, place, sendAway, blow, brawl: null,
     onScare(f) { scareListeners.push(f); },
     stats() {
       const roles = {}; let original = 0;

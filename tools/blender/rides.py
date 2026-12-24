@@ -164,6 +164,62 @@ def quad_wheel(L):
         for k in range(4): a = 2 * math.pi * (k + .5) / 4; P.cyl(.035, .03, .07, (.11, .31 * math.cos(a), .31 * math.sin(a)), '#8d9296@steel', 6, 'x'); a += .78; P.cyl(.06, .06, .012, (.135, .35 * math.cos(a), .35 * math.sin(a)), '#0e0f11@plain', 12, 'x')
     return P
 if want('wheel.quad'): pk.add('wheel.quad', [bake(quad_wheel(l), angle=34, ao=.9, ao_dist=.35, rays=24) for l in (0, 1)])
+# ---- sports bike: axles z +.72 / -.70, tyres r .305 / .315, bars y .93, saddle y .80 ------------------------------------
+MF, MR, MO = .72, -.70, (0, .93, .46)      # front / rear axle, steering head (the fork turns about it)
+def moto(L):
+    P = Part(); hi = L == 0; b = lambda v: BV(L, v); n = S(L, 20, 12, 7); PB = 'paintb@carpaint'
+    # engine: cases, leaning cylinders with fins, clutch cover, radiator
+    P.box((.27, .20, .36), (0, .36, .0), '#3c3f43@steel', b(.035), 2 if hi else 1); P.box((.25, .22, .17), (0, .52, .11), '#55595d@steel', b(.02), rot=turn(-.42, 'X').to_3x3()); P.box((.27, .07, .20), (0, .63, .155), '#26282b@paintedmetal', b(.02), rot=turn(-.42, 'X').to_3x3())
+    if hi: [P.box((.275, .008, .185), (0, .455 + k * .022, .078 + k * .010), '#6c7175@steel', 0, rot=turn(-.42, 'X').to_3x3()) for k in range(7)]
+    for s in (-1, 1): P.lathe([(.095, 0), (.095, .018), (.07, .03), (0, .032)], (s * .135, .355, -.02), '#8d9296@steel', S(L, 22, 12, 7), 'x', rot=None if s > 0 else turn(math.pi).to_3x3(), caps=False)
+    P.box((.30, .24, .03), (0, .50, .335), '#1c1e20@corrugated', b(.006), rot=turn(-.18, 'X').to_3x3())
+    # twin spar frame, swing arm, shock, chain
+    H = Part(); H.tube([(.045, .86, .44), (.125, .74, .24), (.145, .60, .0), (.135, .44, -.20), (.12, .32, -.26)], [(.020, .042), (.022, .055), (.022, .055), (.020, .045), (.02, .03)], '#9aa0a4@steel', S(L, 10, 6, 5)); H.tube([(.11, .36, -.22), (.115, .345, -.46), (.105, .315, MR)], [(.018, .045), (.016, .038), (.014, .026)], '#9aa0a4@steel', S(L, 10, 6, 5)); H.tube([(.09, .62, -.12), (.085, .74, -.34), (.05, .86, -.62)], .013, IRON, S(L, 7, 5, 4))
+    H.box((.075, .02, .035), (.185, .33, -.24), STEEL, b(.004)); H.tube([(.13, .42, -.20), (.15, .345, -.235)], .011, IRON, 5); both(P, H)
+    bar(P, (0, .36, -.34), (0, .62, -.20), .017, '#8d9296@steel', S(L, 8, 5, 4)); (coil(P, (0, .40, -.318), (0, .59, -.216), .038, .008, 6, '#e2b33a@paintedmetal', 6) if hi else bar(P, (0, .40, -.318), (0, .59, -.216), .038, '#e2b33a@paintedmetal', S(L, 8, 6, 4)))
+    if L < 2: P.tube([(-.115, .35, -.10), (-.115, .375, -.40), (-.112, .37, MR), (-.112, .26, MR), (-.115, .30, -.35), (-.115, .30, -.10)], (.006, .010), '#3a3d40@steel', 5, closed=True); P.lathe([(.055, -.004), (.115, -.004), (.115, .004), (.055, .004)], (-.112, .315, MR), '#b8bcc0@steel', S(L, 24, 12), 'x', caps=False)
+    # exhaust: headers under the engine, a short can on the right
+    P.tube([(.07, .47, .22), (.08, .30, .27), (.06, .205, .12), (.03, .20, -.16), (-.10, .27, -.30), (-.155, .36, -.42)], .024, '#9b8f7a@steel', S(L, 9, 6, 4)); P.lathe([(.030, 0), (.052, .03), (.056, .07), (.056, .30), (.044, .345), (.030, .35)], (-.165, .385, -.44), '#4a4d51@steel', S(L, 20, 11, 7), 'z', rot=(turn(math.pi) @ turn(-.32, 'X') @ turn(.06)).to_3x3()); 
+    # tank, saddle, tail
+    P.tube([(0, .755, -.10), (0, .835, .02), (0, .875, .16), (0, .870, .30), (0, .815, .43)], [(.075, .045), (.130, .085), (.150, .105), (.145, .095), (.085, .055)], PAINT, S(L, 24, 14, 8)); P.cyl(.032, .032, .010, (0, .977, .20), '#1d1f22@steel', S(L, 16, 9, 6))
+    P.tube([(0, .775, -.06), (0, .785, -.16), (0, .795, -.30), (0, .835, -.42)], [(.07, .030), (.115, .040), (.125, .040), (.105, .030)], '#17181a@fabric', S(L, 18, 10, 6))
+    P.tube([(0, .800, -.36), (0, .870, -.48), (0, .915, -.66), (0, .955, -.86)], [(.125, .060), (.118, .058), (.085, .042), (.030, .014)], PAINT, S(L, 18, 10, 6)); P.tube([(0, .905, -.46), (0, .945, -.58), (0, .965, -.70)], [(.085, .020), (.075, .020), (.04, .010)], '#17181a@fabric', S(L, 14, 8, 5))
+    # fairing: a shell from the nose back to the engine, painted above, dark below; belly pan
+    m = S(L, 16, 9, 5); rows = []
+    for k in range(m + 1):
+        t = k / m; z = lerp(.93, .06, t ** 1.15); w = .035 + .185 * smooth(0, .42, t) - .03 * smooth(.7, 1, t); yt = lerp(.845, .955, smooth(0, .30, t)) - .20 * smooth(.38, 1, t); yb = lerp(.765, .36, smooth(.08, .78, t))
+        rows.append([(max(.002, w * math.sin(u * math.pi * .5) ** .8 * (1 if u < .72 else 1 - .22 * (u - .72) / .28)), lerp(yt, yb, u ** 1.25), z - .05 * u * (1 - t)) for u in [j / 9 for j in range(10)]])
+    H = Part(); H.grid(rows, lambda j, i: PAINT if i < 5 else PB if i < 7 else '#17181a@carpaint', True, True); H.grid(rows, INK, True, False); vent = Part()
+    if L < 2: H.box((.012, .05, .16), (.196, .60, .33), INK, b(.004), rot=turn(-.35, 'X').to_3x3())
+    both(P, H); P.prism([(-.02, .16), (.34, .16), (.42, .28), (.30, .36), (-.24, .33), (-.26, .24)], -.135, .135, '#17181a@carpaint', 'x', b(.03))
+    # mirrors on stalks, clocks, number plate holder, rear hugger, stand
+    H = Part(); H.tube([(.09, .93, .62), (.20, 1.03, .60), (.27, 1.06, .56)], .009, INK, S(L, 7, 5, 4)); H.sphere(1, (.305, 1.07, .55), INK, S(L, 14, 8, 6), S(L, 8, 5, 4), (.052, .034, .022)); both(P, H); P.box((.15, .07, .03), (0, .955, .52), INK, b(.01), rot=turn(-.6, 'X').to_3x3())
+    P.tube([(0, .90, -.80), (0, .76, -.88), (0, .66, -.92)], (.03, .008), INK, 6); P.box((.17, .10, .008), (0, .63, -.935), '#f1efe6@paintedmetal', 0, rot=turn(.28, 'X').to_3x3()); hug = [[(x, .315 + math.cos(a) * .35, MR + math.sin(a) * .35) for x in (-.085, 0, .085)] for a in [lerp(-1.0, .75, j / S(L, 10, 6, 4)) for j in range(S(L, 10, 6, 4) + 1)]]; P.grid(hug, INK, True, False); P.grid(hug, INK, True, True)
+    bar(P, (.10, .24, -.05), (.17, .20, -.26), .010, IRON, 5); return P
+def moto_glass(L): P = Part(); m = S(L, 12, 7, 4); rows = [[(math.sin(a) * lerp(.135, .055, t), lerp(.925, 1.075, t) - .03 * abs(math.sin(a)) ** 2, lerp(.70, .48, t) + .07 * math.cos(a) * (1 - .4 * t) - .05) for a in [lerp(-1.25, 1.25, j / m) for j in range(m + 1)]] for t in (0, .35, .7, 1)]; P.grid(rows, '#3f4c55@glass', True, False); P.grid(rows, '#3f4c55@glass', True, True); return P
+def moto_head(L):
+    P = Part()
+    for s in (-1, 1): M = at(s * .078, .838, .815) @ turn(s * .55) @ turn(s * -.32, 'Z'); P.sphere(1, (0, 0, 0), 'lens@glass', S(L, 16, 9, 6), S(L, 9, 6, 4), (.070, .026, .045), m=M)
+    return P
+def moto_tail(L): P = Part(); P.box((.10, .026, .02), (0, .925, -.855), 'lens@glass', BV(L, .006)); return P
+def moto_fork(L):
+    """Turns with the bars. Origin = steering head."""
+    P = Part(); H = Part(); n = S(L, 12, 7, 5); H.tube([(.095, .965, .445), (.095, .62, .59)], .027, '#c79a3a@steel', n); H.tube([(.095, .64, .582), (.095, .29, .725)], .021, '#c3c9cc@steel', n); H.box((.034, .10, .05), (.095, .30, .72), IRON, BV(L, .008)); both(P, H)
+    [P.box((.25, .028, .075), (0, y, z), IRON, BV(L, .008), rot=turn(-.40, 'X').to_3x3()) for y, z in ((.945, .455), (.80, .515))]; bar(P, (-.12, .305, MF), (.12, .305, MF), .012, STEEL, S(L, 8, 5, 4))
+    H = Part(); H.tube([(.10, .925, .465), (.20, .915, .46), (.33, .895, .39)], .013, IRON, S(L, 8, 5, 4)); bar(H, (.225, .912, .447), (.335, .894, .387), .020, RUB, S(L, 10, 7, 5)); 
+    if L < 2: H.tube([(.20, .915, .485), (.27, .905, .49), (.34, .885, .445)], .006, STEEL, 5); H.box((.045, .035, .04), (.205, .925, .46), INK, .006)
+    both(P, H); g = [[(x, .305 + math.cos(a) * .335 - .02 * abs(x) / .075, MF + math.sin(a) * .335) for x in (-.075, -.04, 0, .04, .075)] for a in [lerp(-1.15, .95, j / S(L, 12, 7, 4)) for j in range(S(L, 12, 7, 4) + 1)]]; P.grid(g, PAINT, True, False); P.grid(g, INK, True, True); q = Part(); q.merge(P, move(-MO[0], -MO[1], -MO[2])); return q
+def moto_wheel(L):
+    """Unit wheel (radius 1, width 1 along x), the same from both sides: slick round tyre, five split spokes, brake discs."""
+    P = Part(); n = (40, 20, 12)[L]; lat = lambda prof, slot, m=n: P.lathe(prof, slot=slot, seg=m, axis='x', caps=False)
+    lat([(.70, -.30), (.76, -.44), (.86, -.50), (.94, -.36), (.985, -.16), (1, 0), (.985, .16), (.94, .36), (.86, .50), (.76, .44), (.70, .30)], '#1f1f21@rubber'); lat([(.70, .30), (.72, .38), (.68, .39), (.63, .22), (.63, -.22), (.68, -.39), (.72, -.38), (.70, -.30)], 'rim@steel'); lat([(0, .34), (.12, .34), (.15, .20), (.15, -.20), (.12, -.34), (0, -.34)], 'rim@steel', max(8, n // 2))
+    for k in range(5):
+        a = 2 * math.pi * k / 5
+        for e in ((-.13, .13) if L < 2 else (0,)): P.tube([(0, math.cos(a + e * .4) * .13, math.sin(a + e * .4) * .13), (0, math.cos(a + e) * .40, math.sin(a + e) * .40), (0, math.cos(a + e * 1.25) * .65, math.sin(a + e * 1.25) * .65)], [(.16, .05), (.12, .035), (.13, .045)] if L < 2 else [(.18, .07)] * 3, 'rim@steel', (8, 6, 4)[L])
+    if L < 2: [P.lathe([(.28, s * .42), (.50, s * .42), (.50, s * .47), (.28, s * .47), (.28, s * .42)], slot='#b8bcc0@steel', seg=n, axis='x', caps=False) for s in (-1, 1)]
+    return P
+if want('ride.moto'): put('ride.moto', moto, angle=42); put('ride.moto.glass', moto_glass, NO, angle=50); put('ride.moto.head', moto_head, NO, angle=50); put('ride.moto.tail', moto_tail, NO); put('ride.moto.fork', moto_fork, angle=40)
+if want('wheel.moto'): pk.add('wheel.moto', [bake(moto_wheel(l), angle=36, ao=.9, ao_dist=.3, rays=20) for l in (0, 1)])
 # ---- Hoodlands ------------------------------------------------------------------------------------------------------
 CONC, CONC2 = '#a39d92@concrete', '#8b857b@concrete'
 FONTS = {}

@@ -202,3 +202,5 @@ One line per judgment call made during the autonomous build.
 - 023.9: dents move the car's own copy of its vertices once per crash (a few ms); nothing is simulated afterwards.
 - 023.10: `B` on foot whistles for a taxi (H already opens the help panel).
 - 023.10: Polair's searchlight uses the same spare point light as shops and street lamps, so it costs no extra shader light.
+- 023.11: wrecks explode now. The old 'no explosions' rule was already lifted by the owner's army tasks; still no gore.
+- 023.11: ragdolls use the collision group of aircraft (hits buildings and cars), so walls and the player's own capsule need no new rules.

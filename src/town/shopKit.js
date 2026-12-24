@@ -96,6 +96,8 @@ export function buildKitShops({ parent, rng, spots }) {
     const keeper = npc(people, rng.fork(k + 40), kp.x, kp.z, F.rot, F.y, s.kind === 'chemist' ? 'cashier' : 'shopkeeper');
     const extras = [];
     const booth = ['diner', 'noodle', 'pizza', 'takeaway'].includes(s.kind); if (!STYLE[s.kind]) for (const side of k % 2 ? [-1] : [-1, 1]) { const c = F.toW(side * (w / 2 - (booth ? 0.74 : 0.97)), booth ? -1.9 : -1.9); extras.push(npc(people, rng.fork(k + 80 + side), c.x, c.z, F.rot - side * Math.PI / 2, F.y + 0.05, 'shopper')); } // somebody eating
+    // Customers: one or two waiting at the counter, somebody on the phone or looking round. (They duck when the keeper is held up.)
+    const crowd = [], aisle = ['mart', 'chemist'].includes(STYLE[s.kind]) ? w / 2 - 1.3 : w > 14 ? 3.75 : 3.3; { const cr = rng.fork(k + 160), stand = (x, z, yaw, act) => { const p = F.toW(x, z), n = npc(people, cr.fork(crowd.length + 1), p.x, p.z, F.rot + yaw, F.y + 0.05, cr.chance(0.3) ? 'office' : 'shopper'); n.act = act; crowd.push(n); }; stand(2.7, cz + 1.75, Math.PI + 0.15, 'look'); if (k % 3 !== 1) stand(2.95, cz + 2.95, Math.PI - 0.1, 'phone'); if (STYLE[s.kind]) { stand(-w / 2 + aisle, -3.1, -Math.PI / 2, 'look'); stand(w / 2 - aisle, -5.3, Math.PI / 2, 'phone'); } else stand(-1.3, cz + 1.5, Math.PI - 0.4, 'look'); }
     const insideChunk = inside.finish(parent);
     insideChunk.group.add(people); fit.finish(insideChunk.group);
     out.colliders.push(...inside.colliders);
@@ -115,6 +117,7 @@ export function buildKitShops({ parent, rng, spots }) {
       insideChunk.group.visible = near;
       if (!near) return;
       keeper.animate({ dt: dtt, speed: 0, grounded: true, crouch: false, action: shop.scaredT > 0 ? 'startled' : null, steer: 0 }); // hands up (story/robbery.js)
+      for (const e of crowd) e.animate({ dt: dtt, speed: 0, grounded: true, crouch: false, action: shop.scaredT > 0 ? 'cower' : e.act, steer: 0 });
       for (const e of extras) e.animate({ dt: dtt, speed: 0, grounded: true, crouch: false, action: 'seated', steer: 0 });
     });
   });

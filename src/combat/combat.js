@@ -4,13 +4,13 @@
 import * as THREE from 'three';
 import { dentCar } from '../vehicles/dents.js';
 import { damageCar, repairCar, updateCarDamage, BURN_TIME } from './carDamage.js';
-import { DAMAGE, impactDamage, propDamage } from './damageConfig.js';
+import { DAMAGE, WRECK, impactDamage, propDamage } from './damageConfig.js';
 
 const REGEN_DELAY = 20, REGEN_RATE = 0.5;
 
 export const KO_TIME = 4.5;
 
-export function createCombat({ controls, vehicles, traffic, peds, breakables, particles, audio, wallet, hud, spawns, world, cutscene = null }) {
+export function createCombat({ dolls = null, controls, vehicles, traffic, peds, breakables, particles, audio, wallet, hud, spawns, world, cutscene = null }) {
   const st = { armour: 0, hp: 100, lastHit: -999, t: 0, ko: false, koT: 0, airTop: null, hitCd: 0, burn: null, blocked: 0 };
   /** In (or getting into / out of) any vehicle: the car soaks all damage, never the player. */
   const inVehicle = () => controls.mode === 'drive' || controls.mode === 'enter' || controls.mode === 'exit' || controls.mode === 'pilot' || controls.mode === 'board';
@@ -57,11 +57,12 @@ export function createCombat({ controls, vehicles, traffic, peds, breakables, pa
     // Slow-mo collapse, camera rises + orbits, desaturated: KNOCKED OUT -> hospital.
     const ps = controls.player.state;
     ps.action = 'collapse'; ps.lockT = 99;
-    cutscene.play('ko', { dur: KO_TIME, timeScale: 0.22, title: 'WASTED', sub: 'Hospital bill  -$200', color: '#c9302a', desat: true, focus: () => controls.player.position, startAngle: ps.facing + 2.4, onEnd: respawn });
+    if (dolls && controls.player.character.root.visible) { const v = ps.vel || { x: 0, z: 0 }, l = Math.hypot(v.x, v.z), f = l > 0.5 ? [v.x / l, v.z / l] : [-Math.sin(ps.facing), -Math.cos(ps.facing)]; dolls.fromBlow(controls.player.character, f[0], f[1], Math.min(9, 2 + l), 'player'); }
+    cutscene.play('ko', { dur: KO_TIME, timeScale: 0.22, title: 'WASTED', sub: 'Hospital bill  -$200', color: '#c9302a', desat: true, focus: () => { const h = controls.player.character.limp?.hips; return h ? new THREE.Vector3(h.x, h.y - 0.6, h.z) : controls.player.position; }, startAngle: ps.facing + 2.4, onEnd: respawn });
   }
 
   function respawn() {
-    const sp = spawns.hospital();
+    controls.player.character.limp?.drop(); const sp = spawns.hospital();
     controls.respawnAt(sp.position, sp.yaw);
     wallet.add(-200);
     st.hp = 100; st.armour = 0; st.ko = false; st.lastHit = st.t;
@@ -89,6 +90,8 @@ export function createCombat({ controls, vehicles, traffic, peds, breakables, pa
     /** F3 line for the last damage event. */
     lastDamageText() { const e = damageLog[damageLog.length - 1]; return e ? `DMG ${e.dmg}% ${e.tag} n=(${e.normal.join(',')}) at ${e.kmh} km/h` : 'DMG none'; },
     get state() { return st; },
+    /** Off your feet (a blast): d = away from it, k 0..1. */
+    thrown(d, k) { const ch = controls.player.character; if (!dolls || st.ko || st.tumble || !ch.root.visible) return; const l = Math.hypot(d.x, d.z) || 1; dolls.start(ch, { vel: { x: d.x / l * 8 * k, y: 2.5 + 4 * k, z: d.z / l * 8 * k }, spin: { x: d.z / l * 6 * k, y: 0, z: -d.x / l * 6 * k }, tag: 'player' }); st.tumble = { t: 0 }; },
     damagePlayer, respawn, restoreHeroCar, damageCar, repairCar,
     /** Out cold whatever the health was (plane crash). */
     knockOut() { if (!st.ko) { st.hp = 0; st.lastHit = st.t; knockOut(); } },
@@ -180,6 +183,20 @@ export function createCombat({ controls, vehicles, traffic, peds, breakables, pa
         }
       }
 
+      // --- Tumbling after a car hit you: the walker follows the body, then gets up where it lies -------
+      if (st.tumble) {
+        const pl = controls.player, d = pl.character.limp, T = st.tumble; T.t += dt; pl.state.lockT = Math.max(pl.state.lockT, 0.15);
+        const moved = T.at && Math.hypot(pl.position.x - T.at.x, pl.position.z - T.at.z) > 2.5; // somebody put him elsewhere (a mission, a respawn): that wins
+        if (!d || st.ko || mode !== 'walk' || moved) { if (d && !st.ko) d.drop(); st.tumble = null; }
+        else if (d.phase === 'limp') { const h = d.hips, g = world.physics.groundAt(h.x, h.z), y = Math.max(g, h.y - 0.9), yaw = pl.state.yaw; pl.teleport({ x: h.x, y: Math.abs(h.y - g) < 1.6 ? g : y, z: h.z }, yaw); if (T.t > 1.1 && (d.still || T.t > 3.6)) { const r = d.rise(pl.position.y + 0.02), keep = pl.state.yaw; pl.teleport({ x: r.x, y: pl.position.y, z: r.z }, r.yaw); pl.state.yaw = keep; } T.at = { x: pl.position.x, z: pl.position.z }; }
+        st.airTop = null;
+      }
+      // --- The car you drive runs into officers on foot ---------------------------------------------
+      if (active && Math.abs(active.body.state.speed) > 6) for (const o of [...(world.police?.foot.officers || [])]) {
+        if (o.state === 'dead' || o.cutscene) continue; const p = active.position, f = active.body.forward(), dx = o.pos.x - p.x, dz = o.pos.z - p.z, ahead = Math.abs(dx * f.x + dz * f.z), lat = Math.abs(dx * f.z - dz * f.x), v = active.body.state.speed;
+        if (ahead < active.cfg.L / 2 + 0.4 + Math.abs(v) * 0.06 && lat < active.cfg.W / 2 + 0.3) { dolls?.fromCar(o.ch, { fx: f.x, fz: f.z, speed: v }, 'officer'); world.police.foot.damage(o, 999); audio.crash(0.35); world.crimes?.report('policeDamage', o.pos, { alwaysKnown: true, minStars: 3 }); }
+      }
+
       // --- On foot: falls and being hit by moving cars -----------------------------------------
       if (mode === 'walk' && !controls.player.state.riding) { // (a taxi passenger is safe)
         const pl = controls.player, ps = pl.state, pos = pl.position;
@@ -196,6 +213,7 @@ export function createCombat({ controls, vehicles, traffic, peds, breakables, pa
             const ahead = Math.abs(dx * f.x + dz * f.z), lat = Math.abs(dx * f.z - dz * f.x);
             if (ahead < c.cfg.L / 2 + 0.45 && lat < c.cfg.W / 2 + 0.4 && Math.abs(pos.y - p.y) < 2) {
               damagePlayer(Math.abs(v) * 2.2, 'hit');
+              if (dolls && !st.ko && !st.tumble && Math.abs(v) > 5.5 && pl.character.root.visible) { dolls.fromCar(pl.character, { fx: f.x, fz: f.z, speed: v }, 'player'); st.tumble = { t: 0, up: false }; } // over the bonnet, then back on your feet
               ps.vel.set(f.x * Math.sign(v) * 6, 0, f.z * Math.sign(v) * 6); // knocked back
               st.hitCd = 1;
               audio.crash(0.4);
@@ -207,7 +225,7 @@ export function createCombat({ controls, vehicles, traffic, peds, breakables, pa
 
       // --- Regen + damage visuals ---------------------------------------------------------------
       if (st.t - st.lastHit > REGEN_DELAY) st.hp = Math.min(100, st.hp + REGEN_RATE * dt);
-      for (const c of allCars()) updateCarDamage(c, dt, particles);
+      for (const c of allCars()) { updateCarDamage(c, dt, particles); if (c.dead && !c.blown && c.dmg?.burnT > WRECK.fuse && c.group.visible && world.blast) { c.blown = true; const q = c.position || c.pos; world.blast(new THREE.Vector3(q.x, q.y + 0.6, q.z), WRECK.reach, WRECK.power); emit('carBlown', { car: c }); } }
       // Non-hero wrecks are towed away (hidden) after 3 minutes.
       for (const c of allCars()) {
         if (c.dead && !c.hero && c.dmg && c.dmg.wreckT > 180 && c.group.visible) {

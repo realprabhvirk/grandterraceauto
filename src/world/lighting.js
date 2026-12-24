@@ -70,9 +70,9 @@ export function createLighting(scene, renderer) {
   scene.add(sky);
 
   const tmp = new THREE.Color(), sunDir = new THREE.Vector3();
-  let api = null; const SHADE = new THREE.Color('#b9bfc4'); const setRoom = () => { hemi.color.copy(skyC).lerp(ROOM[0], inside * 0.9); hemi.groundColor.copy(gndC).lerp(ROOM[1], inside * 0.9); hemi.intensity = baseHemi + (2.1 - baseHemi) * inside + flash * 5 * (1 - inside); scene.environmentIntensity = baseEnv * (1 - 0.4 * inside); }; let over = 0, rain = 0, flash = 0; const G = new THREE.Color(), GREY = [new THREE.Color('#9aa3a8'), new THREE.Color('#1a212c')];
+  let api = null; const SHADE = new THREE.Color('#b9bfc4'); const setRoom = () => { hemi.color.copy(skyC).lerp(ROOM[0], inside * 0.9); hemi.groundColor.copy(gndC).lerp(ROOM[1], inside * 0.9); hemi.intensity = baseHemi + (2.75 - baseHemi) * inside + flash * 5 * (1 - inside); scene.environmentIntensity = baseEnv * (1 - 0.4 * inside); }; let over = 0, rain = 0, flash = 0; const G = new THREE.Color(), GREY = [new THREE.Color('#9aa3a8'), new THREE.Color('#1a212c')];
   const setFog = () => { const k = (api?.fogK ?? 1) * (1 - rain * WEATHER.farther); scene.fog.far = fogFar * k * (1 + 0.95 * VIEW.air); scene.fog.near = 90 * k + 130 * VIEW.air; }; // every path to the haze goes through here
-  let dusk = 0, target = 0, probe = -1, hour = null, fogFar = 700, inside = 0; const skyC = new THREE.Color(), gndC = new THREE.Color(), ROOM = [new THREE.Color('#d9ccb8'), new THREE.Color('#a89880')]; let baseEnv = 1, baseHemi = 1;
+  let dusk = 0, target = 0, probe = -1, hour = null, fogFar = 700, inside = 0; const skyC = new THREE.Color(), gndC = new THREE.Color(), ROOM = [new THREE.Color('#d9ccb8'), new THREE.Color('#cbc2b4')]; let baseEnv = 1, baseHemi = 1;
 
   /** Everything that follows the clock, for blend f. */
   function sample(f, a = PRESETS.afternoon, b = PRESETS.dusk, dark = f) {

@@ -105,7 +105,7 @@ void main() {
   vec3 l = at( vUv - vec2( uTexel.x, 0.0 ) ), r = at( vUv + vec2( uTexel.x, 0.0 ) ), b = at( vUv - vec2( 0.0, uTexel.y ) ), t = at( vUv + vec2( 0.0, uTexel.y ) );
   vec3 dx = abs( l.z - p.z ) < abs( r.z - p.z ) ? p - l : r - p, dy = abs( b.z - p.z ) < abs( t.z - p.z ) ? p - b : t - p, n = normalize( cross( dx, dy ) );
   float flatK = smoothstep( 0.95, 0.992, dot( n, uUp ) ); if ( flatK <= 0.0 ) return;
-  vec3 here = texture2D( tScene, vUv ).rgb; float green = smoothstep( 1.03, 1.16, here.g / max( max( here.r, here.b ), 1e-3 ) ); if ( green > 0.98 ) return;   // lawns drink it
+  vec3 here = texture2D( tScene, vUv ).rgb; float green = smoothstep( 0.94, 1.0, here.g / max( here.r, 1e-3 ) ) * smoothstep( 1.10, 1.24, here.g / max( here.b, 1e-3 ) ); if ( green > 0.98 ) return;   // lawns drink it
   vec2 w = ( uWorld * vec4( p, 1.0 ) ).xz; float pool = puddleAt( w );
   vec2 wob = vec2( sin( w.x * 9.0 + uTime * 7.0 ) + sin( w.y * 13.0 - uTime * 9.0 ), cos( w.y * 8.0 + uTime * 8.0 ) + cos( w.x * 11.0 - uTime * 6.0 ) ) * ( 0.0025 + 0.011 * uRain );
   vec3 m = normalize( uUp + vec3( wob.x, 0.0, wob.y ) ), v = normalize( p ), d = reflect( v, m ); if ( d.z > 0.35 ) return;

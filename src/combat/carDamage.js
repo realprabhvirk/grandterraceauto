@@ -40,7 +40,7 @@ export function damageCar(car, amount) {
 
 /** Repair (respawned hero car). */
 export function repairCar(car) {
-  undent(car); car.health = 100; car.dead = false;
+  undent(car); car.health = 100; car.dead = car.blown = false;
   if (car.body) car.body.dead = false;
   if (!car.dmg) return;
   car.paintMesh.geometry.attributes.color.array.set(car.dmg.orig);

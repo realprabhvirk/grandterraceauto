@@ -226,13 +226,14 @@ try {
       await new Promise((r) => setTimeout(r, 3000));
       const S = g.world.network.main.samples, far = S[S.length - 10];
       g.controls.player.teleport({ x: far.x, y: far.h, z: far.z }, 0);
-      for (const c of g.police.cars) { c.pos.set(S[10].x, S[10].h, S[10].z); c.mode = 'route'; c.lane = g.traffic.graph.lanes[0]; c.s = 1; }
+      // Held far away: this is about the timers, not about how fast patrol cars get back.
+      const hold = () => { for (const c of g.police.cars) { c.pos.set(S[10].x, S[10].h, S[10].z); c.mode = 'route'; c.lane = g.traffic.graph.lanes[0]; c.s = 1; } }; hold(); const holding = setInterval(hold, 400);
       const stars0 = g.wanted.stars;
       g.wanted.fastForward(60);
       await new Promise((r) => setTimeout(r, 1500));
       const searching = g.wanted.searching;
-      await new Promise((r) => setTimeout(r, 11000));
-      return { stars0, searching, stars: g.wanted.stars };
+      await new Promise((r) => setTimeout(r, 11000)); clearInterval(holding);
+      return { stars0, searching, stars: g.wanted.stars, state: { ...g.wanted.state }, seen: g.police.st.seen, near: Math.round(g.police.st.nearest), foot: g.police.foot.officers.length, slow: g.stunts.timeScale * g.cutscene.timeScale, fps: g.stats().fps };
     });
     check('escape: stars flash then clear', esc.stars0 >= 1 && esc.searching && esc.stars === 0, esc);
     // Carjack a traffic car.
@@ -334,7 +335,7 @@ try {
       const walkers = moved.filter((m) => m.awake && m.home === null && ['walker', 'shopper', 'jogger', 'dogWalker'].includes(m.role));
       return {
         stats: g.peds.stats(), cyc: g.cyclists.stats(), cycMoved: g.cyclists.riders.filter((c, i) => c.group.visible && Math.hypot(c.pos.x - c0[i][0], c.pos.z - c0[i][1]) > 3).length,
-        addedExpected: g.world.rural?.npcSpots?.length || 0,
+        addedExpected: g.world.rural?.npcSpots?.length || 0, later: g.world.extras.npcSpots.length + 5, crowd: P.filter((p) => p.cohort === 'crowd').length, // City Plaza and Hoodlands; the director's spare walkers
         walkers: walkers.length, movedFrac: +(walkers.filter((m) => m.d > 1).length / Math.max(1, walkers.length)).toFixed(2),
         jog: moved.filter((m) => m.role === 'jogger' && m.awake).map((m) => +(m.d / secs).toFixed(1)),
         homeOk: moved.filter((m) => m.home !== null && m.awake).every((m) => m.home < 0.5), homeAwake: moved.filter((m) => m.home !== null && m.awake).length,
@@ -347,7 +348,7 @@ try {
     await wait(1500);
     const a = await sample(3);
     const roles = a.stats.roles, need = ['walker', 'jogger', 'dogWalker', 'shopper', 'sitter', 'picnic', 'cop', 'worker', 'paramedic', 'shopkeeper'];
-    check('original roster within cap, added NPCs registered, every original role present', a.stats.original >= 36 && a.stats.original <= 92 && a.stats.total === a.stats.original + a.addedExpected && need.every((r) => roles[r] > 0), { original: a.stats.original, total: a.stats.total, addedExpected: a.addedExpected, roles });
+    check('original roster within cap, added NPCs registered, every original role present', a.stats.original - a.later >= 36 && a.stats.original - a.later <= 92 && a.stats.total === a.stats.original + a.addedExpected + a.crowd && need.every((r) => roles[r] > 0), { original: a.stats.original, total: a.stats.total, addedExpected: a.addedExpected, roles });
     check('cyclists + shop staff (cashiers, guard) + dogs', a.cyc.total === 3 && a.staff.includes('cashier') && a.staff.includes('guard') && a.dogs >= 3, { cyc: a.cyc, staff: a.staff, dogs: a.dogs });
     check('town walkers move, stationary people hold their spots', a.walkers >= 3 && a.movedFrac >= 0.6 && a.homeOk && a.homeAwake >= 6, a);
     check('a cyclist is riding in town', a.cycMoved >= 1, { cyc: a.cyc, moved: a.cycMoved });

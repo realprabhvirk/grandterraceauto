@@ -337,6 +337,9 @@ export function createPolice({ scene, physics, world, traffic, vehicles, control
         const clear = los({ x: c.pos.x, y: c.pos.y + 1.3, z: c.pos.z }, d, dx, dz);
         if (clear && d < (controls.plane ? 200 : 120)) seen = true;
         if (!stars) continue;
+        // You are on foot and they can see you, but something is in the way (a car left in the lane, a fence): stop here and get out.
+        c.closeT = controls.mode === 'walk' && clear && d < 27 ? (c.closeT || 0) + dt : 0;
+        if (c.closeT > 0.4 && (c.blockedT > 0.5 || c.recoverT > 0.2 || c.closeT > 4)) { c.v = 0; c.mode = 'chase'; continue; }
         if (c.mode !== 'chase' && clear && d < 40) c.mode = 'chase';
         else if (c.mode === 'chase' && (!clear || d > 55 || c.blockedT > 2) && c.recoverT <= 0) { reattach(c); c.route = tl ? routeTo(c.lane, tl.lane) : []; }
         else if (c.mode !== 'chase' && tl) { c.mode = 'route'; c.route = routeTo(c.lane, tl.lane); }

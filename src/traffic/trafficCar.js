@@ -69,12 +69,12 @@ export class TrafficCar {
   /** Advance along the lane network. ctx: { lanes, obstacles, honk(car) } */
   update(dt, ctx) {
     if (this.dead) { this.v = 0; this.speed = 0; this.sync(dt); return; } // wrecked: stays put
-    const cfg = this.cfg;
+    const cfg = this.cfg; if (this.panicT > 0 && (this.panicT -= dt) <= 0) this.urgent = false;
     // --- Target speed: cruise, slower on curves and connectors ----------------------------
     sampleLane(this.lane, this.s, P0);
     sampleLane(this.lane, this.s + 14, P1);
     const turn = Math.acos(Math.max(-1, Math.min(1, P0.tx * P1.tx + P0.tz * P1.tz)));
-    const base = this.lane.road?.highway ? (this.lane.road.ramp ? 20 : 25) : this.cruise; // motorway 90 km/h, ramps 72
+    const base = this.lane.road?.highway ? (this.lane.road.ramp ? 20 : 25) : this.cruise * (this.panicT > 0 ? 1.75 : 1); // motorway 90 km/h, ramps 72
     let target = base * Math.max(0.42, 1 - turn * 1.1) * (this.lane.slow ? 0.6 : 1);
 
     // --- Obstacles ahead: keep a gap, swing out round parked cars ------------------------

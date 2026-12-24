@@ -338,7 +338,7 @@ try {
         if (cs !== null && !g.cutscene.active) break;
         await new Promise((q) => setTimeout(q, 50));
       }
-      return { officer, cs, busts: g.police.st.busts - busts0, stars: g.wanted.stars };
+      return { officer, cs, busts: g.police.st.busts - busts0, stars: g.wanted.stars, cops: g.police.cars.map((c) => [c.mode, Math.round(c.pos.x), Math.round(c.pos.z), +c.v.toFixed(1)]), near: g.vehicles.cars.filter((c) => Math.hypot(c.position.x - 480, c.position.z + 88) < 30).map((c) => [c.type, Math.round(c.position.x), Math.round(c.position.z)]) };
     });
     check('on foot: officer walks up and arrests', f.officer !== null && f.cs !== null && f.busts === 1 && f.stars === 0, f);
   }
@@ -495,18 +495,21 @@ try {
       p.state = 'pause'; p.timer = 60; p.flee = 0; p.cower = 0;
       await wait(200);
       const at = (ped, z) => { const h = ped.ch.bones[z === 'head' ? 'head' : 'torso']; h.updateWorldMatrix(true, false); const e = h.matrixWorld.elements; return { x: e[12], y: e[13] + (z === 'head' ? 0.14 : 0.2), z: e[14] }; };
-      const from = (t) => ({ x: t.x - 6, y: t.y, z: t.z });
+      // Shoot from whichever side of them is open (they may be standing at a shop front).
+      const clear = ([dx, dz]) => { const t = at(p, 'body'), h = g.physics.world.castRay(new g.RAPIER.Ray({ x: t.x - dx * 0.5, y: t.y, z: t.z - dz * 0.5 }, { x: -dx, y: 0, z: -dz }), 6, true, undefined, (0x4 << 16) | 0x1); return !h; };
+      const [ux, uz] = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(clear) || [1, 0], D = { x: ux, y: 0, z: uz };
+      const from = (t) => ({ x: t.x - ux * 6, y: t.y, z: t.z - uz * 6 });
       g.crimes.st.forceWitness = true; // heat rules are tested in 'witness'; here every shot is seen
       g.crimes.clear(); g.wanted.clear(true);
       const h0 = g.wanted.heat;
-      const b = W.debugShot(from(at(p, 'body')), { x: 1, y: 0, z: 0 }, 'pistol');
+      const b = W.debugShot(from(at(p, 'body')), D, 'pistol');
       const hpAfterBody = p.hp; await wait(1700); const heatShoot = g.wanted.heat - h0;
       p.state = 'pause'; p.flee = 0; p.cower = 0; await wait(50);
-      const hd = W.debugShot(from(at(p, 'head')), { x: 1, y: 0, z: 0 }, 'pistol');
+      const hd = W.debugShot(from(at(p, 'head')), D, 'pistol');
       const hpAfterHead = p.hp;
       const h1 = g.wanted.heat;
       p.state = 'pause'; p.flee = 0; p.cower = 0; await wait(50);
-      if (p.state !== 'dead') W.debugShot(from(at(p, 'body')), { x: 1, y: 0, z: 0 }, 'rifle');
+      if (p.state !== 'dead') W.debugShot(from(at(p, 'body')), D, 'rifle');
       const killT = performance.now();
       const killed = p.state === 'dead'; await wait(1700); const heatKill = g.wanted.heat - h1;
       const t0 = killT; let fadeStart = null, goneAt = null;

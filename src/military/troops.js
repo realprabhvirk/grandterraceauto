@@ -18,9 +18,9 @@ export function createTroops({ scene, world, spots, copGuns, los, ordnance, fx, 
   const st = { shots: 0, down: 0 };
   function hurt(o, n) {
     if (o.state === 'dead') return false; o.hp -= n; onHurt?.(o); if (o.hp > 0) return false;
-    o.state = 'dead'; o.t = 0; o.action = 'dead'; st.down++; if (o.gunObj) o.gunObj.group.visible = false; return true;
+    o.state = 'dead'; o.t = 0; o.action = 'dead'; st.down++; if (o.gunObj) o.gunObj.group.visible = false; const P = world.playerAt?.(); if (world.dolls && P && o.ch.root.parent && o.ch.root.visible && !o.ch.limp) { const dx = o.pos.x - P.x, dz = o.pos.z - P.z, l = Math.hypot(dx, dz) || 1; world.dolls.fromBlow(o.ch, dx / l, dz / l, 2.4, 'soldier'); } return true;
   }
-  function revive(o) { o.state = 'duty'; o.hp = S.hp; o.action = null; o.t = 0; o.pos.copy(o.home); if (o.fadeMat) { o.ch.mesh.material = o.solid; o.fadeMat.dispose(); o.fadeMat = null; o.ch.mesh.castShadow = true; } }
+  function revive(o) { o.ch.limp?.drop(); o.state = 'duty'; o.hp = S.hp; o.action = null; o.t = 0; o.pos.copy(o.home); if (o.fadeMat) { o.ch.mesh.material = o.solid; o.fadeMat.dispose(); o.fadeMat = null; o.ch.mesh.castShadow = true; } }
   function walkTo(o, x, z, v, dt, stop = 0.4) { const dx = x - o.pos.x, dz = z - o.pos.z, d = Math.hypot(dx, dz); if (d <= stop) { o.speed = 0; return true; } const s = Math.min(d, v * dt); o.pos.x += dx / d * s; o.pos.z += dz / d * s; o.pos.y += (world.terrain.getHeight(o.pos.x, o.pos.z) - o.pos.y) * Math.min(1, dt * 10); o.speed = v; turn(o, Math.atan2(dx, dz), dt); return false; }
 
   return {
@@ -30,7 +30,7 @@ export function createTroops({ scene, world, spots, copGuns, los, ordnance, fx, 
     update(dt, { ear, prey, cars }) {
       for (const o of list) {
         const far = Math.hypot(o.pos.x - ear.x, o.pos.z - ear.z), near = far < SLEEP; o.ch.root.visible = near && !(o.state === 'dead' && o.t > 6.2);
-        if (!near) { if (o.gunObj) o.gunObj.group.visible = false; if (o.state === 'dead') { o.t += dt; if (o.t > 45) revive(o); } else if (o.state === 'fight') { o.state = 'duty'; o.pos.copy(o.home); } continue; }
+        if (!near) { o.ch.limp?.drop(); if (o.gunObj) o.gunObj.group.visible = false; if (o.state === 'dead') { o.t += dt; if (o.t > 45) revive(o); } else if (o.state === 'fight') { o.state = 'duty'; o.pos.copy(o.home); } continue; }
         if (!o.gun) copGuns.arm(o, 'rifle'); o.t += dt; o.kick = Math.max(0, o.kick - dt * 9);
         if (o.state === 'dead') {
           o.speed = 0; if (o.t > 5) { if (!o.fadeMat) { o.solid = o.ch.mesh.material; o.fadeMat = o.solid.clone(); o.fadeMat.transparent = true; o.ch.mesh.material = o.fadeMat; o.ch.mesh.castShadow = false; } o.fadeMat.opacity = Math.max(0, 1 - (o.t - 5) / 1.2); }

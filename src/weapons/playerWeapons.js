@@ -154,7 +154,7 @@ export function createPlayerWeapons({ scene, camera, controls, physics, world, p
     // Casing out of the right side of the gun (shotguns eject on the pump).
     if (W.id !== 'shotgun') ejectCasing(W);
     // Everybody within 40 m reacts; witnessed gunfire is a crime (capped per burst).
-    peds.alarm?.(player.position, 40);
+    peds.alarm?.(player.position, 40); world.traffic?.panic(player.position, 40);
     world.rural?.animals?.alarm(player.position);
     if (st.t - st.lastHeatT > 2.5 && st.shotsFiredHeat < 40 && world.crimes?.isWitnessed(player.position)) { st.lastHeatT = st.t; st.shotsFiredHeat += 10; heat('shotsFired'); }
   }

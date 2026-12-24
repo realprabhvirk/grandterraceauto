@@ -34,6 +34,7 @@ export function createCopsOnFoot({ scene, world }) {
   }
 
   function remove(o) {
+    o.ch.limp?.drop();
     scene.remove(o.ch.root);
     if (o.gunObj) scene.remove(o.gunObj.group);
     if (o.fadeMat) o.fadeMat.dispose();
@@ -60,7 +61,7 @@ export function createCopsOnFoot({ scene, world }) {
     if (o.state === 'dead') return false;
     o.hp -= n;
     if (o.hp > 0) return false;
-    o.state = 'dead'; o.t = 0; o.action = 'dead';
+    o.state = 'dead'; o.t = 0; o.action = 'dead'; const P = world.playerAt?.(); if (world.dolls && P && o.ch.root.parent && o.ch.root.visible && !o.ch.limp) { const dx = o.pos.x - P.x, dz = o.pos.z - P.z, l = Math.hypot(dx, dz) || 1; world.dolls.fromBlow(o.ch, dx / l, dz / l, 2.4, 'officer'); }
     if (o.car) o.car.crewOut = Math.max(0, (o.car.crewOut || 1) - 1);
     return true;
   }

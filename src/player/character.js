@@ -215,6 +215,10 @@ export function createCharacter(outfit = PLAYER_OUTFIT, { shadow = true, name = 
         p.lsz = 0.12; p.rsz = -0.12;
         return p;
       }
+      case 'film': { // filming somebody: the phone held up in front, following along
+        p.rsx = -1.28 + 0.03 * Math.sin(t * 1.7); p.rsz = 0.1; p.rex = -0.42; p.lsx = -0.5; p.lsz = -0.1; p.lex = -1.75; p.headX = 0.02; p.headY = -0.06; p.torsoY = 0.05 * Math.sin(t * 0.8);
+        return p;
+      }
       case 'phone': {
         // Checking a phone: right forearm up in front of the face, head tipped down.
         p.rsx = -0.55; p.rsz = 0.25; p.rex = -2.0; p.lsx = -0.3; p.lsz = -0.15; p.lex = -1.2;
@@ -252,7 +256,7 @@ export function createCharacter(outfit = PLAYER_OUTFIT, { shadow = true, name = 
   }
 
   function apply() {
-    hips.position.y = HIP_HEIGHT + cur.rootY;
+    hips.position.set(0, HIP_HEIGHT + cur.rootY, 0);
     hips.rotation.set(cur.hipsX, cur.hipsY, cur.hipsZ);
     torso.rotation.set(cur.torsoX, cur.torsoY, cur.torsoZ);
     head.rotation.set(cur.headX, cur.headY, cur.headZ);
@@ -280,12 +284,15 @@ export function createCharacter(outfit = PLAYER_OUTFIT, { shadow = true, name = 
      */
     /** Move like somebody speaking for this many seconds. */
     talk(sec) { talkT = sec; },
+    /** A ragdoll that has taken over (physics/ragdoll.js), or null. */
+    limp: null,
     animate(s) {
+      if (this.limp?.phase === 'limp') { this.limp.write(); return; }
       const tgt = target(s);
       if (talkT > 0) { talkT -= s.dt; talkP += s.dt; const e = Math.min(1, talkT * 3); tgt.headX += (Math.sin(talkP * 8.5) * 0.05 + Math.sin(talkP * 3.1) * 0.05) * e; tgt.headY += Math.sin(talkP * 2.3) * 0.09 * e; tgt.headZ += Math.sin(talkP * 1.7) * 0.05 * e; if (!s.speed) { tgt.rsx -= (0.35 + Math.sin(talkP * 4.2) * 0.22) * e; tgt.rex -= (0.7 + Math.sin(talkP * 5.1) * 0.25) * e; } }
       const a = 1 - Math.exp(-s.dt * (s.k != null && s.action ? 42 : s.action === 'seated' ? 20 : 11));
       for (const key in cur) cur[key] += (tgt[key] - cur[key]) * a;
-      apply();
+      apply(); if (this.limp) this.limp.blend(s.dt); // getting up again
     },
   };
 }

@@ -71,8 +71,10 @@ export function createTraffic({ scene, physics, world, vehicles, audio, count = 
     if (c.dead || c.dents || c.health < 100) repairCar(c); Object.assign(c, { lane, s, v: c.cruise * 0.8, latOff: 0, blockedT: 0, honked: false, wait: 0, pitch: 0, roll: 0, steer: 0, dead: false }); const p = sampleLane(lane, s, {}); c.pos.set(p.x, world.terrain.getHeight(p.x, p.z), p.z);
     c.body.setTranslation({ x: p.x, y: c.pos.y, z: p.z }, false); c.sync(0);
   }
+  /** Shots or a blast close by: put your foot down, never mind the lights. */
+  function panic(p, r = 45) { for (const c of cars) if (!c.isPolice && !c.dead && !c.busy && c.service !== 'bus' && Math.hypot(c.pos.x - p.x, c.pos.z - p.z) < r) { if (!(c.panicT > 0)) honk(c); c.panicT = 6 + rng.next() * 4; c.urgent = true; } }
   return {
-    cars, relocate,
+    cars, relocate, panic,
     graph,
     lights,
     service,
