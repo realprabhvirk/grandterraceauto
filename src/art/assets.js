@@ -81,7 +81,7 @@ function shared(m) {
     pos.set(l.position, v * 3); uv.set(l.uv, v * 2); surf.set(l.surf, v * 4);
     for (let i = 0; i < l.verts; i++) for (let a = 0; a < 3; a++) nor[(v + i) * 3 + a] = l.normal[i * 4 + a] / 32767;
     // Window panes (surf.w 1-9) go to the end of each level, so they can be drawn with their own material.
-    const pane = (i) => { const w = l.surf[l.index[i] * 4 + 3]; return m.meta?.rooms && w > 0 && w < 10; };
+    const pane = (i) => { const w = l.surf[l.index[i] * 4 + 3]; return !!m.meta?.rooms && w > 0 && w < 10; };
     let o = k;
     for (const want of [false, true]) { for (let i = 0; i < l.tris * 3; i += 3) if (pane(i) === want) for (let a = 0; a < 3; a++) idx[o++] = l.index[i + a] + v; if (!want) ranges.push({ start: k, count: l.tris * 3, walls: o - k }); }
     v += l.verts; k += l.tris * 3;
