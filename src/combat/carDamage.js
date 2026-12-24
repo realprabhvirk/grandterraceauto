@@ -3,6 +3,7 @@
 //   < 25  black smoke                                  < 20  flames (emissive cones, no light)
 //   0     engine dead, dark wreck; non-hero wrecks despawn after 3 min.
 // Works on any car object with { cfg, model, paintMesh, health? } (+ body for Rapier cars).
+import { newTyres } from '../vehicles/tyres.js';
 import * as THREE from 'three';
 import { breakWindows, undent } from '../vehicles/dents.js';
 
@@ -34,7 +35,7 @@ export function damageCar(car, amount) {
 
 /** Repair (respawned hero car). */
 export function repairCar(car) {
-  undent(car); car.health = 100; car.dead = car.blown = false;
+  undent(car); newTyres(car); car.health = 100; car.dead = car.blown = false;
   if (car.body) car.body.dead = false;
   if (!car.dmg) return;
   car.paintMesh.geometry.attributes.color.array.set(car.dmg.orig);

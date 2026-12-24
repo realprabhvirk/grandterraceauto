@@ -3,6 +3,7 @@
 // on the foregrip / supporting the pistol), holstered guns on the hip / back, the first-person
 // viewmodel item, hitscan from the camera through the crosshair, effects, sounds, damage and
 // crime heat.
+import { tyreHit } from '../vehicles/tyres.js';
 import * as THREE from 'three';
 import { WEAPONS, ORDER, CAR_DMG, hitDamage } from './weaponStats.js';
 import { createArsenal } from './arsenal.js';
@@ -107,7 +108,7 @@ export function createPlayerWeapons({ scene, camera, controls, physics, world, p
       return true;
     }
     if (h.kind === 'car') {
-      damageCar(h.ref, W.dmg * CAR_DMG);
+      damageCar(h.ref, W.dmg * CAR_DMG); tyreHit(h.ref, h.point);
       fx.impact(h.point, h.normal, 'car');
       if (h.police && st.t - st.copCarHeatT > 3) { st.copCarHeatT = st.t; const pc = h.ref; heat('policeDamage', { ref: pc, alive: () => !pc.dead }); }
       return false;

@@ -1,6 +1,7 @@
 // One ambient traffic car: kinematic path-following along the lane graph (cheap - no
 // raycast vehicle), with suspension-style pitch/roll visuals, steering/spinning wheels and
 // a kinematic collider so the player's real car collides with it.
+import { TYRES, flatCount } from '../vehicles/tyres.js';
 import * as THREE from 'three';
 import { MAT } from '../art/materials.js';
 import { CAR_MAT } from '../vehicles/carMaterials.js';
@@ -80,6 +81,7 @@ export class TrafficCar {
     let target = base * Math.max(0.42, 1 - turn * 1.1) * (this.lane.slow ? 0.6 : 1);
 
     const R = this.race; if (R) { const i = Math.min(R.pace.length - 1, Math.round(this.s / Math.max(1, this.lane.len) * (R.pace.length - 1))); target = R.go ? R.pace[i] * R.k * R.boost : 0; } // street race (story/races.js)
+    if (this.flats) target = Math.min(target, TYRES.limp + (4 - flatCount(this))); // on the rims
     // --- Obstacles ahead: keep a gap, swing out round parked cars ------------------------
     const fx = P0.tx, fz = P0.tz, rx = -fz, rz = fx; // right of travel
     let latWant = 0, gapV = Infinity, blockedByPlayer = false, yieldTo = false;
@@ -208,7 +210,7 @@ export class TrafficCar {
       if (i < 2) _q.multiply(_q2.setFromAxisAngle(Y, this.steer));
       if (right) _q.multiply(_q2.setFromAxisAngle(Y, Math.PI));
       _q.multiply(_q2.setFromAxisAngle(X, right ? -this.spin : this.spin));
-      const wr = cfg.radii?.[i < 2 ? 0 : 1] ?? cfg.wheelR; _s.set(cfg.wheelWs?.[i < 2 ? 0 : 1] ?? cfg.wheelW, wr, wr);
+      let wr = cfg.radii?.[i < 2 ? 0 : 1] ?? cfg.wheelR; if (this.flats?.[i]) { _p.y -= wr * (1 - TYRES.size); wr *= TYRES.size; } _s.set(cfg.wheelWs?.[i < 2 ? 0 : 1] ?? cfg.wheelW, wr, wr);
       _m.compose(_p, _q, _s);
       this.wheels.setMatrixAt(this.wheelOffset + i, _m);
     });

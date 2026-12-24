@@ -43,6 +43,7 @@ import { createTuning } from './vehicles/tuning.js';
 import { createPlaceHud } from './ui/placeHud.js';
 import { createChatter } from './npc/chatter.js';
 import { createChases } from './story/chases.js';
+import { tyreEffects, flatten, tyreHit } from './vehicles/tyres.js';
 import { createDrops } from './story/drops.js';
 import { createSideJobs } from './story/sideJobs.js';
 import { createHoops } from './story/hoops.js';
@@ -300,10 +301,10 @@ const weather = createWeather({ scene, lighting, physics, camera, audio, vehicle
 const taxi = createTaxiRide({ world, controls, traffic, police, nav, wallet, hud: statusHud, wanted, clock: story.clock, audio, combat });
 const calls = addContacts({ phone: story.phone, controls, vehicles, traffic, world, wallet, wanted, police, combat, arsenal: weapons.arsenal, taxi, hud: statusHud, dubai: story.inDubai });
 const polair = world.policeHeli = createPoliceHeli({ scene, physics, world, controls, wanted, copGuns, puffs, audio, lampLight, lighting, combat });
-const life = createPopulation({ peds, traffic, camera, world, weather }); const property = world.property = createProperty({ world, controls, wallet, hud: statusHud, save: story.save, clock: story.clock, stage: story.stage });
+const life = createPopulation({ peds, traffic, camera, world, weather, physics }); const property = world.property = createProperty({ world, controls, wallet, hud: statusHud, save: story.save, clock: story.clock, stage: story.stage });
 const chatter = createChatter({ peds, controls, weapons, voice: story.voice, world, audio, camera });
 const chases = createChases({ world, controls, nav, traffic, wallet, hud: statusHud, wanted, missions: story.missions, audio, life });
-const drops = createDrops({ scene, world, peds, police, controls, wallet, arsenal: weapons.arsenal, audio, hud: statusHud });
+tyreEffects({ puffs, audio, particles }); const drops = createDrops({ scene, world, peds, police, controls, wallet, arsenal: weapons.arsenal, audio, hud: statusHud });
 const sideJobs = createSideJobs({ world, controls, peds, traffic, wallet, hud: statusHud, wanted, missions: story.missions, chases, audio, stage: story.stage });
 const hoops = createHoops({ scene, world, controls, audio, hud: statusHud, wallet, arsenal: weapons.arsenal, save: story.save });
 world.robbery = robbery; const bankJob = createBankJob({ scene, world, controls, physics, weapons, wanted, wallet, hud: statusHud, audio, puffs, particles, story, combat });
@@ -311,7 +312,7 @@ const cashVan = createCashVan({ scene, world, controls, traffic, wallet, hud: st
 const races = createRaces({ world, controls, nav, traffic, wallet, hud: statusHud, wanted, missions: story.missions, stage: story.stage, audio, save: story.save, police });
 const encounters = createEncounters({ scene, world, peds, controls, stage: story.stage, hud: statusHud, wallet, wanted, missions: story.missions, life }); weather.st.auto = life.st.on = !params.has('cam') || params.has('weather'); // tests and photographs stay dry unless they ask
 window.__gta = {
-  rides, stunts, weather, life, dolls, respray, robbery, taxi, polair, encounters, property, races, calls, cashVan, hoops, chases, sideJobs, drops, chatter, placeHud, tuning, bankJob, tyreTracks, lampLight, story, boot, homeSpawn: spawn, afloat, melee, rigs, takeAnything, VEHICLE_TYPES, pipeline, flight, army, puffs, airport, music, musicUi, farmMachinery, farmAudio, industryMachinery, powerAudio,
+  rides, stunts, weather, life, dolls, respray, robbery, taxi, polair, encounters, property, races, calls, cashVan, hoops, chases, sideJobs, drops, tyres: { flatten, tyreHit }, chatter, placeHud, tuning, bankJob, tyreTracks, lampLight, story, boot, homeSpawn: spawn, afloat, melee, rigs, takeAnything, VEHICLE_TYPES, pipeline, flight, army, puffs, airport, music, musicUi, farmMachinery, farmAudio, industryMachinery, powerAudio,
   ready: false, stats: () => overlay.stats(), world, scatterStats, scene, renderer, camera, controls, physics, RAPIER, vehicles, lighting, peds, traffic, mirrors, combat, breakables, wallet, particles, spawns, wanted, police, theft, minimap, cyclists, viewmodel, cutscene, weapons, copGuns, crimes, nav, mapUI, gunShop, shopMenu, landmarks, airport, jitter, speeding, limitHud, speedCams, trafficCops, pullOver, skyLife, ambience, shopLight, dayCycle,
   debug: createDebugApi({ world, vehicles, controls, camera, lighting }),
 };

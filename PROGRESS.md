@@ -11,6 +11,15 @@ Timestamped log of the autonomous Phase 1 build.
 
 ## CODEX LOG
 
+### 25 Dec 2026 - Task 023.19 (Claude): clothes, tyres you can shoot out, a monkey test
+- **Clothes** (tools/blender/people.py tops suit, hoodie, jacket, dress): three out of five office workers wear a suit and tie, walkers wear hoodies,
+  zip jackets and summer dresses whose skirts follow the legs. Picked by hash, so nobody else changed. People who sit keep trousers or shorts.
+- **Tyres** (vehicles/tyres.js): a bullet near a wheel flattens it: half the grip, a pull to that side, less power, the body sags; traffic limps.
+  Police hits on your car do it one time in ten. Repairs bring new ones. Test: `crimetest tyres`.
+- **Crowd**: people prefer pavements you can look down instead of the streets behind the buildings (one ray per try).
+- **scripts/monkey.mjs**: plays the real game with random keys, places, stars and weather and reports errors, impossible positions and stalls.
+  Five seeds, more than eight minutes: no errors.
+
 ### 25 Dec 2026 - Task 023.18 (Claude): side jobs by vehicle, things people drop
 - **Side jobs** (story/sideJobs.js): E at a standstill in a stolen taxi takes fares (paid by the metre, a tip for being quick, $200 for every fifth),
   in an ambulance collects three patients against the clock ($540), in a patrol car sends you after a getaway car ($320 to $520). The next one follows

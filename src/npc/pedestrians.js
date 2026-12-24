@@ -75,7 +75,8 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
       idx = r.int(1, Math.max(1, line.length - 2));
       p = line[idx];
     }
-    const outfit = UNIFORM.has(spec.role) ? roleOutfit(spec.role, r) : randomOutfit(r), ch = createCharacter(outfit, { name: `ped-${i}`, idlePhase: spec.spot?.idlePhase });
+    const outfit = UNIFORM.has(spec.role) ? roleOutfit(spec.role, r) : randomOutfit(r); if (!spec.spot) outfit.crowd = true; // walkers only: a skirt cannot sit down
+    const ch = createCharacter(outfit, { name: `ped-${i}`, idlePhase: spec.spot?.idlePhase });
     ch.root.updateMatrixWorld = updateVisibleMatrices;
     const scale = r.range(0.92, 1.08);
     ch.root.scale.setScalar(scale);

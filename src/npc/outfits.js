@@ -23,7 +23,7 @@ export function randomOutfit(rng) {
     socks: '#efe9de',
     shoes: rng.pick(W.shoes),
     soles: '#6d655c',
-  };
+  }; // walkers also get `crowd` (npc/pedestrians.js): hoodies, jackets and dresses, picked by hash in player/characterModel.js
 }
 
 /** Role outfits (all adults): uniforms and hi-vis over a random base. */
@@ -44,11 +44,15 @@ const ROLE = {
   beach: { shirt: ['#3fb0c0', '#f08ab0', '#e2c25a', '#f4f1e8'], shorts: ['#2f6fc0', '#e2553e', '#4f9a55'], longPants: false, shoes: '#d9a47e', top: 'tee' },
   cyclist: { shirt: ['#e2c25a', '#3f7fc0', '#d8553e'], shorts: '#26282c', longPants: false, cap: '#e8e6e0', hairStyle: 'cap', top: 'tee', hat: 'helmet' },
 };
+const SUITS = ['#24303f', '#33363c', '#1d1f24', '#4a4037', '#3a4654'], TIES = ['#a8323a', '#2f5c8a', '#c79a3a', '#3f6b52', '#6a3a6e', '#1b1c1f'];
 export function roleOutfit(role, rng) {
   const o = randomOutfit(rng), r = ROLE[role];
   if (!r) return o;
   for (const [k, v] of Object.entries(r)) if (k !== 'longPants') o[k] = Array.isArray(v) ? rng.pick(v) : v;
   if (r.longPants === true) o.legs = o.shorts;
   if (r.longPants === false) o.legs = o.skin;
+  if (role === 'office') { // three out of five wear a suit; no draw from the seed, so nobody else changes
+    const h = [...`${o.cap}${o.skin}${o.hair}${o.shorts}`].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7), S = SUITS[h % SUITS.length]; if (h % 5 < 3) Object.assign(o, { top: 'suit', shirt: S, shorts: S, legs: S, shirtTrim: TIES[(h >> 4) % TIES.length] });
+  }
   return o;
 }

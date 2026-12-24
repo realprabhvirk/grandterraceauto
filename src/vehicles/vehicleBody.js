@@ -4,6 +4,7 @@
 // Car-local: +Z forward, +Y up, +X left. Body origin = ground level between the axles.
 // Assists (all deliberately "forgiving"): speed-sensitive eased steering, lateral grip
 // assist, roll damping, upright torque, downforce, anti-launch clamp, handbrake drift.
+import { TYRES } from './tyres.js';
 import { G_CAR, groups, GROUP } from '../physics/physicsWorld.js';
 import { BRAKE, SHUNT } from './brakeConfig.js';
 
@@ -144,7 +145,8 @@ export class VehicleBody {
 
     // --- Steering: eased, with less lock at speed ---------------------------------
     const lock = cfg.steer * Math.max(0.22, 1 / (1 + Math.abs(speed) / 11));
-    const target = parked ? 0 : input.steer * lock;
+    const F = this.flats, flat = F ? F[0] + F[1] + F[2] + F[3] : 0; // shot tyres (vehicles/tyres.js)
+    const target = parked ? 0 : input.steer * lock + (F ? (F[0] + F[2] - F[1] - F[3]) * TYRES.pull * Math.min(1, Math.abs(speed) / 8) : 0);
     const rate = (Math.abs(target) < Math.abs(this.steer) ? 4.0 : 2.6) * dt;
     this.steer += Math.max(-rate, Math.min(rate, target - this.steer));
     ctrl.setWheelSteering(0, this.steer);
@@ -160,9 +162,9 @@ export class VehicleBody {
     if (parked) {
       brake = cfg.brake * 2; this.revHold = 0;
     } else if (thr > 0 && speed > -1) {
-      const top = cfg.top * (boost ? 1.15 : 1);
+      const top = cfg.top * (boost ? 1.15 : 1) * (1 - TYRES.top * flat);
       const taper = Math.max(0, 1 - (Math.max(0, speed) / top) ** 2);
-      engine = cfg.engine * thr * (boost ? 1.55 : 1) * taper; this.revHold = 0;
+      engine = cfg.engine * thr * (boost ? 1.55 : 1) * taper * (1 - TYRES.power * flat); this.revHold = 0;
     } else if (thr > 0) {
       brakeIn = thr; st.braking = true; this.revHold = 0; // rolling backwards + W: brake first
     } else if (rev > 0 && speed > BRAKE.reverseBelow) {
@@ -192,7 +194,7 @@ export class VehicleBody {
       const cp = ctrl.wheelIsInContact(i) ? ctrl.wheelContactPoint(i) : p;
       const s0 = this.surfaceAt(cp.x, cp.z), surf = s0 < 1 && cfg.offroad ? cfg.offroad : s0;
       const rear = i >= 2;
-      ctrl.setWheelFrictionSlip(i, cfg.grip * surf * (hb && rear ? 0.42 : 1));
+      ctrl.setWheelFrictionSlip(i, cfg.grip * surf * (hb && rear ? 0.42 : 1) * (F?.[i] ? TYRES.grip : 1));
     }
 
     const at = body.translation(), moved = Math.abs(at.x - this.lastAt.x) + Math.abs(at.y - this.lastAt.y) + Math.abs(at.z - this.lastAt.z); // by place: at rest linvel still holds part of a step of gravity

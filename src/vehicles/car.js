@@ -1,4 +1,5 @@
 // A car = physics (VehicleBody) + visuals (body/glass/light meshes + 4 wheel instances).
+import { TYRES, sag } from './tyres.js';
 import * as THREE from 'three';
 import { MAT } from '../art/materials.js';
 import { modelGeometry } from '../art/assets.js';
@@ -122,7 +123,7 @@ export class Car {
     }
     if (!this.renderPos) this.renderPos = new THREE.Vector3();
     this.renderPos.copy(this.group.position);
-    if (this.cfg.two) this.leanInto();
+    if (this.cfg.two) this.leanInto(); else if (this.flats) sag(this);
     this.group.updateWorldMatrix(true, false); this.model.updateWorldMatrix(false, false); // the parts follow when the frame is drawn
     const st = this.body.state;
     this.tailMesh.material = st.braking || this.body.parked && this.driver ? CAR_MAT.tailBrake : this.lights ? CAR_MAT.tailRun : CAR_MAT.tailOff;
@@ -139,7 +140,7 @@ export class Car {
       _q.copy(this.group.quaternion); if (two) _q.multiply(this.model.quaternion); _q.multiply(_q2.setFromAxisAngle(Y, w.steer));
       if (right) _q.multiply(_q2.setFromAxisAngle(Y, Math.PI));
       _q.multiply(_q2.setFromAxisAngle(X, right ? w.spin : -w.spin));
-      const r = cfg.radii ? cfg.radii[i < 2 ? 0 : 1] : cfg.wheelR;
+      let r = cfg.radii ? cfg.radii[i < 2 ? 0 : 1] : cfg.wheelR; if (this.flats?.[i]) { _p.y -= r * (1 - TYRES.size); r *= TYRES.size; }
       _s.set(cfg.wheelWs ? cfg.wheelWs[i < 2 ? 0 : 1] : cfg.wheelW, r, r);
       _m.compose(_p, _q, _s);
       this.wheels.mesh.setMatrixAt(this.wheels.offset + i, _m);

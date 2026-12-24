@@ -3,6 +3,9 @@
 // taxis, patrols and farm utes are never touched.
 import * as THREE from 'three';
 import { sampleLane } from '../traffic/laneGraph.js';
+import { groups, GROUP } from '../physics/physicsWorld.js';
+
+const STATIC = groups(GROUP.PLAYER, GROUP.STATIC);
 
 export const LIFE = {
   // First match wins: [x0, x1, z0, z1, walkers, cars] within the radii below.
@@ -14,15 +17,17 @@ export const LIFE = {
 };
 const at = (table, h) => { for (let i = 1; i < table.length; i++) if (h <= table[i][0]) { const [a, va] = table[i - 1], [b, vb] = table[i]; return va + (vb - va) * (h - a) / (b - a); } return 1; };
 
-export function createPopulation({ peds, traffic, camera, world, weather }) {
+export function createPopulation({ peds, traffic, camera, world, weather, physics }) {
   const S = 24, key = (x, z) => `${Math.floor(x / S)},${Math.floor(z / S)}`, paths = new Map(), lanes = new Map(), st = { on: false, t: 0, moved: 0, movedCars: 0, want: [0, 0], have: [0, 0], last: null, fills: 0 };
   const put = (m, x, z, v) => { const k = key(x, z); if (!m.has(k)) m.set(k, []); m.get(k).push(v); };
   peds.graph.lines.forEach((line, li) => { if (line.length > 3) for (let i = 1; i < line.length - 1; i++) put(paths, line[i].x, line[i].z, [li, i, line[i].x, line[i].z]); });
   traffic.graph.lanes.forEach((lane, li) => { if (lane.len < 12) return; const p = {}; for (let s = 5; s < lane.len - 6; s += 9) { sampleLane(lane, s, p); put(lanes, p.x, p.z, [li, s, p.x, p.z]); } });
   const frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), ball = new THREE.Sphere(), cam = new THREE.Vector3();
   let look = 0; const seen = (x, z, r) => { ball.center.set(x, world.terrain.getHeight(x, z) + 1, z); ball.radius = r; return frustum.intersectsSphere(ball); };
+  /** Nothing solid between the player and this spot? (Then it is on a street you can look down, not behind a building.) */
+  const ray = physics && new physics.RAPIER.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }); function open(p, q, d) { if (!ray) return true; const y = world.terrain.getHeight(p.x, p.z) + 2.2, h = world.terrain.getHeight(q[2], q[3]) + 1.9; ray.origin.x = p.x; ray.origin.y = y; ray.origin.z = p.z; ray.dir.x = (q[2] - p.x) / d; ray.dir.y = (h - y) / d; ray.dir.z = (q[3] - p.z) / d; return !physics.world.castRay(ray, d - 0.5, true, undefined, STATIC); }
   /** A random spot from a grid between two distances of p. */
-  function spot(grid, p, near, far, ok) { for (let n = 0; n < 26; n++) { const a = Math.random() < LIFE.ahead ? look + (Math.random() - 0.5) * 1.9 : Math.random() * 6.283, d = near + Math.random() * (far - near), list = grid.get(key(p.x + Math.sin(a) * d, p.z + Math.cos(a) * d)); if (!list) continue; const q = list[(Math.random() * list.length) | 0], e = Math.hypot(q[2] - p.x, q[3] - p.z); if (e > near && e < far && ok(q, e)) return q; } return null; }
+  function spot(grid, p, near, far, ok) { for (let n = 0; n < 26; n++) { const ahead = Math.random() < LIFE.ahead, a = ahead ? look + (Math.random() - 0.5) * 1.9 : Math.random() * 6.283, d = near + Math.random() * (far - near), list = grid.get(key(p.x + Math.sin(a) * d, p.z + Math.cos(a) * d)); if (!list) continue; const q = list[(Math.random() * list.length) | 0], e = Math.hypot(q[2] - p.x, q[3] - p.z); if (e > near && e < far && ok(q, e) && (!ahead || grid !== paths || n > 18 || open(p, q, e))) return q; } return null; }
   const movable = (c) => !c.isPolice && !c.farm && !c.suspended && !c.busy && /^(traffic|taxi|van)-/.test(c.id);
 
   return {

@@ -13,8 +13,9 @@ const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h =
 export function piecesOf(O) {
   const h = hash(`${O.shirt}${O.shorts}${O.skin}${O.hair}`), pants = !!O.legs && O.legs === O.shorts;
   const sex = O.build || (O.hairStyle === 'long' || O.hairStyle === 'bun' ? 'f' : (O.hairStyle === 'cap' && h > 0.68) ? 'f' : 'm');
-  const top = O.top || (h < 0.55 || !pants && h < 0.7 ? 'tee' : h < 0.8 ? 'polo' : pants ? 'shirt' : 'polo');
-  const list = [`head.${sex}`, `arms.${sex}`, `top.${top}.${sex}`, `bottom.${pants ? 'pants' : 'shorts'}.${sex}`, `feet.${O.feet || 'sneaker'}`];
+  const h2 = hash(`${O.shirtTrim}${O.shoes}${O.cap}${O.shirt}`), warm = !O.top && sex !== 'h' && O.crowd; // people of the street wear more than tees
+  const top = O.top || (warm && pants && h2 < 0.55 ? (h2 < 0.3 ? 'hoodie' : 'jacket') : warm && !pants && sex === 'f' && h2 < 0.42 ? 'dress' : warm && !pants && h2 > 0.86 ? 'hoodie' : h < 0.55 || !pants && h < 0.7 ? 'tee' : h < 0.8 ? 'polo' : pants ? 'shirt' : 'polo');
+  const list = [`head.${sex}`, `arms.${sex}`, `top.${top}.${sex}`, `bottom.${top === 'dress' ? 'legs' : pants ? 'pants' : 'shorts'}.${sex}`, `feet.${O.feet || 'sneaker'}`];
   if (O.hairStyle !== 'bald') list.push(`hair.${O.hairStyle || 'short'}.${sex}`);
   if (O.hairStyle === 'cap') list.push(`hat.${O.hat || 'cap'}.${sex}`);
   if (top === 'uniform' || top === 'shirt') list.push(`belt.${top === 'uniform' ? 'kit' : 'plain'}.${sex}`);

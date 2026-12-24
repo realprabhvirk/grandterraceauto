@@ -45,7 +45,7 @@ export function createTuning({ lampLight, controls, wallet, combat, audio, hud, 
   const own = () => (st.car.tune ??= { paint: st.car.spawn.paint });
   /** Every line: what it is, what it costs, and the set of changes the car would have. */
   function items() {
-    const m = own(), c = st.car, out = []; if (c.health < 100 || c.dents) out.push({ key: 'repair', section: 'Bodywork', label: 'Repair everything', price: TUNE.repair, about: 'Panels, windows, engine. As if nothing had happened.' });
+    const m = own(), c = st.car, out = []; if (c.health < 100 || c.dents || c.flats) out.push({ key: 'repair', section: 'Bodywork', label: 'Repair everything', price: TUNE.repair, about: 'Panels, windows, engine. As if nothing had happened.' });
     for (const k of LEVELS) { const l = m[k] || 0, L = TUNE[k]; L.forEach(([label, price], i) => { if (i >= l - 1 && i <= l) out.push({ key: `${k}${i + 1}`, section: SEC[k], label, price, has: i < l, about: TEXT[k], next: { ...m, [k]: i + 1 }, bars: k }); }); }
     TUNE.rims.forEach(([label, price, v], i) => out.push({ key: `rims${i}`, section: 'Rims', label, price, has: m.rims === v, next: { ...m, rims: v }, about: 'Turn heads at every red light.' }));
     TUNE.tint.forEach(([label, price, v], i) => out.push({ key: `tint${i}`, section: 'Windows', label, price, has: m.tint === v, next: { ...m, tint: v }, about: 'Nobody needs to know who is driving.' }));

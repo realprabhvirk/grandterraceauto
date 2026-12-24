@@ -359,6 +359,7 @@ def pelvis(P, sex, slot, lod, grow, top=1.012):
 
 def bottoms(sex, kind, lod):
     P = Part(); sg = (20, 11, 6)[lod]; sc = 1 if sex == 'm' else .97; sl = 'shorts@fabric'
+    if kind == 'legs': leg_pair(P, limb(LEG, .055, .860, (24, 10, 5)[lod], 0, sc * .90), sg, 'legs@skin'); return P  # under a dress
     if kind == 'pants':
         pelvis(P, sex, sl, lod, .005)
         K = [(y, cx, cz, max(rx * sc, .056 if y < .3 else 0) + .008 + .004 * smooth(.35, .1, y), max(rz * sc, .066 if y < .3 else 0) + .008 + .004 * smooth(.35, .1, y)) for y, cx, cz, rx, rz in LEG if y > .07]
@@ -413,6 +414,28 @@ def on_front(P, sex, x0, x1, y0, y1, slot, lift=.0025, grow=.008, n=4):
     P.grid([[v - Vector((0, 0, .006)) for v in ring], ring], slot + '!', smooth=False, bone=0)
 
 
+def wedge(P, sex, xs, y0, y1, slot, lift=.0025, grow=.008, n=8, m=4):
+    """A strip lying on the chest whose left and right edges change with height: xs(t) -> (x0, x1), t 0 at y0 .. 1 at y1."""
+    rows = []
+    for j in range(n + 1): t = j / n; y = lerp(y0, y1, t); a, b = xs(t); rows.append([Vector((x, y, front_z(sex, y, x, grow) + lift)) for x in (lerp(a, b, i / m) for i in range(m + 1))])
+    P.grid(rows, slot + '!', bone=0); ring = rows[0] + [r[-1] for r in rows[1:]] + rows[-1][::-1][1:] + [r[0] for r in rows[::-1][1:]]
+    P.grid([[v - Vector((0, 0, .006)) for v in ring], ring], slot + '!', smooth=False, bone=0)
+
+
+def skirt(P, sex, y0, slot, lod, flare=.10):
+    """From the waist to y0; the sides follow the legs, the middle stays with the hips."""
+    sg = (40, 20, 12)[lod]; n = (16, 8, 4)[lod]; k = shape(sex); f = [curve([(r[0], r[c]) for r in k]) for c in range(2, 6)]; rows = []
+    for i in range(n):
+        t = i / (n - 1); y = lerp(1.035, y0, t); w = max(y, .90); g = .007 + flare * t ** 1.25 + .030 * smooth(0, .35, t)
+        rows.append((y, 0, f[0](w), f[1](w) + g, f[2](w) + g * .95, 2.0 + (f[3](w) - 2.0) * (1 - t)))
+    rows = rows + [(y0 + .002, *rows[-1][1:3], rows[-1][3] - .012, rows[-1][4] - .012, rows[-1][5])]; q = Part()
+    loft(q, rows[::-1], sg, slot, 0, (False, False), (lambda y, a: .055 * smooth(1.0, y0, y) * math.sin(a * 11) + folds(y, a, .6)) if lod < 2 else None)
+    bones = dict(q.bone)
+    for i, v in enumerate(q.v):
+        if v[1] < .93 and abs(v[0]) > .055: bones[i] = 4 if v[0] > 0 else 5
+    q.bone = bones; return P.merge(q)
+
+
 def tops(sex, kind, lod):
     P = Part(); S = 'shirt@fabric'; T = 'shirtTrim@fabric'
     if kind == 'tee':
@@ -436,6 +459,35 @@ def tops(sex, kind, lod):
             on_front(P, sex, -.014, .014, .995, 1.525, S, .002, .008, 10)
             for q in range(7): y = 1.50 - q * .078; P.cyl(.0045, .0045, .002, (0, y, front_z(sex, y, 0, .008) + .0022), '#efe9de@plain!', (8, 5)[lod], 'z', bone=0)
             on_front(P, sex, .072, .132, 1.290, 1.360, S, .003, .008, 4)
+    elif kind == 'suit':  # jacket over a white shirt, lapels, tie
+        W = '#efece4@fabric'; trunk(P, sex, .874, 1.543, .015, S, lod, wr=.45); tee_sleeve(P, sex, .985, S, lod, .0085, cuff=W, flare=.006); collar(P, sex, lod, W)
+        v = lambda t: .006 + .052 * t; wedge(P, sex, lambda t: (-v(t), v(t)), 1.215, 1.520, W, .002, .015, (10, 6, 3)[lod])
+        wedge(P, sex, lambda t: (-.010 - .010 * (1 - abs(2 * t - .7)), .010 + .010 * (1 - abs(2 * t - .7))), 1.218, 1.492, T, .005, .015, (8, 5, 3)[lod], 2)
+        if lod < 2:
+            P.box((.030, .024, .012), (0, 1.500, front_z(sex, 1.50, 0, .015) + .006), T, bevel=.004, bone=0)
+            for sd in (1, -1):
+                e = lambda t, sd=sd: (sd * (v(t) - .003), sd * (v(t) + .010 + .034 * math.sin(math.pi * min(1, t * .85 + .12)))); wedge(P, sex, (lambda t: e(t)) if sd > 0 else (lambda t: e(t)[::-1]), 1.215, 1.512, S, .0065, .015, 10, 3)
+                on_front(P, sex, sd * .100 - .036, sd * .100 + .036, 1.010, 1.026, S, .0045, .015, 3)
+            wedge(P, sex, lambda t: (-.004, .002), .880, 1.215, '#17181b@fabric', .0012, .015, 6, 1)
+            for y in (1.185, 1.105): P.cyl(.0062, .0062, .003, (-.018, y, front_z(sex, y, -.018, .015) + .003), '#1b1c1f@plain!', (8, 5)[lod], 'z', bone=0)
+            on_front(P, sex, .078, .118, 1.352, 1.366, W, .0035, .015, 3)
+    elif kind == 'hoodie':
+        trunk(P, sex, .895, 1.543, .018, S, lod, wr=1.5); tee_sleeve(P, sex, .990, S, lod, .0115, cuff=S, flare=.001); k = shape(sex)[-1]; m = (24, 14, 8)[lod]
+        P.tube([(math.sin(a) * (k[3] + .030), 1.532 - .040 * max(0, math.cos(a)) ** 2 + .012 * max(0, -math.cos(a)), -.016 + math.cos(a) * (k[4] + .026)) for a in (2 * math.pi * i / m for i in range(m))], (.026, .020), S, (10, 7, 5)[lod], closed=True, bone=0)
+        H = Part(); loft(H, [(1.385, 0, -.115, .030, .012), (1.400, 0, -.122, .075, .026), (1.440, 0, -.130, .098, .040), (1.490, 0, -.118, .100, .046), (1.530, 0, -.092, .088, .040), (1.552, 0, -.074, .064, .022)], (18, 11, 7)[lod], S, 0, (True, True)); P.merge(H)
+        if lod < 2:
+            wedge(P, sex, lambda t: (-.128 + .040 * t, .128 - .040 * t), .955, 1.105, S, .007, .018, 6, 6)
+            for sd in (1, -1): P.tube([(sd * .030, 1.488, front_z(sex, 1.488, sd * .03, .018) + .016), (sd * .034, 1.44, front_z(sex, 1.44, sd * .034, .018) + .005), (sd * .031, 1.37, front_z(sex, 1.37, sd * .031, .018) + .004)], .0032, '#e9e4d8@fabric', 5, bone=0)
+    elif kind == 'jacket':  # short zip jacket with ribbed ends, a tee showing at the neck
+        trunk(P, sex, .935, 1.543, .017, S, lod, wr=1.1); tee_sleeve(P, sex, .985, S, lod, .0105, cuff=T, flare=.003); collar(P, sex, lod, S); sg = (36, 18, 10)[lod]; k = shape(sex); f = [curve([(r[0], r[c]) for r in k]) for c in range(2, 6)]
+        loft(P, [(y, 0, f[0](y), f[1](y) + g, f[2](y) + g, f[3](y)) for y, g in ((.932, .006), (.934, .020), (.976, .020), (.980, .010))], sg, T, 0, (False, False)); wedge(P, sex, lambda t: (-.004 - .040 * t, .004 + .040 * t), 1.330, 1.518, T, .002, .017, (8, 5, 3)[lod])
+        if lod < 2:
+            wedge(P, sex, lambda t: (-.004, .004), .945, 1.330, '#b9bdbb@steel', .002, .017, 8, 1)
+            for sd in (1, -1): on_front(P, sex, sd * .098 - .005, sd * .098 + .005, 1.02, 1.12, '#1b1c1f@plain', .002, .017, 3)
+    elif kind == 'dress':  # sleeveless summer dress, trim at the waist
+        trunk(P, sex, 1.020, 1.500, .007, S, lod, wr=.6, neck=False); skirt(P, sex, .560, S, lod); sg = (36, 18, 10)[lod]; k = fine(shape(sex), 60); f = [curve([(r[0], r[c]) for r in k]) for c in range(2, 6)]
+        loft(P, [(y, 0, f[0](y), f[1](y) + g, f[2](y) + g, f[3](y)) for y, g in ((1.018, .006), (1.021, .0125), (1.050, .0125), (1.053, .006))], sg, T, 0, (False, False)); trunk(P, sex, 1.480, 1.543, .002, SKIN, lod, False, 0, False)
+        tee_sleeve(P, sex, 1.375, SKIN, lod, .0012, flare=0)
     elif kind == 'vest':  # hi-vis vest over a work shirt
         trunk(P, sex, .900, 1.543, .007, S, lod, wr=.8); tee_sleeve(P, sex, .978, 'shorts@fabric', lod, .0095, cuff='shorts@fabric', flare=.004); collar(P, sex, lod, 'shorts@fabric')
         sg = (36, 18, 10)[lod]; k = fine(shape(sex), 60); f = [curve([(r[0], r[c]) for r in k]) for c in range(2, 6)]
@@ -478,7 +530,8 @@ if __name__ == '__main__':
         pk.add(f'head.{sex}', B(head, 60, .9, .035))
         for st in ('short', 'long', 'bun', 'cap'): pk.add(f'hair.{st}.{sex}', B(lambda l: hair(H, st, l), 60, .8, .04))
         for h in ('cap', 'hardhat', 'akubra', 'helmet', 'combat'): pk.add(f'hat.{h}.{sex}', B(lambda l: hats(H, h, l), 50, .6, .06))
-        for k in ('tee', 'polo', 'uniform', 'shirt', 'vest'): pk.add(f'top.{k}.{sex}', B(lambda l: tops(sex, k, l)))
+        for k in ('tee', 'polo', 'uniform', 'shirt', 'vest', 'suit', 'hoodie', 'jacket') + (('dress',) if sex == 'f' else ()): pk.add(f'top.{k}.{sex}', B(lambda l: tops(sex, k, l)))
+        if sex == 'f': pk.add('bottom.legs.f', B(lambda l: bottoms(sex, 'legs', l)))
         for k in ('pants', 'shorts'): pk.add(f'bottom.{k}.{sex}', B(lambda l: bottoms(sex, k, l)))
         pk.add(f'belt.plain.{sex}', B(lambda l: belt(sex, l), 35)); pk.add(f'belt.kit.{sex}', B(lambda l: belt(sex, l, True), 35)); pk.add(f'arms.{sex}', B(lambda l: arms(sex, l), 70, .7, .03))
     HERO = True; ARM_X['m'] = .250; H = Head('m')   # Harmz

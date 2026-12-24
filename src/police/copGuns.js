@@ -3,6 +3,7 @@
 // fire with line of sight within ~40 m, in bursts; accuracy ~35% at 20 m, worse with distance
 // and the player's speed. On foot the player takes bullet damage; in a car only the car does.
 // Officers hold the gun with the same two-bone IK as the player and use the same effects.
+import { TYRES, flatten } from '../vehicles/tyres.js';
 import * as THREE from 'three';
 import { createGun, animateGun } from '../weapons/gunModels.js';
 import { WEAPONS, COP_DMG } from '../weapons/weaponStats.js';
@@ -59,7 +60,7 @@ export function createCopGuns({ scene, police, controls, combat, world, physics,
     if (rng.next() < copAccuracy(d, tinfo.speed, !!tinfo.plane)) {
       st.hits++;
       if (tinfo.plane) { st.planeHits = (st.planeHits || 0) + 1; tinfo.plane.damage(COP_DMG[id] * COP_FIRE.planeDmg); fx.impact(target, dir.clone().negate(), 'metal'); }
-      else if (tinfo.inCar) { st.carHits++; damageCar(controls.car, COP_DMG[id] * 0.6); fx.impact(target, dir.clone().negate(), 'car'); }
+      else if (tinfo.inCar) { st.carHits++; damageCar(controls.car, COP_DMG[id] * 0.6); if (Math.random() < TYRES.cops) flatten(controls.car, Math.floor(Math.random() * 4)); fx.impact(target, dir.clone().negate(), 'car'); }
       else combat.damagePlayer(COP_DMG[id], 'bullet');
       if (tinfo.plane || rng.next() < 0.5) fx.tracer(from, target);
     } else {
