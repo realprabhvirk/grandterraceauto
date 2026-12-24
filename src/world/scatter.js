@@ -19,13 +19,14 @@ export class ModelSet {
   constructor(id, colours = {}, { material = MAT.instancedPaint, shadow = true, kind = null, group = null } = {}) {
     this.id = id; this.colours = colours; this.material = material; this.shadow = shadow; this.group = group;
     this.view = SCATTER[kind || id] || SCATTER[id.split('.')[0]] || SCATTER.default;
-    this.matrices = []; this.tints = []; this.count = 0; this.visible = true; this.isModelSet = true; this.userData = {};
+    this.matrices = []; this.tints = []; this.tintsB = null; this.bounds = null; this.count = 0; this.visible = true; this.isModelSet = true; this.userData = {};
     this.instanceMatrix = { needsUpdate: false };
     this.name = `scatter-${id}`;
     sets.push(this);
   }
-  add(m, tint = null) { this.matrices.push(m.clone()); this.tints.push(tint == null ? null : new THREE.Color(tint)); return this.count++; }
-  setMatrixAt(i, m) { while (this.count <= i) this.add(_m.identity()); this.matrices[i].copy(m); }
+  /** tintB colours the `roof` slot (material MAT.instancedHouse). */
+  add(m, tint = null, tintB = null) { this.bounds = null; if (tintB != null) (this.tintsB ??= [])[this.count] = new THREE.Color(tintB); this.matrices.push(m.clone()); this.tints.push(tint == null ? null : new THREE.Color(tint)); return this.count++; }
+  setMatrixAt(i, m) { while (this.count <= i) this.add(_m.identity()); this.matrices[i].copy(m); this.bounds = null; }
   getMatrixAt(i, m) { m.copy(this.matrices[i]); }
   setColorAt(i, c) { this.tints[i] = new THREE.Color(c); }
   computeBoundingSphere() {}
@@ -43,25 +44,46 @@ export function place(id, x, y, z, { rot = 0, scale = 1, tint = null, colours, g
 /** Collision height etc. baked with the model. */
 export const metaOf = (id) => modelMeta(id);
 
+/** Sphere round every instance of a set, so whole streets can be skipped in one test. */
+function boundsOf(set, e) {
+  const b = new THREE.Box3(); let big = 1;
+  for (const m of set.matrices) { b.expandByPoint(_p.setFromMatrixPosition(m)); big = Math.max(big, m.getMaxScaleOnAxis()); }
+  const s = b.getBoundingSphere(new THREE.Sphere()); s.radius += (e.r + e.c.length()) * big;
+  return s;
+}
+const shown = (g) => { for (; g; g = g.parent) if (!g.visible) return false; return true; };
+
 const out = new Map(); // material uuid | id | colours -> [mesh per lod]
 let parent = null;
 function meshes(set) {
-  const key = `${set.id}|${JSON.stringify(set.colours)}|${set.material.uuid}|${set.shadow}`;
+  const key = `${set.id}|${JSON.stringify(set.colours)}|${set.material.uuid}|${set.shadow}|${!!set.tintsB}`;
   let e = out.get(key);
   if (!e) {
-    const cap = Math.max(1, sets.filter((s) => s.id === set.id && s.material === set.material && s.shadow === set.shadow && JSON.stringify(s.colours) === JSON.stringify(set.colours)).reduce((n, s) => n + s.count, 0));
+    const cap = Math.max(1, sets.filter((s) => s.id === set.id && s.material === set.material && s.shadow === set.shadow && JSON.stringify(s.colours) === JSON.stringify(set.colours) && !s.tintsB === !set.tintsB).reduce((n, s) => n + s.count, 0));
     const probe = modelGeometry(set.id, set.colours), n = probe.userData.lods.length;
     e = { r: probe.boundingSphere.radius, c: probe.boundingSphere.center.clone(), lods: [] };
-    for (let l = 0; l < n; l++) {
-      const g = l ? new THREE.BufferGeometry() : probe; // every level draws from the same buffers
-      if (l) { for (const k in probe.attributes) g.setAttribute(k, probe.attributes[k]); g.setIndex(probe.index); g.userData.lods = probe.userData.lods; }
-      setLod(g, l);
-      const m = new THREE.InstancedMesh(g, set.material, cap);
+    const rooms = modelMeta(set.id).rooms ? set.material.userData.rooms : null;
+    const make = (l, material, part) => {
+      const g = l || part === 'panes' ? new THREE.BufferGeometry() : probe; // every level draws from the same buffers
+      if (g !== probe) { for (const k in probe.attributes) g.setAttribute(k, probe.attributes[k]); g.setIndex(probe.index); g.userData.lods = probe.userData.lods; }
+      setLod(g, l, part);
+      const m = new THREE.InstancedMesh(g, material, cap);
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       m.setColorAt(0, _c.set('#ffffff')); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
+      if (set.tintsB) { m.tintB = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3).setUsage(THREE.DynamicDrawUsage); g.setAttribute('tintB', m.tintB); }
       m.castShadow = set.shadow; m.receiveShadow = true; m.frustumCulled = false; m.count = 0; m.visible = false;
-      m.name = `${set.name}-${l}`;
+      m.name = `${set.name}-${l}${part === 'panes' ? '-panes' : ''}`;
       parent.add(m);
+      return m;
+    };
+    for (let l = 0; l < n; l++) {
+      // Walls and window panes are separate draws up close; the far level is one, all in the pane material.
+      const split = rooms && l < n - 1, m = make(l, rooms && !split ? rooms : set.material, split ? 'walls' : null);
+      if (split) {
+        m.panes = make(l, rooms, 'panes'); m.panes.castShadow = false;
+        m.panes.instanceMatrix = m.instanceMatrix; m.panes.instanceColor = m.instanceColor;
+        if (m.tintB) m.panes.geometry.setAttribute('tintB', m.tintB);
+      }
       e.lods.push(m);
     }
     out.set(key, e);
@@ -85,8 +107,10 @@ export function updateScatter(scene, camera) {
   for (const e of out.values()) for (const m of e.lods) m.count = 0;
   const pl = _f.planes;
   for (const s of sets) {
-    if (!s.count || !s.visible || (s.group && !s.group.visible)) continue;
+    if (!s.count || !s.visible || (s.group && !shown(s.group))) continue;
     const e = meshes(s), v = s.view, M = s.matrices, white = _c.set('#ffffff');
+    s.bounds ??= boundsOf(s, e);
+    if ((s.bounds.center.distanceTo(_cp) - s.bounds.radius) * zoom > v.far) continue;
     for (let i = 0; i < s.count; i++) {
       const a = M[i].elements, sx = Math.hypot(a[0], a[1], a[2]);
       if (sx < 1e-4) continue;
@@ -96,9 +120,9 @@ export function updateScatter(scene, camera) {
       // Behind the camera only matters while its shadow can still fall into view.
       if (flat > r + SCATTER.shadowKeep) { let seen = true; for (let k = 0; k < 6 && seen; k++) if (k !== 4 && pl[k].normal.x * x + pl[k].normal.y * y + pl[k].normal.z * z + pl[k].constant < -r - 4) seen = false; if (!seen) continue; }
       const lod = d < v.near ? 0 : d < v.mid ? 1 : 2, m = e.lods[Math.min(lod, e.lods.length - 1)];
-      m.setMatrixAt(m.count, M[i]); m.setColorAt(m.count++, s.tints[i] || white);
+      m.setMatrixAt(m.count, M[i]); if (m.tintB) { const t = s.tintsB[i] || white; m.tintB.setXYZ(m.count, t.r, t.g, t.b); } m.setColorAt(m.count++, s.tints[i] || white);
     }
   }
-  for (const e of out.values()) for (const m of e.lods) { m.visible = m.count > 0; if (m.visible) { m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, m.count * 16); m.instanceMatrix.needsUpdate = true; m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, m.count * 3); m.instanceColor.needsUpdate = true; } }
+  for (const e of out.values()) for (const m of e.lods) { m.visible = m.count > 0; if (m.panes) { m.panes.visible = m.visible; m.panes.count = m.count; } if (m.visible) { m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, m.count * 16); m.instanceMatrix.needsUpdate = true; m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, m.count * 3); m.instanceColor.needsUpdate = true; if (m.tintB) { m.tintB.clearUpdateRanges(); m.tintB.addUpdateRange(0, m.count * 3); m.tintB.needsUpdate = true; } } }
 }
 export const scatterStats = () => ({ sets: sets.length, instances: sets.reduce((n, s) => n + s.count, 0), drawn: [...out.values()].flatMap((e) => e.lods).reduce((n, m) => n + m.count, 0), calls: [...out.values()].flatMap((e) => e.lods).filter((m) => m.visible).length });

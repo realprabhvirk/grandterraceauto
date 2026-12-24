@@ -7,7 +7,7 @@ import { paint } from '../utils/geom.js';
 import { CAR_TYPES } from '../vehicles/carTypes.js';
 import { mergedLivery } from '../vehicles/carModels.js';
 import { registerProp } from '../vehicles/vehicleView.js';
-import { frame, building } from './townKit.js';
+import { frame, building, dressShop, put } from './townKit.js';
 import { T } from './townPlan.js';
 
 const C = PALETTE.town;
@@ -38,23 +38,13 @@ export function staticCar(ch, x, z, yaw, type, color, kind = 'civ') {
   return prop;
 }
 
-function shopfront(ch, atlas, F, { w, d, name, wall, awning }) {
-  const H = 7.4;
-  ch.block(F, w, H, d, 0, 0, -d / 2, wall);
-  ch.box(F, w + 0.2, 0.5, 0.5, 0, H, -0.15, '#efe9dd'); // cornice
-  ch.box(F, w, 1.2, 0.2, 0, H + 0.5, -0.1, wall);        // parapet
-  // Ground floor: shop window either side of a recessed door.
-  const doorW = 1.8, side = (w - doorW - 1.2) / 2;
-  for (const s of [-1, 1]) ch.box(F, side, 2.3, 0.12, s * (doorW / 2 + 0.3 + side / 2), 0.55, 0.05, '#5a7183', { glassy: true });
-  ch.box(F, doorW, 2.5, 0.12, 0, 0, -0.02, '#3c4a55', { glassy: true });
-  ch.box(F, w, 0.55, 0.16, 0, 0, 0.06, '#8d7f70'); // stall riser
-  // Awning over the footpath + sign board above it.
-  ch.box(F, w - 0.4, 0.18, 2.6, 0, 3.15, 1.3, awning);
-  ch.box(F, w - 0.4, 0.45, 0.06, 0, 2.75, 2.58, awning);
-  atlas.sign(F, atlas.row(name, '#f4f1e8', '#2b2b2e'), w - 1.4, 0.82, 0, 3.95, 0.13);
-  ch.box(F, w - 1.2, 1.0, 0.1, 0, 3.45, 0.06, '#2b2b2e');
-  // First floor: three windows.
-  for (const x of [-w / 3, 0, w / 3]) ch.box(F, 1.8, 1.6, 0.12, x, 4.9, 0.05, '#4d6577', { glassy: true });
+function shopfront(ch, atlas, F, { w, d, k, name, wall, awning }) {
+  ch.block(F, w, 7.4, d, 0, 0, -d / 2, wall);
+  dressShop(atlas, F, { w, k, name, bg: '#f4f1e8', fg: '#2b2b2e', wall, awning });
+  // The door of a shop you cannot enter.
+  ch.box(F, 1.9, 2.42, 0.05, 0, 0, 0.0, '#2b2b2e');
+  ch.pane(F, -0.82, 0.82, 0.25, 2.3, 0.045, { kind: 'shop', cells: 1 });
+  ch.box(F, 0.09, 2.3, 0.07, 0, 0.06, 0.04, '#2b2b2e'); ch.box(F, 0.04, 0.6, 0.07, 0.12, 0.85, 0.09, '#b8bcc0');
 }
 
 /** All exteriors. chunks: map of block key -> chunk. */
@@ -68,7 +58,7 @@ export function buildTownBuildings({ chunk, atlas, plan, rng }) {
     const ch = chunk(north ? 'b10' : 'b11');
     const F = frame(x, north ? ROW_Z.north : ROW_Z.south, 0, north ? yN : yS, T.h);
     if (s.interior || s.kit) return; // enterable: Barrel & Bolt (townInteriors.js) / Phase 6 kit shops (shopKit.js)
-    shopfront(ch, atlas, F, { w: 16.6, d: 14, name: s.name, wall: C.shopWalls[k % C.shopWalls.length], awning: C.awnings[k % C.awnings.length] });
+    shopfront(ch, atlas, F, { w: 16.6, d: 14, k, name: s.name, wall: C.shopWalls[k % C.shopWalls.length], awning: C.awnings[k % C.awnings.length] });
     out.places.push({ kind: 'shop', x, z: F.cz, label: s.name });
   });
 
@@ -76,12 +66,12 @@ export function buildTownBuildings({ chunk, atlas, plan, rng }) {
   {
     const ch = chunk('b00');
     const F = frame(358, ROW_Z.north, 0, 1, T.h);
-    building(ch, F, { w: 38, d: 22, floors: 2, floorH: 3.8, wall: C.brick, trim: C.police, roof: C.roofFlat });
+    building(ch, F, { w: 38, d: 22, floors: 2, floorH: 3.8, wall: C.brick, trim: '#efe9dd', roof: C.roofFlat, entry: false, clear: [[-4.8, 4.8, 4.4, 7.2], [-3.9, 3.9, 0, 3.4]] });
     ch.box(F, 38.2, 0.9, 0.2, 0, 3.0, 0.02, C.police);
     for (let k = 0; k < 62; k += 2) ch.box(F, 0.6, 0.45, 0.22, -18.3 + k * 0.6, 3.45, 0.03, '#f4f1e8');
     ch.box(F, 7, 0.4, 3, 0, 0, 1.4, C.concrete);                // steps
     ch.box(F, 7.4, 0.25, 3.4, 0, 3.0, 1.6, C.police);            // entry canopy
-    ch.box(F, 3.2, 2.6, 0.12, 0, 0.4, 0.05, '#3c4a55', { glassy: true });
+    ch.glazing(F, -2.4, 2.4, 0.45, 2.95, { kind: 'office', bays: 4, cells: 1, transom: 2.05 });
     atlas.sign(F, atlas.row('POLICE', C.police, '#ffffff', 'bold 46px Arial'), 9, 1.0, 0, 6.3, 0.12, { u0: 0.3, u1: 0.7 });
     ch.box(F, 9.4, 1.3, 0.1, 0, 5.65, 0.06, '#f4f1e8');
     // Blue lamp on a post at the entry.
@@ -129,10 +119,11 @@ export function buildTownBuildings({ chunk, atlas, plan, rng }) {
     ch.box(F, 44, 0.05, 34, 0, 0.05, 0, C.concrete);   // forecourt
     ch.box(F, 24, 0.9, 15, 0, 5, 0, C.canopy);
     ch.box(F, 24.2, 0.35, 15.2, 0, 5.3, 0, C.fuelRed);
+    for (const x of [-7.5, -2.5, 2.5, 7.5]) for (const z of [-4, 0, 4]) ch.box(F, 1.5, 0.05, 0.7, x, 4.96, z, '#fff6e2'); // canopy lights
     for (const [x, z] of [[-10, -6], [10, -6], [-10, 6], [10, 6]]) ch.block(F, 0.45, 5, 0.45, x, 0, z, '#d9d4c8');
     for (const x of [-5, 5]) {
       ch.block(F, 1.2, 0.25, 7, x, 0, 0, C.concrete);
-      for (const z of [-2, 2]) { ch.box(F, 0.8, 1.6, 0.6, x, 0.25, z, '#e9e4d8'); ch.box(F, 0.82, 0.3, 0.62, x, 1.85, z, C.fuelRed); }
+      for (const z of [-2, 2]) put(F, 'pump', x, 0.25, z, { rot: Math.PI / 2, tint: C.fuelRed });
     }
     const pyl = frame(339, -77.5, 0, -1, T.h);
     ch.block(pyl, 2.2, 6, 0.5, 0, 0, 0, C.fuelRed);
@@ -148,10 +139,10 @@ export function buildTownBuildings({ chunk, atlas, plan, rng }) {
   {
     const ch = chunk('b21');
     const F = frame(562, ROW_Z.south, 0, -1, T.h);
-    building(ch, F, { w: 56, d: 28, floors: 3, floorH: 3.8, wall: C.hospital, trim: C.hBlue, roof: C.roofFlat });
+    building(ch, F, { w: 56, d: 28, floors: 3, floorH: 3.8, wall: C.hospital, trim: '#dfe6ef', roof: C.roofFlat, entry: false, clear: [[-2.8, 2.8, 6.6, 12.4], [-6.6, 6.6, 0, 3.8]] });
     ch.box(F, 12, 0.3, 5, 0, 3.2, 2.4, C.hBlue);                 // entry canopy
     for (const x of [-5.6, 5.6]) ch.block(F, 0.3, 3.2, 0.3, x, 0, 4.6, '#d9d4c8');
-    ch.box(F, 4.4, 2.6, 0.12, 0, 0, 0.05, '#3c4a55', { glassy: true });
+    ch.glazing(F, -3.4, 3.4, 0.08, 2.95, { kind: 'office', bays: 4, cells: 2, transom: 2.2 });
     // Big blue square with a white H above the entrance + on the roof.
     ch.box(F, 4.6, 4.6, 0.25, 0, 7.4, 0.1, C.hBlue);
     ch.box(F, 0.8, 3.4, 0.08, -1.1, 8.0, 0.25, '#ffffff'); ch.box(F, 0.8, 3.4, 0.08, 1.1, 8.0, 0.25, '#ffffff'); ch.box(F, 1.6, 0.7, 0.08, 0, 9.35, 0.25, '#ffffff');

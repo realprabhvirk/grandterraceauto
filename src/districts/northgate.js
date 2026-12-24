@@ -53,7 +53,8 @@ export function buildNorthgate({ parent, atlas, rng }) {
     tower(ch, frame(x0 + 7, z1 - 14, -1, 0, y), { w: 22, d: 12, floors: 1, floorH: 4.2, wall: '#cfb48e', glass: '#4d6577', lobby: false }); // hall wing
     ch.box(F, 14, 0.3, 4, 0, 3.4, 2, '#2f6b5a');       // entry canopy
     for (const s of [-1, 1]) ch.block(F, 0.3, 3.4, 0.3, s * 6.6, 0, 3.8, '#e8e4d8');
-    atlas.sign(F, atlas.row('NORTHGATE STATE SCHOOL', '#2f6b5a', '#f4f1e8'), 18, 1.0, 0, 6.2, 0.15);
+    atlas.sign(F, atlas.row('NORTHGATE STATE SCHOOL', '#2f6b5a', '#f4f1e8'), 18, 1.0, 0, 5.3, 0.56);
+    ch.box(F, 18.4, 1.3, 0.4, 0, 4.65, 0.34, '#2f6b5a');
     // Fence along the street (gap at the gate).
     for (let x = x0; x < x1; x += 3) { if (Math.abs(x + 1.5 - cx) < 4) continue; ch.box(F0(ch), 3, 1.4, 0.06, x + 1.5, 0, z1 + 0.8, '#3a4a3e'); ch.collide(F0(ch), 3, 1.4, 0.1, x + 1.5, 0, z1 + 0.8); }
     // Oval: grass field + red running track + goalposts.
@@ -82,8 +83,9 @@ export function buildNorthgate({ parent, atlas, rng }) {
     tower(ch, F, { w: 74, d: 30, floors: 2, floorH: 4.6, wall: '#e6dccb', glass: '#3f5a6e' });
     ch.box(F, 18, 0.35, 5, 0, 4.4, 2.5, '#c4473a');
     for (const s of [-1, 1]) ch.block(F, 0.35, 4.4, 0.35, s * 8.6, 0, 4.6, '#e8e4d8');
-    atlas.sign(F, atlas.row('NORTHGATE PLAZA', '#c4473a', '#ffffff'), 22, 1.6, 0, 7.4, 0.2);
-    atlas.sign(F, atlas.row('FOOD COURT  CINEMA  SUPERMARKET', '#26282c', '#e2c25a'), 26, 0.9, 0, 5.4, 0.2);
+    atlas.sign(F, atlas.row('NORTHGATE PLAZA', '#c4473a', '#ffffff'), 22, 1.6, 0, 7.4, 0.56);
+    ch.box(F, 26.6, 3.2, 0.4, 0, 5.05, 0.34, '#26282c');
+    atlas.sign(F, atlas.row('FOOD COURT  CINEMA  SUPERMARKET', '#26282c', '#e2c25a'), 26, 0.9, 0, 5.85, 0.56);
     // Car park behind (north), entered from School Rd: 2 rows of stealable cars.
     const lot = frame(cx, z0, 0, -1, y);
     ch.box(lot, x1 - x0, 0.05, 40, 0, 0.04, -20, '#5c5d60');

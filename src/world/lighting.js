@@ -74,6 +74,8 @@ export function createLighting(scene, renderer) {
     U.uDisc.value = n('disc');
     SURF.uSunDir.value.copy(sunDir);
     SURF.uSunFog.value.copy(tmp.copy(sun.color).multiplyScalar(n('sunFog')));
+    SURF.uRoomSky.value.copy(hemi.color).lerp(sun.color, 0.35).multiplyScalar(0.12 + 1.15 * (1 - f)); // rooms behind windows
+    SURF.uRoomLamp.value = Math.min(1, Math.max(0, (f - 0.25) / 0.5));
     scene.environmentIntensity = n('envI');
   }
   function apply(f) {

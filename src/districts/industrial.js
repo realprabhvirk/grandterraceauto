@@ -3,7 +3,8 @@
 // port workers, a slow forklift doing laps of its yard, parked utes (stealable). No highway
 // (see DECISIONS.md - needs multi-level roads).
 import * as THREE from 'three';
-import { frame, makeChunk } from '../town/townKit.js';
+import { frame, makeChunk, put } from '../town/townKit.js';
+import { ModelSet } from '../world/scatter.js';
 import { T, INDUSTRY } from '../town/townPlan.js';
 import { staticCar } from '../town/townBuildings.js';
 import { paint, merge } from '../utils/geom.js';
@@ -34,9 +35,12 @@ function warehouse(ch, F, { w, d, h, wall }) {
   const n = Math.max(2, Math.floor(w / 12));
   for (let k = 0; k < n; k++) {
     const x = -w / 2 + (k + 0.5) * (w / n);
-    ch.box(F, 4.4, 4.6, 0.12, x, 0, 0.05, '#6c7177');
-    for (let s = 0; s < 8; s++) ch.box(F, 4.4, 0.05, 0.14, x, 0.4 + s * 0.55, 0.06, '#5a5f64');
+    put(F, 'dock', x, 0, 0, { colours: { frame: '#3a3d42', door: '#a4a8aa' } });
+    ch.box(F, 0.3, h, 0.24, x - w / n / 2 + 0.15, 0, 0.08, '#5c6772');
   }
+  ch.box(F, w + 0.2, 0.9, 0.12, 0, 0, 0.03, '#8d8478'); ch.box(F, w + 0.3, 0.35, 0.3, 0, h - 0.3, 0.08, '#5c6772');
+  for (const s of [-1, 1]) for (let z = -3; z > -d; z -= 6) ch.box(F, 0.2, h, 0.3, s * (w / 2 + 0.06), 0, z, '#5c6772');
+  put(F, 'pallets', w / 2 - 1.6, 0, 1.6); put(F, 'pallets', w / 2 - 3.1, 0, 1.5, { rot: 0.3 });
   const teeth = Math.max(2, Math.floor(d / 8));
   for (let k = 0; k < teeth; k++) {
     const z = -(k + 0.5) * (d / teeth);
@@ -53,7 +57,7 @@ export function buildIndustrial({ parent, atlas, rng }) {
   const { X, Z } = INDUSTRY, y = T.h, front = T.front;
   const chunks = new Map();
   const chunk = (name) => { if (!chunks.has(name)) chunks.set(name, makeChunk(name)); return chunks.get(name); };
-  const graffiti = [];
+  const graffiti = [], boxes = new ModelSet('container'), fence = new ModelSet('fence.palisade', { fence: '#8d9196' }), M = new THREE.Matrix4();
 
   for (let j = 0; j + 1 < Z.length; j++) for (let i = 0; i + 1 < X.length; i++) {
     const ch = chunk(`ind${i}${j}`);
@@ -67,10 +71,10 @@ export function buildIndustrial({ parent, atlas, rng }) {
     const YF = frame(0, 0, 0, 1, y);
     for (let x = x0; x < x1 - 1; x += 3) {
       if (Math.abs(x + 1.5 - cx) < 5) continue;
-      ch.box(YF, 3, 2.0, 0.05, x + 1.5, 0, z0 + 0.6, '#8d9196');
+      fence.add(M.makeTranslation(x + 1.5, y, z0 + 0.6));
       ch.collide(YF, 3, 2.0, 0.12, x + 1.5, 0, z0 + 0.6);
     }
-    for (const sx of [x0, x1]) { ch.box(YF, 0.05, 2.0, bd * 0.5, sx, 0, z0 + bd * 0.25, '#8d9196'); ch.collide(YF, 0.12, 2.0, bd * 0.5, sx, 0, z0 + bd * 0.25); }
+    for (const sx of [x0, x1]) { for (let z = z0 + 1.5; z < z0 + bd * 0.5; z += 3) fence.add(M.makeRotationY(Math.PI / 2).setPosition(sx, y, z)); ch.collide(YF, 0.12, 2.0, bd * 0.5, sx, 0, z0 + bd * 0.25); }
     // Container stacks (1-3 high).
     const rows = 2, cols = Math.floor((bw - 16) / 7);
     for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
@@ -79,8 +83,7 @@ export function buildIndustrial({ parent, atlas, rng }) {
       const hgt = 1 + Math.floor(rng.next() * 3);
       for (let k = 0; k < hgt; k++) {
         const col = CONT[Math.floor(rng.next() * CONT.length)];
-        ch.box(YF, 6.06, 2.59, 2.44, lx, k * 2.6, lz, col);
-        for (let s = -2; s <= 2; s++) ch.box(YF, 0.06, 2.3, 2.46, lx + s * 1.2, k * 2.6 + 0.15, lz, col); // corrugation ribs
+        boxes.add(M.makeRotationY((c + k + r) % 2 ? Math.PI : 0).setPosition(lx, y + k * 2.6, lz), col);
         out.containers++;
       }
       ch.collide(YF, 6.06, hgt * 2.6, 2.44, lx, 0, lz);
@@ -96,7 +99,7 @@ export function buildIndustrial({ parent, atlas, rng }) {
 
   // Graffiti walls: one shared material per texture variant (3), merged quads.
   const gTex = [0, 1, 2].map(() => graffitiTexture(rng));
-  const gMats = gTex.map((t) => new THREE.MeshLambertMaterial({ map: t }));
+  const gMats = gTex.map((t) => new THREE.MeshStandardMaterial({ map: t, roughness: 0.85 }));
   graffiti.forEach((gw) => {
     const ch = chunk('ind-graffiti');
     ch.box(frame(0, 0, 0, 1, y), 0.4, 3.2, gw.len, gw.x - 0.2, 0, gw.z, '#b9b2a6');

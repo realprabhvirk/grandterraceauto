@@ -5,6 +5,10 @@ import * as THREE from 'three';
 import { SurfaceMaterial } from './surfaceMaterial.js';
 import { PALETTE } from './palette.js';
 
+/** Only for window panes: the room shader is big enough to slow every pixel of a shared material down.
+ * Surfaces that may carry panes with rooms behind them (surf.w = 1 home, 2 office, 3 shop). */
+const rooms = (extra = {}, params = {}) => new SurfaceMaterial({ defines: { STANDARD: '', ROOMS: '', ...extra }, ...params });
+
 export const MAT = {
   // Generic textured surface.
   solid: new SurfaceMaterial(),
@@ -18,7 +22,7 @@ export const MAT = {
   }),
 
   // Window glass: dark blue-grey by day, warm glow at dusk.
-  glass: new SurfaceMaterial({
+  glass: rooms({}, {
     emissive: new THREE.Color(PALETTE.house.glow),
     emissiveIntensity: 0,
   }),
@@ -33,14 +37,18 @@ export const MAT = {
 
 // Three caches object-type shader flags per material. Keep each render path stable
 // while sharing identical appearance and the same compiled shader families.
-MAT.skinned = MAT.solid.clone();
-MAT.instanced = MAT.solid.clone();
-MAT.instancedColor = MAT.solid.clone();
+MAT.skinned = new SurfaceMaterial();
+MAT.instanced = new SurfaceMaterial();
+MAT.instancedColor = new SurfaceMaterial();
 MAT.instancedGlass = MAT.glass.clone();
 // Instanced models whose instance colour only tints painted panels (surf.w mask).
 MAT.instancedPaint = new SurfaceMaterial({ defines: { STANDARD: '', TINT_MASK: '' } });
+// The same with a second tint (roof) for surf.w = 150. The panes of a model go through `rooms`.
+MAT.instancedHouse = new SurfaceMaterial({ defines: { STANDARD: '', TINT_MASK: '', TWO_TINTS: '' } });
+MAT.instancedPaint.userData.rooms = rooms({ TINT_MASK: '' });
+MAT.instancedHouse.userData.rooms = rooms({ TINT_MASK: '', TWO_TINTS: '' });
 // The first-person pass has its own fog/light state; sharing its cache with the world thrashes it.
-MAT.viewSolid = MAT.solid.clone();
+MAT.viewSolid = new SurfaceMaterial();
 // Ground: grass blended into soil or sand by per-vertex weights (terrain.js).
 MAT.terrain = new SurfaceMaterial({ defines: { STANDARD: '', TERRAIN: '' } });
 MAT.coolingWater = new THREE.MeshStandardMaterial({ color:PALETTE.town.water,transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide });

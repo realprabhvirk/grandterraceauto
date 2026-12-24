@@ -7,7 +7,7 @@ import { PALETTE } from '../art/palette.js';
 import { buildSwingDoor } from '../world/house62Doors.js';
 import { createCharacter } from '../player/character.js';
 import { roleOutfit } from '../npc/outfits.js';
-import { frame, makeChunk } from './townKit.js';
+import { frame, makeChunk, dressShop, put, roofTop } from './townKit.js';
 import { T } from './townPlan.js';
 import { ROW_Z, SHOP_X } from './townBuildings.js';
 import { flatModel, hasModel } from '../art/assets.js';
@@ -49,10 +49,10 @@ export function buildTownInteriors({ parent, atlas, rng }) {
     const F = frame(553, ROW_Z.north, 0, 1, y);
     shell(ch, F, { w: W, d: D, h: H, wall: '#e8e2d6', doorX: 0, doorW: 2.6 });
     // Glass shopfront panels outside the front wall, upper storey, roof, sign.
-    for (const s of [-1, 1]) for (let x = 2.4; x < W / 2 - 1; x += 3.2) ch.box(F, 2.8, 3.2, 0.1, s * x, 0.5, 0.05, '#5a7183', { glassy: true });
+    for (const s of [-1, 1]) for (let x = 2.4; x < W / 2 - 1; x += 5) ch.glazing(F, s * x + (s > 0 ? 0 : -Math.min(4.6, W / 2 - 0.6 - x)), s * x + (s > 0 ? Math.min(4.6, W / 2 - 0.6 - x) : 0), 0.45, 3.9, { kind: 'shop', bays: 3, cells: 1, transom: 2.3 });
     ch.block(F, W, 5.4, D, 0, H, -D / 2, '#d9cbb4');
-    for (let x = -W / 2 + 2; x <= W / 2 - 2; x += 3) ch.box(F, 2.2, 1.6, 0.1, x, H + 2.6, 0.03, '#4d6577', { glassy: true });
-    ch.box(F, W + 0.3, 0.6, D + 0.3, 0, H + 5.4, -D / 2, '#efe9dd');
+    for (let x = -W / 2 + 2; x <= W / 2 - 2; x += 3) put(F, 'win.office', x, H + 2.6, 0, { colours: { frame: '#3a3a3c', trim: '#efe9dd', office: '#4d6577' } });
+    roofTop(ch, F, W, D, H + 5.4, { wall: '#d9cbb4' });
     ch.box(F, W + 1, 0.3, 2.2, 0, H - 0.4, 1.1, '#3d5f8a');          // canopy
     ch.box(F, 22, 1.5, 0.12, 0, H + 0.5, 0.06, '#3d5f8a');
     atlas.sign(F, atlas.row('TERRACE CENTRAL', '#3d5f8a', '#ffffff', 'bold 44px Arial'), 20, 1.3, 0, H + 1.25, 0.13);
@@ -114,9 +114,9 @@ export function buildTownInteriors({ parent, atlas, rng }) {
     const W = 18, D = 13, H = 3.8;
     const F = frame(395, ROW_Z.south, 0, -1, y);
     shell(ch, F, { w: W, d: D, h: H, wall: '#e9e4d8', doorX: 3.5, doorW: 1.9 });
-    for (const x of [-6.5, -2.5, 7.2]) ch.box(F, 2.8, 1.8, 0.1, x, 0.8, 0.05, '#5a7183', { glassy: true });
-    ch.box(F, W + 0.3, 0.5, D + 0.3, 0, H, -D / 2, '#c4473a');
-    ch.box(F, W - 0.6, 0.05, D - 0.6, 0, H + 0.5, -D / 2, C.roofFlat);
+    for (const [a, b] of [[-8.3, 1.9], [5.1, 8.5]]) ch.glazing(F, a, b, 0.6, 2.75, { kind: 'shop', transom: 1.7 });
+    ch.box(F, W + 0.3, 0.12, D + 0.3, 0, H, -D / 2, '#efe9dd');
+    roofTop(ch, F, W, D, H + 0.1, { wall: '#c4473a', roof: C.roofFlat, h: 0.6 });
     ch.box(F, W, 0.9, 0.12, 0, H - 0.95, 0.06, '#e2c25a');
     atlas.sign(F, atlas.row('QUICK STOP  24/7', '#e2c25a', '#b8322a', 'bold 44px Arial'), 11, 0.8, 0, H - 0.5, 0.13);
     // Counter + register, shelves, back-wall fridges (glass doors).
@@ -163,15 +163,9 @@ export function buildTownInteriors({ parent, atlas, rng }) {
     const wall = '#6f5a48';
     shell(ch, F, { w: W, d: D, h: H, wall, doorX: 0, doorW: 1.9, inner: '#d8cbb4', floor: '#6b5a4a' });
     ch.block(F, W, HT - H, D, 0, H, -D / 2, wall);                 // upper floor (solid)
-    ch.box(F, W + 0.2, 0.5, 0.5, 0, HT, -0.15, '#efe9dd');          // cornice
-    ch.box(F, W, 1.2, 0.2, 0, HT + 0.5, -0.1, wall);
-    for (const x of [-W / 3, 0, W / 3]) ch.box(F, 1.8, 1.6, 0.12, x, 4.9, 0.05, '#4d6577', { glassy: true });
-    for (const s of [-1, 1]) ch.box(F, 4.6, 2.0, 0.1, s * 4.6, 0.7, 0.05, '#3a4650', { glassy: true }); // barred windows
-    for (const s of [-1, 1]) for (let k = 0; k < 6; k++) ch.box(F, 0.05, 2.0, 0.06, s * (2.6 + k * 0.8), 0.7, 0.12, '#2b2b2e');
-    ch.box(F, W - 0.4, 0.18, 2.6, 0, 3.15, 1.3, '#2f3a33');           // awning
-    ch.box(F, W - 0.4, 0.45, 0.06, 0, 2.75, 2.58, '#2f3a33');
-    ch.box(F, W - 1.2, 1.0, 0.1, 0, 3.45, 0.06, '#1f1f22');
-    atlas.sign(F, atlas.row('BARREL & BOLT', '#1f1f22', '#e2c25a', 'bold 46px Arial'), W - 1.4, 0.82, 0, 3.95, 0.13);
+    dressShop(atlas, F, { w: W, k: 4, name: 'BARREL & BOLT', bg: '#1f1f22', fg: '#e2c25a', font: 'bold 46px Arial', wall, awning: '#2f3a33' });
+    for (const s of [-1, 1]) for (let k = 0; k < 16; k++) ch.box(F, 0.025, 2.3, 0.025, s * (1.5 + k * 0.4), 0.6, 0.2, '#2b2b2e'); // security bars
+    for (const s of [-1, 1]) for (const by of [1.0, 2.2]) ch.box(F, 6.2, 0.04, 0.03, s * 4.5, by, 0.2, '#2b2b2e');
     // Counter across the shop, glass display cabinet, wall racks of rifles / shotguns.
     inside.block(F, 7.5, 1.0, 0.9, 0, 0.05, -5.2, '#4a3a2e');
     inside.box(F, 7.5, 0.06, 0.95, 0, 1.05, -5.2, '#8a7a62');

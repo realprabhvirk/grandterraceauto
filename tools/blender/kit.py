@@ -14,6 +14,9 @@ from mathutils.bvhtree import BVHTree
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'public', 'assets')
 LAYERS = ['plain', 'asphalt', 'concrete', 'grass', 'soil', 'sand', 'gravel', 'render', 'brick', 'weatherboard', 'rooftile', 'corrugated', 'timber', 'paintedmetal', 'steel', 'fabric', 'skin', 'foliage', 'bark', 'carpet', 'floortile', 'pavers', 'glass', 'carpaint', 'rubber', 'panel', 'leaflitter']
 
+# surf.w by slot name: 255 first tint, 150 second tint, 1-3 a pane with a home / office / shop behind it (its sway is the room's seed).
+MASK = {'paint': 255, 'paintb': 255, 'wall': 255, 'roof': 150, 'home': 1, 'office': 2, 'shop': 3}
+
 
 class Part:
     """Indexed polygon soup: verts, faces (tuples), one slot string per face, smooth flag, optional per-vertex uv/sway/bone."""
@@ -294,7 +297,7 @@ class Pack:
             slot = np.array(sm)[b['slot']]
             layer = np.array([LAYERS.index(s.split('@')[1]) if '@' in s else 0 for s in self.slots])[slot]
             sway = np.array([part.sway.get(s, 0) for s in b['src']]); bone = np.array([part.bone.get(s, 0) for s in b['src']])
-            if not part.bone: bone = np.array([255 if s.split('@')[0] in ('paint', 'paintb') else 0 for s in self.slots])[slot]  # tint mask for instanced copies
+            if not part.bone: bone = np.array([MASK.get(s.split('@')[0], 0) for s in self.slots])[slot]  # tint mask for instanced copies, room kind for panes
             q = np.rint(np.clip(b['N'], -1, 1) * 32767).astype('<i2')
             aoq = np.rint(np.clip(1 - b['ao'], 0, 1) * 255).astype('u1')
             rec = np.zeros(n, dtype=[('p', '<f4', 3), ('n', '<i2', 4), ('uv', '<f4', 2), ('s', 'u1', 4), ('c', '<u2')])

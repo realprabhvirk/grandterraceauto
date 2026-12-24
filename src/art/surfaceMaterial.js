@@ -19,16 +19,24 @@ export const SURF = {
   uWind: { value: 1 },
   uSunDir: { value: new THREE.Vector3(0, 1, 0) },  // world space, towards the sun
   uSunFog: { value: new THREE.Color(0, 0, 0) },    // added to the fog when looking at the sun
+  uRoomSky: { value: new THREE.Color(1, 1, 1) },   // daylight falling into rooms behind windows
+  uRoomLamp: { value: 0 },                         // 0 = day, 1 = night: how much the rooms' own lamps count
 };
 
 const VERT_PARS = /* glsl */`
 attribute vec4 surf;
+#ifdef TWO_TINTS
+attribute vec3 tintB;
+#endif
 uniform vec4 uTile[${LAYERS.length}];
 uniform float uMacro[${LAYERS.length}];
 uniform float uTime, uWind;
 varying vec3 vSurfUv;
 varying vec4 vSurfP;
 varying vec3 vSurfW;
+#ifdef ROOMS
+flat varying vec2 vRoom;
+#endif
 #ifdef TERRAIN
 varying vec2 vSoil;
 #endif
@@ -43,7 +51,14 @@ const VERT_BEGIN = /* glsl */`#include <begin_vertex>
   vec4 st = uTile[ sl ];
   vSurfUv = vec3( uv * st.xy, surf.x );
   vSurfP = vec4( st.z, st.w, 1.0 - surf.y / 255.0, uMacro[ sl ] );
-  if ( surf.z > 0.5 ) {
+  bool pane = surf.w > 0.5 && surf.w < 9.5;   // window glass with a room behind it: surf.z is its random seed
+  #ifdef ROOMS
+    vRoom = vec2( pane ? surf.w : 0.0, surf.z * 0.137 );
+    #ifdef USE_INSTANCING
+      vRoom.y += fract( dot( instanceMatrix[ 3 ].xyz, vec3( 0.3713, 0.7919, 0.5431 ) ) ) * 40.0;
+    #endif
+  #endif
+  if ( surf.z > 0.5 && ! pane ) {
     vec3 o = modelMatrix[ 3 ].xyz;
     #ifdef USE_INSTANCING
       o += instanceMatrix[ 3 ].xyz;
@@ -67,6 +82,11 @@ uniform vec3 uSunDir, uSunFog;
 varying vec3 vSurfUv;
 varying vec4 vSurfP;
 varying vec3 vSurfW;
+#ifdef ROOMS
+flat varying vec2 vRoom;
+uniform vec3 uRoomSky;
+uniform float uRoomLamp;
+#endif
 #ifdef TERRAIN
 varying vec2 vSoil;
 #endif
@@ -116,6 +136,110 @@ const FRAG_FOG = /* glsl */`
   gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor + uSunFog * fogSun, fogFactor );
 #endif`;
 
+// Windows show a room: the view ray is followed into a box as wide as the pane's u cell, 3 m high (v = metres
+// above that floor / 3), past curtains, furniture or shelves to the walls. vRoom = (1 home, 2 office, 3 shop; seed).
+const FRAG_ROOM_FN = /* glsl */`
+#ifdef ROOMS
+float rH( float n ) { n = fract( n * 0.1031 + 0.137 ); n *= n + 33.33; return fract( ( n + n ) * n ); }
+float rBox( vec2 p, vec2 a, vec2 b ) { return step( a.x, p.x ) * step( p.x, b.x ) * step( a.y, p.y ) * step( p.y, b.y ); }
+vec3 roomView( vec2 c, vec3 V, vec3 N, float W, float px ) {
+  float style = vRoom.x;
+  bool home = style < 1.5, shop = style > 2.5;
+  vec3 T = normalize( vec3( N.z, 0.0, - N.x ) + 1e-5 );
+  vec2 cell = floor( c ), f = c - cell;
+  float s = vRoom.y + cell.x * 7.13 + cell.y * 3.71;
+  float h1 = rH( s ), h2 = rH( s + 1.7 ), h3 = rH( s + 3.1 ), h4 = rH( s + 5.3 );
+  bool close = px < 0.13; // further away only the box itself, its lamps and curtains
+  vec3 p = vec3( f.x * W, f.y * 3.0, 0.0 ), d = vec3( dot( V, T ), V.y, max( - dot( V, N ), 1e-3 ) );
+  d.xy += vec2( abs( d.x ) < 1e-4 ? 1e-4 : 0.0, abs( d.y ) < 1e-4 ? 1e-4 : 0.0 );
+  float D = home ? 4.0 : shop ? 6.0 : 6.5;
+  // Rooms are a little wider than their window.
+  float side = home ? 0.7 : 0.0;
+  vec3 t3 = vec3( ( ( d.x > 0.0 ? W + side : - side ) - p.x ) / d.x, ( ( d.y > 0.0 ? 2.85 : 0.0 ) - p.y ) / d.y, D / d.z );
+  float t = min( t3.x, min( t3.y, t3.z ) );
+  vec3 q = p + d * t;
+  vec3 wall = h2 < 0.3 ? vec3( 0.72, 0.66, 0.56 ) : h2 < 0.55 ? vec3( 0.55, 0.61, 0.62 ) : h2 < 0.8 ? vec3( 0.75, 0.73, 0.69 ) : vec3( 0.62, 0.48, 0.38 );
+  if ( ! home ) wall = mix( wall, vec3( 0.75, 0.75, 0.72 ), 0.65 );
+  vec3 col, glow = vec3( 0.0 );
+  float on = step( h4, home ? 0.55 : shop ? 0.92 : 0.42 );
+  float lamps = on * ( home ? uRoomLamp : max( uRoomLamp, shop ? 0.32 : 0.12 ) );
+  if ( t == t3.y ) {
+    if ( d.y > 0.0 ) {
+      col = vec3( 0.8 );
+      if ( ! home ) glow = vec3( 1.0, 0.95, 0.84 ) * rBox( fract( vec2( q.x / 2.6 + h1, q.z / 2.2 ) ), vec2( 0.3, 0.36 ), vec2( 0.7, 0.6 ) ) * 2.2;
+    } else col = home ? vec3( 0.34, 0.21, 0.12 ) * ( 0.85 + 0.3 * rH( floor( q.x / 0.14 ) ) ) : shop ? vec3( 0.62, 0.58, 0.52 ) : vec3( 0.23, 0.26, 0.30 );
+  } else if ( t == t3.z ) {
+    col = wall;
+    if ( close ) {
+    float door = W * ( 0.15 + 0.7 * h3 );
+    col = mix( col, home ? vec3( 0.5, 0.36, 0.25 ) : vec3( 0.32, 0.35, 0.37 ), rBox( q.xy, vec2( door - 0.42, 0.0 ), vec2( door + 0.42, 2.05 ) ) );
+    float art = W * fract( 0.55 + 0.7 * h3 );
+    col = mix( col, vec3( h1, h2, h3 ) * 0.5 + 0.15, rBox( q.xy, vec2( art - 0.4, 1.25 ), vec2( art + 0.4, 1.85 ) ) );
+    }
+  } else col = wall * 0.86;
+  // Something standing between the window and the back wall.
+  float zm = home ? 1.3 + h1 : shop ? 1.0 : 1.5, tm = zm / d.z;
+  if ( close && tm < t ) {
+    vec3 m = p + d * tm; vec3 mc = col; float hit = 0.0;
+    if ( home ) {
+      float x0 = W * ( h3 * 0.5 - 0.1 );
+      hit = max( rBox( m.xy, vec2( x0, 0.0 ), vec2( x0 + 1.9, 0.44 ) ), rBox( m.xy, vec2( x0 + 0.05, 0.4 ), vec2( x0 + 1.85, 0.86 ) ) );
+      mc = mix( vec3( 0.20, 0.27, 0.34 ), vec3( 0.52, 0.42, 0.32 ), step( 0.5, h4 ) ) * ( m.y > 0.42 ? 1.0 : 0.8 );
+      float shade = rBox( m.xy, vec2( x0 + 2.05, 1.25 ), vec2( x0 + 2.4, 1.6 ) );
+      if ( shade > 0.5 ) { hit = 1.0; mc = vec3( 0.8, 0.7, 0.5 ); glow = vec3( 1.0, 0.72, 0.4 ) * 2.5; }
+      hit = max( hit, rBox( m.xy, vec2( x0 + 2.21, 0.0 ), vec2( x0 + 2.24, 1.25 ) ) );
+    } else if ( shop ) {
+      float bay = m.x / 1.5 + h2, bi = floor( bay ), bf = fract( bay );
+      if ( rH( bi + s ) < 0.72 && m.y < 1.95 && bf > 0.05 && bf < 0.95 ) {
+        float row = m.y / 0.46, ri = floor( row ), rf = fract( row ), n = floor( m.x / 0.19 );
+        float k = rH( n + ri * 17.0 + s );
+        if ( rf < 0.09 ) { hit = 1.0; mc = vec3( 0.55, 0.5, 0.43 ); }
+        else if ( rf < 0.45 + 0.42 * k && fract( m.x / 0.19 ) > 0.1 ) { hit = 1.0; float g = rH( floor( n / 3.0 ) + ri * 5.0 + s ); mc = g < 0.2 ? vec3( 0.46, 0.13, 0.08 ) : g < 0.38 ? vec3( 0.72, 0.62, 0.42 ) : g < 0.54 ? vec3( 0.14, 0.25, 0.36 ) : g < 0.7 ? vec3( 0.62, 0.6, 0.55 ) : g < 0.84 ? vec3( 0.2, 0.32, 0.17 ) : vec3( 0.58, 0.34, 0.1 ); mc *= 0.8 + 0.4 * k; }
+      }
+    } else {
+      float k = fract( m.x / 1.7 + h3 );
+      hit = max( rBox( m.xy, vec2( -9.0, 0.68 ), vec2( 99.0, 0.74 ) ), rBox( vec2( k, m.y ), vec2( 0.02, 0.0 ), vec2( 0.05, 0.7 ) ) );
+      mc = vec3( 0.55, 0.45, 0.34 );
+      if ( rBox( vec2( k, m.y ), vec2( 0.3, 0.86 ), vec2( 0.62, 1.2 ) ) > 0.5 ) { hit = 1.0; mc = vec3( 0.05 ); glow = vec3( 0.25, 0.42, 0.6 ) * on; }
+      if ( rBox( vec2( k, m.y ), vec2( 0.36, 0.3 ), vec2( 0.6, 1.02 ) ) > 0.5 && m.y < 0.68 ) { hit = 1.0; mc = vec3( 0.09, 0.1, 0.12 ); }
+    }
+    if ( hit > 0.5 ) { col = mc; q = m; } else if ( home ) glow *= step( 2.85 - 1e-3, q.y );
+  }
+  float sky = ( shop ? 0.6 : 0.42 ) * exp( ( shop ? -0.36 : -0.55 ) * q.z ) + 0.03;
+  vec3 warm = home ? vec3( 1.0, 0.66, 0.34 ) : vec3( 1.0, 0.86, 0.66 );
+  vec2 toLamp = vec2( q.z - D * 0.45, q.y - 2.4 );
+  col = col * ( uRoomSky * sky + warm * lamps * 1.5 / ( 1.0 + 0.22 * dot( toLamp, toLamp ) ) ) + glow * lamps;
+  // Curtains and blinds right behind the glass.
+  float fade = smoothstep( 0.05, 0.012, px );
+  if ( ! shop ) {
+    float cw = home && h1 > 0.3 ? 0.07 + 0.15 * h3 : 0.0, bl = h1 < ( home ? 0.3 : 0.45 ) ? 0.15 + 0.8 * h3 : 0.0;
+    float slat = mix( 0.75, smoothstep( 0.15, 0.3, fract( p.y / 0.055 ) ), fade );
+    if ( f.x < cw || f.x > 1.0 - cw ) col = mix( vec3( 0.82, 0.77, 0.67 ), vec3( 0.42, 0.5, 0.55 ), step( 0.7, h2 ) ) * mix( 0.85, 0.72 + 0.28 * sin( p.x * 48.0 ), fade ) * ( uRoomSky * 0.4 + warm * lamps * 0.55 );
+    else if ( f.y * 3.0 > 2.45 - bl * 1.7 && bl > 0.0 ) col = mix( col, vec3( 0.8, 0.78, 0.72 ) * ( uRoomSky * 0.34 + warm * lamps * 0.6 ), slat );
+  }
+  return col;
+}
+#endif
+`;
+const FRAG_ROOM = /* glsl */`#include <lights_physical_fragment>
+#ifdef ROOMS
+  // Derivatives stay outside the branch, or the compiler runs the whole room for every wall and road pixel.
+  vec2 rUx = dFdx( vSurfUv.xy ), rUy = dFdy( vSurfUv.xy );
+  vec3 rPx = dFdx( vSurfW ), rPy = dFdy( vSurfW );
+  if ( vRoom.x > 0.5 ) {
+    vec3 rN = inverseTransformDirection( nonPerturbedNormal, viewMatrix );
+    vec3 rV = normalize( vSurfW - cameraPosition );
+    float rF0 = vRoom.x < 1.5 ? 0.07 : vRoom.x < 2.5 ? 0.17 : 0.05;
+    float rF = rF0 + ( 1.0 - rF0 ) * pow( 1.0 - saturate( - dot( rN, rV ) ), 5.0 );
+    vec3 rTint = mix( vec3( 1.0 ), saturate( vColor.rgb * 3.2 ), vRoom.x > 2.5 ? 0.12 : vRoom.x > 1.5 ? 0.8 : 0.4 );
+    material.diffuseColor *= 0.05; material.diffuseContribution *= 0.05; material.metalness = 0.0;
+    material.specularColor = material.specularColorBlended = mix( vec3( rF0 ), rF0 * rTint * 1.4, 0.7 );
+    vec2 rT = normalize( vec2( rN.z, - rN.x ) + 1e-5 );
+    float rW = clamp( length( vec2( dot( rPx.xz, rT ), dot( rPy.xz, rT ) ) ) / max( length( vec2( rUx.x, rUy.x ) ), 1e-6 ), 0.6, 12.0 );
+    totalEmissiveRadiance = roomView( vSurfUv.xy, rV, rN, rW, ( abs( rUx.y ) + abs( rUy.y ) ) * 3.0 + ( abs( rUx.x ) + abs( rUy.x ) ) * rW ) * rTint * ( 1.0 - rF );
+  }
+#endif`;
+
 function patch(shader) {
   Object.assign(shader.uniforms, SURF);
   shader.vertexShader = shader.vertexShader
@@ -123,9 +247,11 @@ function patch(shader) {
     .replace('#include <begin_vertex>', VERT_BEGIN)
     .replace('#include <project_vertex>', VERT_WORLD);
   // Instanced models with a paint mask (surf.w): the instance colour only tints painted panels.
-  if (shader.defines?.TINT_MASK !== undefined || this.defines?.TINT_MASK !== undefined) shader.vertexShader = shader.vertexShader.replace('#include <color_vertex>', THREE.ShaderChunk.color_vertex.replace(/instanceColor(\.\w+)?/g, 'mix( vec3( 1.0 ), instanceColor.rgb, step( 0.5, surf.w ) )'));
+  if (shader.defines?.TINT_MASK !== undefined || this.defines?.TINT_MASK !== undefined) shader.vertexShader = shader.vertexShader.replace('#include <color_vertex>', THREE.ShaderChunk.color_vertex.replace(/instanceColor(\.\w+)?/g, 'mix( vec3( 1.0 ), instanceColor.rgb, step( 199.5, surf.w ) )') + '\n#ifdef TWO_TINTS\n  if ( surf.w > 99.5 && surf.w < 199.5 ) vColor.rgb *= tintB;\n#endif');
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', FRAG_PARS)
+    .replace('void main() {', FRAG_ROOM_FN + 'void main() {')
+    .replace('#include <lights_physical_fragment>', FRAG_ROOM)
     .replace('#include <map_fragment>', FRAG_MAP)
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp( roughness * sDet.z, 0.045, 1.0 );')
     .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = max( metalness, vSurfP.x );')

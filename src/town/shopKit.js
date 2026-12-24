@@ -5,7 +5,7 @@
 // (ui/shopMenu.js). Interiors only render within ~25 m (like Barrel & Bolt).
 import * as THREE from 'three';
 import { buildSwingDoor } from '../world/house62Doors.js';
-import { frame, makeChunk, createSignAtlas } from './townKit.js';
+import { frame, makeChunk, createSignAtlas, dressShop, put } from './townKit.js';
 import { T } from './townPlan.js';
 import { ROW_Z, SHOP_X } from './townBuildings.js';
 import { shell, npc } from './townInteriors.js';
@@ -120,20 +120,11 @@ export function buildKitShops({ parent, rng, spots }) {
     shell(ch, F, { w, d, h: H, wall: s.wall, doorX: 0, doorW: 1.9, inner: '#e8e2d4', floor: dt ? '#bdb6aa' : '#cdbfa8' });
     if (dt) {
       ch.block(F, w, 0.5, d, 0, H, -d / 2, s.wall);                       // roof slab
-      ch.box(F, w + 0.3, 0.7, 0.3, 0, H + 0.5, -0.1, '#e6e2da');          // parapet
+      put(F, 'roof.plant', 2, H + 0.5, -d * 0.6);
     } else {
       ch.block(F, w, HT - H, d, 0, H, -d / 2, s.wall);                    // upper floor (solid)
-      ch.box(F, w + 0.2, 0.5, 0.5, 0, HT, -0.15, '#efe9dd');              // cornice
-      ch.box(F, w, 1.2, 0.2, 0, HT + 0.5, -0.1, s.wall);
-      for (const x of [-w / 3, 0, w / 3]) ch.box(F, 1.8, 1.6, 0.12, x, 4.9, 0.05, '#4d6577', { glassy: true });
     }
-    const side = (w - 1.9 - 1.2) / 2;
-    for (const sg of [-1, 1]) ch.box(F, side, 2.3, 0.12, sg * (1.9 / 2 + 0.3 + side / 2), 0.55, 0.05, '#5a7183', { glassy: true });
-    ch.box(F, w, 0.55, 0.16, 0, 0, 0.06, '#8d7f70');                      // stall riser
-    ch.box(F, w - 0.4, 0.18, 2.6, 0, 3.15, 1.3, s.awning);                // awning
-    ch.box(F, w - 0.4, 0.45, 0.06, 0, 2.75, 2.58, s.awning);
-    ch.box(F, w - 1.2, 1.0, 0.1, 0, 3.45, 0.06, '#2b2b2e');
-    atlas.sign(F, atlas.row(s.name, s.bg, s.fg, 'bold 46px Arial'), w - 1.4, 0.82, 0, 3.95, 0.13);
+    dressShop(atlas, F, { w, k: k * 2 + (dt ? 1 : 0), name: s.name, bg: s.bg, fg: s.fg, font: 'bold 46px Arial', wall: s.wall, awning: s.awning });
     const { cz } = fittings(inside, F, { w, d, H, kind: s.kind, rng: rng.fork(k + 1) });
     const people = new THREE.Group();
     const kp = F.toW(1.2, cz - 1.0);
