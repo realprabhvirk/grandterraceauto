@@ -1,0 +1,38 @@
+// Everything else you can drive: farm machines, forklift, bus, van, apron and army vehicles, helicopter, bicycle and boats.
+// Same shape as CAR_TYPES (metres, m/s, N per driven wheel) plus:
+//   body      'car' (wheels on springs, default), 'heli', 'boat' or 'bike' (arcadeBodies.js)
+//   parts     which Blender models make it up (carModels.js); radii = [front, rear] wheel radius
+//   machine   true: keep the outside visible in the cabin view, no loose bumper or bonnet when damaged
+//   axles     z of every visible army wheel (armyTrack = half width);  zShift = model origin to the middle of the axles
+//   armour    share of damage that gets through;  rig = what moves on it (vehicleRigs.js)
+import { CAR_TYPES } from './carTypes.js';
+import { MACHINERY } from '../rural/machineryConfig.js';
+import { POWER_MACHINERY } from '../industry/powerMachineryConfig.js';
+import { SERVICE_TYPES } from '../traffic/serviceVehicles.js';
+import { HIP_HEIGHT } from '../player/character.js';
+
+const heavy = { stiffness: 30, compression: 3, relaxation: 3.6, rest: 0.22, travel: 0.18, grip: 2.4, drive: 'all', machine: true };
+/** Farm machine dimensions (machineryConfig.js) -> a drivable type. */
+const farm = (kind, m, o) => ({
+  ...heavy, label: kind, L: m.l, W: m.w, wheelBase: m.axle, track: m.track, wheelR: m.rearRadius, radii: [m.frontRadius, m.rearRadius], wheelW: m.wheelWidth, frontOverhang: (m.l - m.axle) / 2,
+  clearance: m.clearance, belt: m.h * 0.52, roof: m.h, cabin: [m.seatZ - 0.8, m.seatZ + 0.9], roofSpan: [m.seatZ - 0.7, m.seatZ + 0.7], seat: [0, m.seatY + HIP_HEIGHT, m.seatZ], ...o,
+});
+const box = (parts, L, W, o) => ({ ...heavy, L, W, wheelW: 0.3, noWheels: true, parts, ...o });
+
+export const VEHICLE_TYPES = {
+  tractor: farm('Tractor', MACHINERY.types.tractor, { parts: { body: 'tractor.body', glass: 'tractor.glass', head: 'tractor.lamps' }, wheelStyle: 'farm', mass: 3600, engine: 5200, brake: 90, steer: 0.72, top: 12.5 }),
+  harvester: farm('Combine harvester', MACHINERY.types.harvester, { parts: { body: 'harvester.body', glass: 'harvester.glass', head: 'harvester.lamps' }, wheelStyle: 'farm', mass: 9500, engine: 11000, brake: 240, steer: 0.6, top: 9, rig: 'harvester', armour: 0.6 }),
+  forklift: farm('Forklift', POWER_MACHINERY.types.forklift, { parts: { body: 'forklift.body', head: 'forklift.lamps' }, mass: 2600, engine: 3000, brake: 70, steer: 0.85, top: 6.5, rig: 'forklift' }),
+  bus: { ...SERVICE_TYPES.bus, mass: 9000, engine: 15000, brake: 230, steer: 0.6, top: 25, grip: 2.4, stiffness: 26, rest: 0.26, machine: true, armour: 0.6 },
+  van: { ...SERVICE_TYPES.van, mass: 2000, engine: 6200, brake: 60, top: 38 },
+  tug: box({ body: 'apron.tug' }, 2.8, 1.5, { label: 'Baggage tug', wheelBase: 1.7, track: 1.2, wheelR: 0.3, frontOverhang: 0.55, clearance: 0.25, belt: 0.95, roof: 1.4, cabin: [-0.6, 0.3], roofSpan: [-0.5, 0.2], seat: [0, 0.92, -0.25], mass: 2600, engine: 3400, brake: 70, steer: 0.75, top: 8 }),
+  fueltruck: box({ body: 'apron.fueltruck' }, 7.9, 2.3, { label: 'Fuel truck', wheelBase: 4.9, track: 2.0, wheelR: 0.48, frontOverhang: 1.05, clearance: 0.45, belt: 1.5, roof: 2.8, cabin: [-4.2, 3.2], roofSpan: [-4, 2.9], seat: [-0.5, 1.35, 2.0], mass: 9500, engine: 11500, brake: 240, steer: 0.62, top: 20 }),
+  apronbus: box({ body: 'apron.apronbus' }, 10, 2.56, { label: 'Apron bus', wheelBase: 6, track: 2.24, wheelR: 0.45, frontOverhang: 2, clearance: 0.32, belt: 1.25, roof: 3.1, cabin: [-4.9, 4.9], roofSpan: [-4.8, 4.8], seat: [-0.6, 1.2, 4.2], mass: 9000, engine: 12500, brake: 230, steer: 0.62, top: 20 }),
+  jeep: { ...heavy, label: 'Army jeep', parts: { body: 'army.jeep' }, L: 4.4, W: 1.9, wheelBase: 2.85, track: 1.64, wheelR: 0.42, wheelW: 0.26, frontOverhang: 0.8, clearance: 0.35, belt: 1.1, roof: 1.75, cabin: [-1.4, 0.8], roofSpan: [-1.2, 0.5], seat: [-0.38, 0.92, 0.05], mass: 1700, engine: 5200, brake: 58, steer: 0.6, top: 36, rest: 0.3, travel: 0.26, armour: 0.7, army: true, rig: 'gun', noWheels: true, axles: [1.45, -1.4], armyTrack: 0.82 },
+  truck: { ...heavy, label: 'Army truck', parts: { body: 'army.truck' }, L: 7.3, W: 2.5, wheelBase: 4.85, track: 2.04, wheelR: 0.52, wheelW: 0.32, frontOverhang: 0.95, zShift: -0.27, clearance: 0.6, belt: 1.5, roof: 2.6, cabin: [-3.4, 2.5], roofSpan: [-3.2, 2.2], seat: [-0.5, 1.45, 1.85], mass: 7500, engine: 11500, brake: 210, steer: 0.6, top: 27, armour: 0.6, army: true, noWheels: true, axles: [2.7, -1.55, -2.75], armyTrack: 1.02 },
+  apc: { ...heavy, label: 'Gun carrier', parts: { body: 'army.apc' }, L: 7, W: 2.8, wheelBase: 4.7, track: 2.36, wheelR: 0.56, wheelW: 0.36, frontOverhang: 1.1, zShift: -0.1, clearance: 0.5, belt: 1.5, roof: 2.1, cabin: [-3.2, 1.4], roofSpan: [-3, 1.2], seat: [-0.45, 1.25, 1.6], mass: 14000, engine: 17000, brake: 360, steer: 0.55, top: 26, armour: 0.25, army: true, rig: 'gun', inside: true, noWheels: true, axles: [2.45, 1.15, -0.95, -2.25], armyTrack: 1.18 },
+  tank: { ...heavy, label: 'Tank', parts: { body: 'army.tank' }, noWheels: true, tracked: true, L: 7, W: 3.5, wheelBase: 4.2, track: 2.9, wheelR: 0.42, wheelW: 0.5, frontOverhang: 1.4, clearance: 0.42, belt: 1.35, roof: 1.75, cabin: [-3.0, 2.2], roofSpan: [-2.8, 2.0], seat: [0, 0.9, 0.4], mass: 32000, engine: 62000, brake: 900, steer: 0.5, top: 17, grip: 3, armour: 0.08, army: true, rig: 'tank', inside: true },
+  heli: { ...heavy, body: 'heli', label: 'Helicopter', parts: { body: 'heli', glass: 'heli.glass' }, noWheels: true, L: 11, W: 2.4, wheelBase: 3, track: 2, wheelR: 0.3, frontOverhang: 2.4, clearance: 0.5, belt: 1.7, roof: 2.9, cabin: [-1, 3], roofSpan: [-1, 2.5], seat: [-0.5, 1.45, 1.75], mass: 4200, top: 62, climb: 13, armour: 0.8, army: true, air: true, rig: 'heli', contact: false, steer: 1, camera: 5 },
+  bike: { ...heavy, body: 'bike', label: 'Bicycle', parts: { body: 'bike' }, noWheels: true, L: 1.75, W: 0.5, wheelBase: 1.05, track: 0.3, wheelR: 0.34, frontOverhang: 0.35, clearance: 0.2, belt: 0.8, roof: 1.5, cabin: [-0.4, 0.4], roofSpan: [-0.3, 0.3], seat: [0, HIP_HEIGHT, -0.16], mass: 90, top: 13, pose: 'cycle', open: true, contact: [-0.12, 0.5], steer: 0.6, camera: -2.2 },
+};
+export const typeOf = (type) => VEHICLE_TYPES[type] || CAR_TYPES[type];

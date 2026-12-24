@@ -68,6 +68,9 @@ import { buildLandmarks } from './city/landmarks.js';
 import { createAirportOps } from './airport/airportOps.js';
 import { createFlight } from './flight/flight.js';
 import { createArmy } from './military/army.js';
+import { createRigs } from './vehicles/vehicleRigs.js';
+import { createTakeAnything } from './vehicles/takeAnything.js';
+import { VEHICLE_TYPES } from './vehicles/vehicleTypes.js';
 import { updateViewRange } from './render/viewRange.js';
 import { createPuffs } from './fx/puffs.js';
 import { createFarLand } from './world/farLand.js';
@@ -102,6 +105,8 @@ world.hero?.attach(physics.toggles); // 62's door colliders
 world.town?.attach(physics.toggles); // town shop doors
 for(const d of world.rural.doors)d.attach(physics.toggles);
 world.vehicles = vehicles;
+physics.groundAt = (x, z) => world.farLand.groundAt(x, z) ?? world.terrain.getHeight(x, z);
+physics.gripAt = vehicles.surfaceAt;
 world.physics = physics;
 const headlights = createHeadlightRig(scene);
 const audio = createCarAudio();
@@ -216,6 +221,9 @@ const airport = createAirportOps({ scene, physics, world, controls, traffic, pol
 const flight = createFlight({ scene, physics, world, controls, airport, vehicles, traffic, police, peds, combat, crimes, wanted, audio, puffs, particles, camera, breakables, hud: statusHud, lighting });
 physics.onStep((h) => flight.fixedUpdate(h));
 const army = createArmy({ scene, physics, world, camera, puffs, particles, vehicles, traffic, police, peds, controls, combat, wanted, audio, weapons, copGuns, flight, hud: statusHud });
+world.peds = peds; world.gunFx = weapons.fx;
+const rigs = createRigs({ physics, world, camera, controls, vehicles, army, flight, audio, wallet, hud: statusHud, puffs });
+const takeAnything = createTakeAnything({ controls, vehicles, theft, world, farmMachinery, industryMachinery, airport, army, cyclists });
 world.places.push(...landmarks.places);
 world.speeding = speeding;
 const ambience = createAmbience(audio);
@@ -244,7 +252,7 @@ window.addEventListener('resize', () => {
 });
 
 window.__gta = {
-  pipeline, flight, army, puffs, airport, music, musicUi, farmMachinery, farmAudio, industryMachinery, powerAudio,
+  rigs, takeAnything, VEHICLE_TYPES, pipeline, flight, army, puffs, airport, music, musicUi, farmMachinery, farmAudio, industryMachinery, powerAudio,
   ready: false, stats: () => overlay.stats(), world, scatterStats, scene, renderer, camera, controls, physics, RAPIER, vehicles, lighting, peds, traffic, mirrors, combat, breakables, wallet, particles, spawns, wanted, police, theft, minimap, cyclists, viewmodel, cutscene, weapons, copGuns, crimes, nav, mapUI, gunShop, shopMenu, landmarks, airport, jitter, speeding, limitHud, speedCams, trafficCops, pullOver, skyLife, ambience, shopLight, dayCycle,
   debug: createDebugApi({ world, vehicles, controls, camera, lighting }),
 };
@@ -259,7 +267,7 @@ renderer.setAnimationLoop(() => {
   const dt = paused ? 0 : rdt * cutscene.timeScale; // slow motion during the KO cutscene
   vehicles.setFocus(controls.focus());
   if (!paused) physics.step(dt);
-  { const p = controls.plane, s = controls.player.state; updateViewRange(rdt, p ? p.agl : s.chute ? controls.player.position.y - world.terrain.getHeight(controls.player.position.x, controls.player.position.z) : 0); }
+  { const p = controls.plane, s = controls.player.state, c = controls.mode === 'drive' ? controls.car : null; updateViewRange(rdt, p ? p.agl : c?.cfg.air ? c.body.state.agl : s.chute ? controls.player.position.y - world.terrain.getHeight(controls.player.position.x, controls.player.position.z) : 0); }
   vehicles.sync(physics.alpha);
   flight.sync(physics.alpha, dt);
   controls.update(dt);
@@ -276,7 +284,7 @@ renderer.setAnimationLoop(() => {
   farmAudio.update(dt, controls.focus(), cutscene.active);
   powerAudio.update(dt, controls.focus(), cutscene.active);
   speeding.update(dt);
-  if (!paused) { speedCams.update(dt); trafficCops.update(dt); pullOver.update(dt); landmarks.update(dt, lighting.dusk); airport.update(dt); flight.update(dt); army.update(dt, movingCars()); }
+  if (!paused) { speedCams.update(dt); trafficCops.update(dt); pullOver.update(dt); landmarks.update(dt, lighting.dusk); airport.update(dt); flight.update(dt); army.update(dt, movingCars()); rigs.update(dt); }
   limitHud.update(rdt, cutscene.active ? null : speeding.status());
   skyLife.update(dt, { dusk: lighting.dusk });
   {

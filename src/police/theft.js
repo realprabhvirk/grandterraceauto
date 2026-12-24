@@ -7,6 +7,11 @@
 import * as THREE from 'three';
 import { createCharacter } from '../player/character.js';
 import { driverOutfit } from '../vehicles/drivers.js';
+import { bandMesh, taxiSign, LIVERY } from '../vehicles/carModels.js';
+import { typeOf } from '../vehicles/vehicleTypes.js';
+import { roleOutfit } from '../npc/outfits.js';
+import { makeRng } from '../utils/rng.js';
+import { MAT } from '../art/materials.js';
 import { carLocalToWorld } from '../vehicles/exitSpot.js';
 import { groups, GROUP } from '../physics/physicsWorld.js';
 
@@ -32,20 +37,30 @@ export function createTheft({ scene, controls, vehicles, traffic, peds, police, 
   controls.hooks.onTheft = (car) => crimes.report(car.emergency?.kind === 'police' ? 'theftPolice' : car.emergency?.kind === 'ambulance' ? 'theftAmbulance' : 'theft', car.position);
   controls.hooks.onCarjack = (t) => {
     const p = t.pos, yaw = Math.atan2(t.fwd.x, t.fwd.z);
-    const door = carLocalToWorld(t, -(t.cfg.W / 2 + 0.5), 0, t.cfg.seat[2]);
     traffic.removeCar(t);
-    const car = vehicles.spawn({ type: t.type, cfg: t.cfg, paint: t.paint || '#8a8f96', x: p.x, z: p.z, yaw });
-    if (!car) return;
-    car.unlocked = car.stolen = true;
-    // The driver is pulled out and stumbles away.
-    const ch = createCharacter(driverOutfit(t), { name: 'ejected' });
-    ch.root.position.set(door.x, door.y, door.z);
-    ch.root.rotation.y = yaw + Math.PI / 2;
-    scene.add(ch.root);
-    ejected.push({ ch, t: 0, dir: new THREE.Vector3(-t.fwd.z, 0, t.fwd.x).multiplyScalar(-1) });
-    crimes.report('carjack', { x: p.x, y: p.y, z: p.z }, { victim: { ref: ch, alive: () => true } }); // the driver always saw it
-    controls.enterCar(car);
+    takeOver({ type: t.type, cfg: typeOf(t.type) || t.cfg, paint: t.paint || '#8a8f96', x: p.x, y: p.y, z: p.z, yaw, driver: { outfit: driverOutfit(t) }, livery: t.service || null });
   };
+  const rng = makeRng(4711);
+  /** Swap something the world was driving for a drivable copy and get in. driver: { outfit | role } is pulled out first. */
+  function takeOver({ type, cfg, paint, x, y, z, yaw, driver = null, crime = 'carjack', livery = null, known = null }) {
+    const car = vehicles.spawn({ type, cfg, paint, x, z, yaw });
+    if (!car) return null;
+    car.unlocked = car.stolen = true;
+    if (livery === 'bus') car.model.add(bandMesh('bus', { band: '#f4f1e8', band2: '#f2c41a' })); else if (livery === 'van') car.model.add(bandMesh('van', { band: '#2f6b5a', band2: '#f2c41a' })); else if (livery === 'sedan') car.model.add(taxiSign(cfg, MAT.solid), bandMesh('sedan', LIVERY.taxi));
+    let victim = null;
+    if (driver) {
+      // The driver is pulled out and stumbles away.
+      const door = carLocalToWorld(car, -(cfg.W / 2 + 0.5), 0, cfg.seat[2]), ch = createCharacter(driver.outfit || roleOutfit(driver.role, rng), { name: 'ejected' });
+      ch.root.position.set(door.x, y ?? door.y, door.z);
+      ch.root.rotation.y = yaw + Math.PI / 2;
+      scene.add(ch.root);
+      ejected.push({ ch, t: 0, dir: new THREE.Vector3(-Math.cos(yaw), 0, Math.sin(yaw)) });
+      victim = { ref: ch, alive: () => true };
+    }
+    crimes.report(crime, { x, y: y ?? car.position.y, z }, { ...(victim && { victim }), ...known }); // the driver always saw it
+    controls.enterCar(car);
+    return car;
+  }
   for (const t of traffic.cars) controls.registerTraffic(t, traffic.cars);
 
   combat.on('pedHit', (e) => { if (e.car?.player) crimes.report('pedHit', e.ped?.pos || e.car, { exclude: e.ped }); });
@@ -55,7 +70,7 @@ export function createTheft({ scene, controls, vehicles, traffic, peds, police, 
   peds.onScare?.((e) => { if (e.car?.player && !world.network.index.nearest(e.car.x, e.car.z, 4.6)) crimes.report('footpathScare', { x: e.car.x, y: controls.focus().y, z: e.car.z }); });
 
   return {
-    witnessed,
+    witnessed, takeOver,
     update(dt, terrain) {
       for (const e of [...ejected]) {
         e.t += dt;

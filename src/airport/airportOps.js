@@ -314,7 +314,7 @@ export function createAirportOps({ scene, physics, world, controls, traffic, pol
   {
     const model = (id, paint) => { const m = lodMesh(`apron.${id}`, { paint }, MAT.solid, [20, 60]); scene.add(m); return m; };
     const veh = (id, paint, path, speed, trail = []) => {
-      vehicles.push({ mesh: model(id, paint), carts: trail.map((c) => model('bagcart', c)), path: new Path(path), s: rng.next() * 50, v: speed, speed });
+      vehicles.push({ type: id, paint, taken: false, mesh: model(id, paint), carts: trail.map((c) => model('bagcart', c)), path: new Path(path), s: rng.next() * 50, v: speed, speed });
     };
     const Tz = AP.terminal.z0 - 5;
     const tugLoop = (x0, x1, z) => join(line({ x: x0, z }, { x: x1, z }, 4), arc(x1, z - 2.5, 2.5, Math.PI / 2, -Math.PI / 2, 6), line({ x: x1, z: z - 5 }, { x: x0, z: z - 5 }, 4), arc(x0, z - 2.5, 2.5, -Math.PI / 2, -Math.PI * 1.5, 6));
@@ -327,6 +327,7 @@ export function createAirportOps({ scene, physics, world, controls, traffic, pol
   function updateVehicles(dt) {
     const f = controls.at;
     for (const v of vehicles) {
+      if (v.taken) continue;
       v.path.at(v.s, P0);
       const ahead = (f.x - P0.x) * P0.tx + (f.z - P0.z) * P0.tz, lat = Math.abs((f.x - P0.x) * P0.tz - (f.z - P0.z) * P0.tx);
       const want = ahead > 0 && ahead < 9 && lat < 2.5 ? 0 : v.speed;
@@ -427,7 +428,7 @@ export function createAirportOps({ scene, physics, world, controls, traffic, pol
       st.visible = near;
       for (const p of planes) { p.m.group.visible = near || p.alt > 3; p.far = p.alt < 3 && Math.hypot(p.pos.x - f.x, p.pos.z - f.z) > 450; render(p, dt); }
       if (near) updateVehicles(dt);
-      for (const v of vehicles) { v.mesh.visible = near; for (const c of v.carts) c.visible = near; }
+      for (const v of vehicles) { v.mesh.visible = near && !v.taken; for (const c of v.carts) c.visible = near; }
       updateCruise(dt);
       updateAudio(dt);
     },

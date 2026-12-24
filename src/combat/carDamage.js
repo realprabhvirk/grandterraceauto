@@ -37,7 +37,7 @@ function ensure(car) {
 /** Damage a car. Returns the health left. */
 export function damageCar(car, amount) {
   if (amount <= 0 || car.health <= 0) return car.health ?? 100;
-  car.health = Math.max(0, (car.health ?? 100) - amount);
+  car.health = Math.max(0, (car.health ?? 100) - amount * (car.cfg.armour ?? 1));
   ensure(car);
   if (car.health <= 0) {
     car.dead = true;
@@ -74,8 +74,8 @@ export function updateCarDamage(car, dt, particles) {
     col.needsUpdate = true;
     d.shade = shade;
   }
-  d.bumper.visible = h < 70;
-  d.hood.visible = h < 50;
+  d.bumper.visible = h < 70 && !car.cfg.machine;
+  d.hood.visible = h < 50 && !car.cfg.machine;
   if (h <= 0) d.burnT += dt;
   const burning = h <= 0 && d.burnT < BURN_TIME;
   d.flames.visible = (h > 0 && h < 20) || burning;

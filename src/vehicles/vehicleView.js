@@ -20,7 +20,7 @@ const Y = new THREE.Vector3(0, 1, 0), DUMMY = new THREE.Vector3();
 export function registerCar(v) {
   v.lod = -1; cars.push(v);
   const b = footprint(v.paint.geometry);
-  registerContact(v.paint, b.hw, b.hl, b.zc, () => v.group.visible && v.group.parent && (!v.grounded || v.grounded()));
+  if (v.contact !== false) registerContact(v.paint, v.contact?.[0] ?? b.hw, v.contact?.[1] ?? b.hl, b.zc, () => v.group.visible && v.group.parent && (!v.grounded || v.grounded()));
   return v;
 }
 /** Half width / length and centre of a car on the ground (the mirrors do not count). */
@@ -74,7 +74,7 @@ export function updateVehicleView(scene, camera) {
     if (!v.group.visible || !v.group.parent) continue;
     const d = v.group.position.distanceTo(cp) * zoom;
     setCarLod(v, d > VIEW.near + (v.lod === 0 ? 2 : 0) ? 1 : 0); // 2 m of hysteresis so nothing flickers at the edge
-    v.rev.visible = d < VIEW.revFar || v.rev.material === CAR_MAT.revOn;
+    v.rev.visible = !v.noRev && (d < VIEW.revFar || v.rev.material === CAR_MAT.revOn);
   }
   updateContacts(scene, cp);
   updateDrivers(scene, cp, zoom);

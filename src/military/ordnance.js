@@ -30,7 +30,7 @@ export function createOrdnance({ scene, physics, world, puffs, booms, sound, con
     if (q.shell) { booms.blast(p, q.shell.r, q.shell.dmg, q.mine ? 'player' : 'army', q.skip); return; }
     if (solid) { if (Math.random() < 0.35) puffs.dust(p, 0.7); else if (Math.random() < 0.5) particles.sparks(p, 3); }
     if (!q.mine) return;
-    for (const list of [vehicles.cars, traffic.cars, police.cars]) for (const c of list) { const o = c.position || c.pos; if (!c.impounded && Math.abs(o.x - p.x) < 2.6 && Math.abs(o.z - p.z) < 2.6 && Math.abs(o.y - p.y) < 3) { damageCar(c, q.dmg); particles.sparks(p, 5); return; } }
+    for (const list of [vehicles.cars, traffic.cars, police.cars]) for (const c of list) { const o = c.position || c.pos; if (!c.impounded && c !== controls.car && Math.abs(o.x - p.x) < 2.6 && Math.abs(o.z - p.z) < 2.6 && Math.abs(o.y - p.y) < 3) { damageCar(c, q.dmg); particles.sparks(p, 5); return; } }
     for (const o of peds.peds) if (!o.gone && o.state !== 'dead' && o.ch.root.visible && Math.hypot(o.pos.x - p.x, o.pos.z - p.z) < 1.3 && Math.abs(o.pos.y - p.y) < 2.2) { peds.shoot(o, q.dmg * 4, p); return; }
     for (const o of police.foot.officers) if (o.state !== 'dead' && Math.hypot(o.pos.x - p.x, o.pos.z - p.z) < 1.3) { police.foot.damage(o, q.dmg * 4); return; }
   }

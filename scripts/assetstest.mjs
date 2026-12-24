@@ -6,9 +6,9 @@ import fs from 'node:fs';
 import { LAYERS, SPEC } from '../src/art/surfaces.js';
 import { CAR_TYPES } from '../src/vehicles/carTypes.js';
 
-// Thin things that are meant to drop out far away: high brake lamps, chin straps, window hoods, aerials, gun barrels.
+// Thin things that are meant to drop out far away: high brake lamps, chin straps, window hoods, aerials, gun barrels, seat legs, conduits.
 // heli.glass: from far away the windows are painted on the body instead.
-const THIN = new Set(['hatch.tail', 'sedan.tail', 'suv.tail', 'hat.helmet.m', 'hat.helmet.f', 'hat.combat.m', 'hat.combat.f', 'win.office', 'heli.glass', 'army.turret', 'army.apc', 'army.jeep']);
+const THIN = new Set(['hatch.tail', 'sedan.tail', 'suv.tail', 'hat.helmet.m', 'hat.helmet.f', 'hat.combat.m', 'hat.combat.f', 'win.office', 'heli.glass', 'army.turret', 'army.apc', 'army.jeep', 'civic.seats', 'works.panel']);
 const read = (p) => fs.readFileSync(new URL(`../${p}`, import.meta.url), 'utf8'), bad = [];
 const pyLayers = (file) => read(file).match(/^LAYERS = \[([\s\S]*?)\]/m)[1].split(',').map((s) => s.trim().replace(/['"]/g, '')).filter(Boolean);
 assert.deepEqual(pyLayers('tools/blender/kit.py'), LAYERS, 'kit.py layer order');

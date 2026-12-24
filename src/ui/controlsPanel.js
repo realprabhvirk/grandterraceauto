@@ -9,13 +9,15 @@ const PAGES = {
   walk: `<b>On foot</b><br>
     ${k('WASD')}move ${k('Shift')}run ${k('Space')}jump ${k('Ctrl')}crouch<br>
     ${k('1')}wave ${k('2')}dance ${k('3')}sit ${k('4')}point<br>
-    ${k('F')}get in car ${k('E')}doors ${k('C')}camera ${k('N')}day / night ${k('M')}mute<br>
+    ${k('F')}get in anything ${k('E')}doors ${k('C')}camera ${k('N')}day / night ${k('M')}mute<br>
     ${k('F2')}debug fly cam ${k('F3')}stats ${k('F4')}colliders ${k('?')}hide<br>${music}`,
   drive: `<b>Driving</b><br>
     ${k('W')}accelerate ${k('S')}brake / reverse ${k('A D')}steer<br>
     ${k('Space')}handbrake ${k('Shift')}boost ${k('H')}horn ${k('L')}lights<br>
     ${k('B')}look behind ${k('R')}flip upright ${k('F')}get out ${k('C')}camera<br>
-    ${k('Y')}siren ${k('N')}day / night ${k('M')}mute ${k('?')}hide<br>${music}`,
+    ${k('Y')}siren ${k('N')}day / night ${k('M')}mute ${k('?')}hide<br>
+    Helicopter: ${k('Space')}up ${k('Shift')}down ${k('Q E')}sideways &nbsp; Forklift: ${k('Q E')}lift<br>
+    Tank, jeep, helicopter: ${k('mouse')}aim ${k('left click')}fire ${k('right click')}second weapon<br>${music}`,
   pilot: `<b>Flying</b><br>
     ${k('W S')}power up / down, brake ${k('Shift')}afterburner (jet)<br>
     ${k('mouse')}or ${k('← ↑ ↓ →')}steer: up lifts the nose ${k('A D')}roll ${k('Q E')}rudder<br>

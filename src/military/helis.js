@@ -16,17 +16,20 @@ export function createHelis({ scene, physics, world, pads, booms, puffs, los, sh
     glass.castShadow = false; glass.renderOrder = 3; rotor.position.set(...(meta.rotor || [0, 3.6, 0])); tail.position.set(...(meta.tail || [0.25, 3.1, -7.2])); g.add(hull, glass, rotor, tail); scene.add(g);
     const body = W.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(pad.x, pad.y, pad.z)), col = W.createCollider(RAPIER.ColliderDesc.cuboid(1.2, 1.3, 3.4).setTranslation(0, 1.5, 0.6).setCollisionGroups(G_CAR), body); physics.tag?.(col, 'army', `heli-${i}`);
     const h = { i, pad, g, hull, glass, rotor, tail, body, col, pos: new THREE.Vector3(pad.x, pad.y, pad.z), vel: new THREE.Vector3(), yaw: Math.PI, rpm: 0, state: 'pad', hp: H.hp, dead: false, deadT: 0, spin: 0, gunS: { t: 2, left: 0, k: 0 }, los: false, losT: 0, tilt: new THREE.Vector2(), smokeT: 0 };
-    const mid = new THREE.Vector3(); h.target = { enemy: true, r: 2.6, vel: h.vel, kind: 'heli', pos: () => mid.set(h.pos.x, h.pos.y + 1.8, h.pos.z), dead: () => h.dead, hit: (n, from, by) => { if (by !== 'army') hurt(h, n, by); } }; booms.add(h.target); return h;
+    const mid = new THREE.Vector3(); h.target = { enemy: true, r: 2.6, vel: h.vel, kind: 'heli', pos: () => mid.set(h.pos.x, h.pos.y + 1.8, h.pos.z), dead: () => h.dead || h.taken, hit: (n, from, by) => { if (by !== 'army') hurt(h, n, by); } }; booms.add(h.target); return h;
   });
   function hurt(h, n, by) { if (h.dead) return; h.hp -= n; if (by === 'player') onHurt?.(h); if (h.hp <= 0) { h.dead = true; h.deadT = 0; h.fell = false; h.spin = Math.random() < 0.5 ? 3.2 : -3.2; h.hull.material = MAT.wreck; } }
   function home(h) { h.state = 'pad'; h.dead = false; h.hp = H.hp; h.rpm = 0; h.spin = 0; h.hull.material = MAT.solid; h.pos.set(h.pad.x, h.pad.y, h.pad.z); h.vel.set(0, 0, 0); h.yaw = Math.PI; h.tilt.set(0, 0); h.g.visible = true; }
+  /** Flown away by the player: this one is out of service. */
+  function take(h) { h.taken = true; h.g.visible = false; h.body.setEnabled(false); }
   return {
-    list, hurt,
+    list, hurt, take,
     get up() { return list.filter((h) => h.state === 'fly' && !h.dead).length; },
     /** want = how many should be in the air after `prey`; ear = the player; last = where the target was last seen. */
     update(dt, { want, prey, last, ear }) {
       let up = list.reduce((n, h) => n + (h.state === 'fly' && !h.dead ? 1 : 0), 0);
       for (const h of list) {
+        if (h.taken) continue;
         const far = h.pos.distanceTo(ear);
         if (h.dead) {
           h.deadT += dt; const g = T.getHeight(h.pos.x, h.pos.z);

@@ -11,6 +11,13 @@ Timestamped log of the autonomous Phase 1 build.
 
 ## CODEX LOG
 
+### 24 Dec 2026 ~17:15 - Task 022.3 (Claude): drive any vehicle
+- New: src/vehicles/vehicleTypes.js (tractor, harvester, forklift, bus, van, tug, fuel truck, apron bus, jeep, truck, gun carrier, tank,
+  helicopter, bicycle), arcadeBodies.js (helicopter + bicycle physics behind the VehicleBody interface), vehicleRigs.js (harvester cuts crops for
+  cash, forklift lifts, turrets, rotors, rockets), rigConfig.js, takeAnything.js (F on working machines; garrison vehicles bring 4 stars + the army).
+- Buses and vans can be carjacked (SERVICE.jackable). Fixed: impounded / towed cars left their four wheels standing in the world.
+- Test: scripts/vehicletest.mjs [drive] [take] [arms]: 26/26.
+
 ### 24 Dec 2026 ~16:45 - Task 020 C2 + C3 (Claude): machines, animals, landmarks, airport, farms, power, wind, crane
 - Rebuilt in Blender and wired in: tractor, harvester, forklift (tools/blender/machines.py), cow, sheep, kelpie, pet dog with separate
   front/hind legs (animals.py), City Hall with a clock that tells the time and steps you can climb, Terrace Stadium with ~900 seats and goals,

@@ -207,7 +207,7 @@ export function createCombat({ controls, vehicles, traffic, peds, breakables, pa
       // Non-hero wrecks are towed away (hidden) after 3 minutes.
       for (const c of allCars()) {
         if (c.dead && !c.hero && c.dmg && c.dmg.wreckT > 180 && c.group.visible) {
-          c.group.visible = false;
+          c.group.visible = false; c.hideWheels?.();
           if (c.body?.colliders) c.body.colliders.forEach((k) => k.setEnabled(false));
         }
       }

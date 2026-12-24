@@ -15,9 +15,10 @@ import { createSettingsPanel } from '../ui/settingsPanel.js';
 import { createChaseCamera } from '../vehicles/chaseCamera.js';
 import { createCabinView } from '../camera/cabinView.js';
 import { createCinematic } from '../camera/cinematic.js';
+import { FLIGHT } from '../flight/flightConfig.js';
 import { findExitSpot, carLocalToWorld } from '../vehicles/exitSpot.js';
 
-const ENTER_T = 1.0, EXIT_T = 0.8, MAX_EXIT_SPEED = 30 / 3.6;
+const BAIL_OUT = 14, ENTER_T = 1.0, EXIT_T = 0.8, MAX_EXIT_SPEED = 30 / 3.6;
 const ease = (t) => t * t * (3 - 2 * t);
 
 export function createControls({ camera, dom, physics, scene, world, spawn, lighting, vehicles, audio, mirrors = null, pipeline = null, startMode = 'walk' }) {
@@ -38,7 +39,7 @@ export function createControls({ camera, dom, physics, scene, world, spawn, ligh
     if (inCar && carCam === 'cabin') { cabin.enter(car); player.character.setHeadVisible(false); } else cabin.exit();
     if (inCar && carCam === 'cinematic') cinematic.enter(); else cinematic.exit();
     if (inCar && carCam !== 'cabin') player.character.setHeadVisible(true);
-    if (mode !== 'walk') player.character.mesh.visible = !(inCar && carCam === 'cabin'); // cabin: the driver's own neck sat right under the eye
+    if (mode !== 'walk') player.character.mesh.visible = !(inCar && (carCam === 'cabin' || car.cfg.inside)); // cabin: the driver's own neck sat right under the eye
     setNear((mode === 'walk' && footCam === 'first') || (inCar && carCam === 'cabin') ? 0.05 : 0.25);
     hud.setVisible(!!inCar && carCam !== 'cinematic');
   }
@@ -128,6 +129,7 @@ export function createControls({ camera, dom, physics, scene, world, spawn, ligh
   }
 
   function beginExit(eject = false) {
+    if (car.cfg.air && car.body.state.agl > 3) { if (car.body.state.agl > BAIL_OUT || eject || car.dead) return bailOut(); flash('Land first, or climb higher to jump'); return; }
     if (!car.dead && !eject && Math.abs(car.body.state.speed) > MAX_EXIT_SPEED) { flash('Slow down to get out'); return; }
     const spot = findExitSpot(physics, car, world.terrain, { radius: RADIUS, half: HALF });
     lastExit = { local: spot.local.map((v) => +v.toFixed(2)), ghost: !!spot.ghostCar };
@@ -159,6 +161,14 @@ export function createControls({ camera, dom, physics, scene, world, spawn, ligh
     panel.setPage('walk');
   }
 
+  /** Out of a helicopter in the air, with a parachute. */
+  function bailOut() {
+    const c = car, p = c.position, yaw = c.body.yaw(), v = c.body.body.linvel(), high = c.body.state.agl; captureCamera();
+    scene.add(ch.root); ch.root.visible = true; c.driver = null; vehicles.setActive(null); audio.horn(false); car = null; mode = 'walk';
+    ch.root.rotation.set(0, yaw, 0); player.teleport({ x: p.x - Math.cos(yaw) * 2.6, y: p.y + 0.4, z: p.z + Math.sin(yaw) * 2.6 }, yaw); player.setEnabled(true); player.state.pull = null; chase.restoreFov(); applyCam(); panel.setPage('walk');
+    const s = player.state; s.vel.set(v.x * 0.55, 0, v.z * 0.55); s.vy = -1; s.grounded = false; s.chute = { t: 0, open: 0, delay: high > FLIGHT.chuteOpenAlt ? FLIGHT.chuteDelay : 99 };
+  }
+
   function flash(text) { message = text; messageT = 1.6; prompt.show('!', text); }
 
   function driveInput() {
@@ -168,6 +178,7 @@ export function createControls({ camera, dom, physics, scene, world, spawn, ligh
       steer: (input.down('KeyA') ? 1 : 0) - (input.down('KeyD') ? 1 : 0),
       handbrake: input.down('Space'),
       boost: input.down('ShiftLeft') || input.down('ShiftRight'),
+      strafe: (input.down('KeyQ') ? 1 : 0) - (input.down('KeyE') ? 1 : 0),
     };
   }
 
@@ -253,7 +264,7 @@ export function createControls({ camera, dom, physics, scene, world, spawn, ligh
         if (carCam === 'cabin') cabin.update(dt, car, input, car.health ?? 100);
         else if (carCam === 'cinematic') { input.wheel(); cinematic.update(dt, car); } // cinematic ignores zoom
         else chase.update(dt, car, input);
-        player.update(dt, input, camera, false, { steer: car.body.steer / car.cfg.steer });
+        player.update(dt, input, camera, false, { steer: car.body.steer / (car.cfg.steer || 1), pose: car.cfg.pose, speed: car.body.state.speed });
         if (input.pressed('KeyF')) beginExit();
       } else if (mode === 'board') {
         if (pilot.board(dt)) { mode = 'pilot'; pilot.seated(); }
@@ -304,7 +315,7 @@ export function createControls({ camera, dom, physics, scene, world, spawn, ligh
         camera.lookAt(look);
         if (t >= 1) {
           seatCharacter(car);
-          car.driver = player;
+          car.driver = player; car.unlocked = true;
           chase.seed(camera.position);
           vehicles.setActive(car);
           if (lighting.dusk > 0.5) car.setLights(true);

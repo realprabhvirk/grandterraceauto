@@ -4,10 +4,18 @@
 import * as THREE from 'three';
 import { modelGeometry, modelMeta, flatModel } from '../art/assets.js';
 import { MAT } from '../art/materials.js';
+import { PALETTE } from '../art/palette.js';
+import { ARMY } from '../military/militaryConfig.js';
 import { CAR_MAT } from './carMaterials.js';
+
+const EMPTY = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(0), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(0), 3)); g.boundingSphere = new THREE.Sphere(); g.boundingBox = new THREE.Box3(); g.userData.empty = true; return g; };
 
 /** @returns { paint, glass, head, tail, reverse } geometries (car-local) + light anchor points */
 export function buildCarGeometry(type, cfg, paintColor) {
+  if (cfg.parts) { // machines, army, aircraft (vehicleTypes.js): whatever parts they have, nothing for the rest
+    const P = cfg.parts, c = { paint: paintColor, pane: PALETTE.cars.glassLight, lamp: PALETTE.cars.head, ...(cfg.army ? ARMY.olive : null) }, g = (id) => (id ? modelGeometry(id, c) : EMPTY());
+    return { paint: g(P.body), glass: g(P.glass), head: g(P.head), tail: g(P.tail), reverse: g(P.rev), anchors: { headZ: cfg.wheelBase / 2 + cfg.frontOverhang, headY: cfg.belt * 0.8, headX: cfg.W * 0.35, tailZ: -cfg.L / 2 } };
+  }
   const g = (part) => modelGeometry(`${type}.${part}`, { paint: paintColor });
   return { paint: g('body'), glass: g('glass'), head: g('head'), tail: g('tail'), reverse: g('rev'), anchors: { ...modelMeta(`${type}.body`) } };
 }

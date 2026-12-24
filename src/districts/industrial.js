@@ -146,6 +146,7 @@ export function buildIndustrial({ parent, atlas, rng }) {
     out.forklift = fl;
     out.updaters.push((dt, ctx) => {
       const f = ctx.focus;
+      if (fl.taken) return;
       const near = Math.hypot(f.x - fx0, f.z - fz0) < 220;
       mesh.visible = near;
       if (!near) return;

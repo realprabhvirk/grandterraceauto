@@ -196,7 +196,7 @@ export function createThirdPerson({ physics, scene, spawn }) {
       state.camHeight += ((state.crouch ? CAM.crouchHeight : CAM.height) - state.camHeight) * Math.min(1, dt * 8);
       character.animate({
         dt, speed: state.speed, grounded: state.grounded, crouch: state.crouch,
-        action: seated ? 'seated' : state.action, steer: seated ? seated.steer : 0,
+        action: seated ? seated.pose || 'seated' : state.action, steer: seated ? seated.steer : 0, ...(seated?.pose ? { speed: Math.abs(seated.speed) } : null),
       });
       if (!active) return;
       // Edge-triggered keys are read per frame (physics may run 0 or 2 steps in a frame).

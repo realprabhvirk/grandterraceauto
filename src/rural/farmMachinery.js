@@ -42,7 +42,7 @@ export function createFarmMachinery({scene,physics,world,controls,peds,vehicles,
     if(model.solids){for(const b of model.solids)add(R.ColliderDesc.cuboid(b.w/2,b.h/2,b.d/2).setTranslation(b.x,b.y,b.z));}
     else if(cfg.header){const h=cfg.header;add(R.ColliderDesc.cuboid(h.w/2,h.h/2,h.d/2).setTranslation(0,h.y,h.z));}
     body.setEnabled(false);
-    return {...spec,cfg,route,model,farm,body,colliders,pose,prev:{...pose},render:{...pose},s:0,v:0,spin:0,prevSpin:0,headerAngle:0,prevHeader:0,steer:0,dustT:0,sleeping:true,blocked:false,laps:0,mover:{x:pose.x,z:pose.z,fx:Math.sin(pose.yaw),fz:Math.cos(pose.yaw),speed:0,len:cfg.l,w:cfg.w}};
+    return {...spec,paintHex:P.cars.paints[spec.paint],cfg,route,model,farm,body,colliders,pose,prev:{...pose},render:{...pose},s:0,v:0,spin:0,prevSpin:0,headerAngle:0,prevHeader:0,steer:0,dustT:0,sleeping:true,blocked:false,laps:0,mover:{x:pose.x,z:pose.z,fx:Math.sin(pose.yaw),fz:Math.cos(pose.yaw),speed:0,len:cfg.l,w:cfg.w}};
   });
   function obstructed(m){
     const fx=Math.sin(m.pose.yaw),fz=Math.cos(m.pose.yaw),front=m.cfg.header?m.cfg.header.z+m.cfg.header.d/2:m.cfg.l/2,width=m.cfg.header?m.cfg.header.w:m.cfg.w;
@@ -54,7 +54,7 @@ export function createFarmMachinery({scene,physics,world,controls,peds,vehicles,
     for(const c of traffic.cars)if(aheadOf(m,c.pos.x,c.pos.z,c.cfg.L/2,fx,fz,reach,width))return true;
     return false;
   }
-  physics.onStep(dt=>{const focus=controls.focus();for(const m of machines){
+  physics.onStep(dt=>{const focus=controls.focus();for(const m of machines){if(m.taken)continue;
     const sleep=Math.hypot(m.pose.x-focus.x,m.pose.z-focus.z)>C.awakeDistance;
     if(sleep){if(!m.sleeping){m.body.setEnabled(false);m.sleeping=true;m.v=0;Object.assign(m.prev,m.pose);m.prevSpin=m.spin;m.prevHeader=m.headerAngle;}continue;}
     if(m.sleeping){const car=controls.car&&controls.mode!=='walk'&&controls.mode!=='fly'?controls.car:null,margin=car?Math.hypot(car.cfg.W,car.cfg.L)/2+C.wakeCarPadding:C.wakeMargin;if(occupies(m,focus,margin)){m.blocked=true;continue;}m.body.setEnabled(true);m.sleeping=false;}
@@ -67,8 +67,10 @@ export function createFarmMachinery({scene,physics,world,controls,peds,vehicles,
     if(dust&&m.v>.25&&Math.hypot(m.pose.x-focus.x,m.pose.z-focus.z)<C.dustDistance){m.dustT+=dt;if(m.dustT>=C.dustInterval){m.dustT-=C.dustInterval;dust.emit(m.pose.x-Math.sin(m.pose.yaw)*m.cfg.l/2,m.pose.y+.2,m.pose.z-Math.cos(m.pose.yaw)*m.cfg.l/2);}}
     else m.dustT=0;
   }});
-  return {machines,dust,wheels,movers:machines.map(m=>m.mover),
-    update(dt,alpha,dusk){for(let i=0;i<machines.length;i++){const m=machines[i],a=m.sleeping?1:alpha,p=m.render;p.x=m.prev.x+(m.pose.x-m.prev.x)*a;p.y=m.prev.y+(m.pose.y-m.prev.y)*a;p.z=m.prev.z+(m.pose.z-m.prev.z)*a;p.yaw=m.prev.yaw+Math.atan2(Math.sin(m.pose.yaw-m.prev.yaw),Math.cos(m.pose.yaw-m.prev.yaw))*a;
+  /** The player has it now: the working copy leaves the field. */
+  function take(m){m.taken=true;m.v=0;m.sleeping=true;m.body.setEnabled(false);m.model.root.visible=false;m.mover.speed=0;m.mover.x=1e6;m.mover.z=1e6;const i=machines.indexOf(m);for(let k=0;k<4;k++)wheels.setMatrixAt(i*4+k,zero);wheels.instanceMatrix.needsUpdate=true;}
+  return {machines,dust,wheels,take,movers:machines.map(m=>m.mover),
+    update(dt,alpha,dusk){for(let i=0;i<machines.length;i++){const m=machines[i];if(m.taken)continue;const a=m.sleeping?1:alpha,p=m.render;p.x=m.prev.x+(m.pose.x-m.prev.x)*a;p.y=m.prev.y+(m.pose.y-m.prev.y)*a;p.z=m.prev.z+(m.pose.z-m.prev.z)*a;p.yaw=m.prev.yaw+Math.atan2(Math.sin(m.pose.yaw-m.prev.yaw),Math.cos(m.pose.yaw-m.prev.yaw))*a;
       m.model.root.position.set(p.x,p.y,p.z);m.model.root.rotation.y=p.yaw;m.model.lamps.material=dusk>.5?CAR_MAT.headOn:CAR_MAT.headOff;
       if(m.model.header)m.model.header.rotation.x=m.prevHeader+(m.headerAngle-m.prevHeader)*a;
       m.mover.x=p.x;m.mover.z=p.z;m.mover.fx=Math.sin(p.yaw);m.mover.fz=Math.cos(p.yaw);m.mover.speed=m.v;

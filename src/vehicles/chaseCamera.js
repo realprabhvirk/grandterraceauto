@@ -20,7 +20,7 @@ export function createChaseCamera(camera, physics) {
     const cfg = car.cfg;
     outTarget.set(p.x, p.y + cfg.roof * 0.75, p.z);
     const speed = Math.abs(car.body.state.speed);
-    const dist = state.dist + (cfg.L - 4.5) * 0.6 + Math.min(2.2, speed * 0.05);
+    const dist = state.dist + (cfg.camera ?? (cfg.L - 4.5) * 0.6) + Math.min(2.2, speed * 0.05);
     const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
     dir.set(-Math.sin(yaw) * cp, sp, -Math.cos(yaw) * cp);
     let d = dist;
@@ -62,7 +62,7 @@ export function createChaseCamera(camera, physics) {
       state.yawOff -= look.x * 0.0028;
       state.pitch = THREE.MathUtils.clamp(state.pitch + look.y * 0.002, -0.05, 1.0);
       state.dist = THREE.MathUtils.clamp(state.dist + input.wheel() * 0.6, 4.5, 14);
-      if (moving && Math.abs(look.x) < 0.5) {
+      if (moving && Math.abs(look.x) < 0.5 && !car.rig?.aims) { // (a gunner keeps looking where they point)
         // Auto-swing back behind the car.
         state.yawOff = Math.atan2(Math.sin(state.yawOff), Math.cos(state.yawOff)) * (1 - Math.min(1, dt * 1.6));
         state.pitch += (0.2 - state.pitch) * Math.min(1, dt * 1.2);

@@ -34,7 +34,7 @@ export function createVehicles({ physics, scene, world }) {
   const asleep = (car) => car !== active && Math.hypot(car.position.x - focus.x, car.position.z - focus.z) > SLEEP_D && Math.abs(car.body.state.speed) < 0.3 && car.body.stillT > 0.4; // settled on its springs, or it would sleep in mid-air
 
   return {
-    cars,
+    cars, surfaceAt,
     get active() { return active; },
     setActive(car) { active = car; if (!car) input = null; },
     setInput(i) { input = i; },
@@ -65,7 +65,7 @@ export function createVehicles({ physics, scene, world }) {
     onAdded(f) { added.push(f); },
     /** Impound (busted): the car disappears from the world. */
     impound(car) {
-      car.impounded = true; car.group.visible = false;
+      car.impounded = true; car.group.visible = false; car.hideWheels();
       car.body.colliders.forEach((k) => k.setEnabled(false));
       car.body.teleport(car.position.x, -300, car.position.z, 0);
       car.body.body.setEnabled(false);

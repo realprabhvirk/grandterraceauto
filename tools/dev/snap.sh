@@ -12,3 +12,4 @@ EOT
 [ -e "$D/node_modules" ] || cmd //c mklink //J "$(cygpath -w "$D/node_modules")" "$(cygpath -w "$PWD/node_modules")" > /dev/null
 [ -e "$D/.tools" ] || cmd //c mklink //J "$(cygpath -w "$D/.tools")" "$(cygpath -w "$PWD/.tools")" > /dev/null
 echo "frozen $(date +%H:%M:%S)"
+# The dev server lists public/ once when it starts: restart it whenever a new asset file has appeared.

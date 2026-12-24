@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { MAT } from '../art/materials.js';
 import { CAR_MAT } from './carMaterials.js';
 import { buildCarGeometry, spoilerMesh } from './carModels.js';
-import { setWheelStyle, wheelStyle } from './wheels.js';
+import { setWheelStyle, wheelStyle, WHEEL_STYLES } from './wheels.js';
+import { ARCADE } from './arcadeBodies.js';
 import { registerCar } from './vehicleView.js';
 import { VehicleBody } from './vehicleBody.js';
 
@@ -21,22 +22,24 @@ export class Car {
     this.type = spawn.type;
     this.cfg = spawn.cfg;
     this.hero = !!spawn.hero;
-    this.body = new VehicleBody(physics, spawn.cfg, spawn, opts);
+    this.body = spawn.cfg.body ? new ARCADE[spawn.cfg.body](physics, spawn.cfg, spawn, opts) : new VehicleBody(physics, spawn.cfg, spawn, opts);
     this.wheels = wheels;
 
     const g = buildCarGeometry(spawn.type, spawn.cfg, spawn.paint);
-    setWheelStyle(wheels.mesh, wheels.offset, wheelStyle(spawn.type, this.hero));
+    setWheelStyle(wheels.mesh, wheels.offset, spawn.cfg.wheelStyle ? WHEEL_STYLES.indexOf(spawn.cfg.wheelStyle) : wheelStyle(spawn.type, this.hero));
     this.group = new THREE.Group();
     this.group.name = `car-${spawn.type}`;
     // The body origin sits below the ground by the suspension sag, and physics wheels are
     // 4 cm bigger than the visual tyres: lift the visual body so arches centre on the wheels.
     this.model = new THREE.Group();
-    this.model.position.y = 0.04 + 9.81 / (4 * spawn.cfg.stiffness);
+    this.model.position.y = spawn.cfg.body ? 0 : 0.04 + 9.81 / (4 * spawn.cfg.stiffness);
+    this.model.position.z = spawn.cfg.zShift || 0;
     this.group.add(this.model);
     const mk = (geo, mat, shadow = true) => {
       const m = new THREE.Mesh(geo, mat);
       m.castShadow = shadow;
       m.receiveShadow = true;
+      if (geo.userData.empty) m.visible = m.castShadow = false;
       this.model.add(m);
       return m;
     };
@@ -46,7 +49,7 @@ export class Car {
     this.tailMesh = mk(g.tail, CAR_MAT.tailOff, false);
     this.revMesh = mk(g.reverse, CAR_MAT.revOff, false);
     if (this.hero) this.model.add(this.spoiler = spoilerMesh(spawn.cfg, spawn.paint));
-    registerCar({ group: this.group, paint: this.paintMesh, glass: this.glassMesh, lamps: [this.headMesh, this.tailMesh], rev: this.revMesh, grounded: () => this.sleeping || this.body.state.grounded > 0 });
+    registerCar({ contact: spawn.cfg.contact, group: this.group, paint: this.paintMesh, glass: this.glassMesh, lamps: [this.headMesh, this.tailMesh], rev: this.revMesh, noRev: !!g.reverse.userData.empty, grounded: () => this.sleeping || this.body.state.grounded > 0 });
 
     // Headlight wash: a soft additive patch on the road ahead (a cone read as a ghost disc
     // from behind). The real lighting comes from the single headlight SpotLight rig.
@@ -62,6 +65,7 @@ export class Car {
     scene.add(this.group);
 
     this.lights = false;
+    if (spawn.cfg.noWheels) this.hideWheels();
     this.health = 100;
     this.driver = null; // set while the player drives
     this.sync();
@@ -77,6 +81,9 @@ export class Car {
     this.prevPos.set(t.x, t.y, t.z); this.prevQuat.set(r.x, r.y, r.z, r.w);
     this.hasPrev = true;
   }
+
+  /** Wheels live in a shared pool, so they have to be put away separately. */
+  hideWheels() { _m.makeScale(0, 0, 0); for (let i = 0; i < 4; i++) this.wheels.mesh.setMatrixAt(this.wheels.offset + i, _m); this.wheels.mesh.instanceMatrix.needsUpdate = true; }
 
   setLights(on) {
     this.lights = on;
@@ -106,6 +113,7 @@ export class Car {
     this.revMesh.material = st.reversing ? CAR_MAT.revOn : CAR_MAT.revOff;
 
     const cfg = this.cfg;
+    if (cfg.noWheels) return;
     for (let i = 0; i < 4; i++) {
       const w = this.body.wheel(i);
       const [cx, cy, cz] = w.conn;
@@ -114,7 +122,8 @@ export class Car {
       _q.copy(this.group.quaternion).multiply(_q2.setFromAxisAngle(Y, w.steer));
       if (right) _q.multiply(_q2.setFromAxisAngle(Y, Math.PI));
       _q.multiply(_q2.setFromAxisAngle(X, right ? w.spin : -w.spin));
-      _s.set(cfg.wheelW, cfg.wheelR, cfg.wheelR);
+      const r = cfg.radii ? cfg.radii[i < 2 ? 0 : 1] : cfg.wheelR;
+      _s.set(cfg.wheelW, r, r);
       _m.compose(_p, _q, _s);
       this.wheels.mesh.setMatrixAt(this.wheels.offset + i, _m);
     }

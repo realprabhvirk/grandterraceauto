@@ -1559,7 +1559,7 @@ try {
       out.bus = { n: S.buses.length, worst: +worst.toFixed(1), stopsMade: S.buses.map((b, i) => b.stops - s0[i]), dwellSeen };
       out.taxis = S.taxis.map((t) => ({ paint: t.paint, jack: !t.noJack && !t.isPolice }));
       out.vans = S.vans.length;
-      out.busJack = S.buses.every((b) => b.noJack) && S.vans.every((v) => v.noJack);
+      out.busJack = S.buses.every((b) => !b.noJack) && S.vans.every((v) => !v.noJack);
       out.moving = [...S.taxis, ...S.vans].filter((t) => t.v > 0.5 || t.atRed).length;
       g.debug.teleport(745, -95, 0); await wait(1500);
       const f0 = g.renderer.info.render.frame, t0 = performance.now(); await wait(2000);
@@ -1571,7 +1571,7 @@ try {
     check('someone waiting at every bus stop', r.stops > 0 && r.stopWaiters === r.stops, { stops: r.stops, waiters: r.stopWaiters });
     check('2 buses stay on their loop (Pde -> Ring Rd East -> Esplanade -> Ring Rd West)', r.bus.n === 2 && r.bus.worst < 12, r.bus);
     check('buses pull up at stops (dwell)', r.bus.stopsMade.some((n) => n >= 1) && r.bus.dwellSeen > 0, r.bus);
-    check('3 yellow taxis (carjackable) + 2 delivery vans; buses / vans not carjackable', r.taxis.length === 3 && r.taxis.every((t) => t.paint === '#f2c41a' && t.jack) && r.vans === 2 && r.busJack, { taxis: r.taxis, vans: r.vans, busJack: r.busJack });
+    check('3 yellow taxis (carjackable) + 2 delivery vans; buses and vans can be taken too', r.taxis.length === 3 && r.taxis.every((t) => t.paint === '#f2c41a' && t.jack) && r.vans === 2 && r.busJack, { taxis: r.taxis, vans: r.vans, busJack: r.busJack });
     check('taxis / vans are driving', r.moving >= 3, { moving: r.moving });
     check('City Plaza with crowds: draw calls < 550, fps >= 45', r.calls < 550 && r.fps >= 45, { calls: r.calls, fps: r.fps });
     check('no page errors (life)', errors.length === 0, errors.slice(0, 3));

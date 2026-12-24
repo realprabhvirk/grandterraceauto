@@ -29,7 +29,13 @@ function seg(a, b, t, color) {
   return painted(g, color, m.x, m.y, m.z, 0.03);
 }
 
+/** Machines keep their own modelled cab around the driver: only the eye point is needed. */
+function openCab(car) {
+  const o = () => new THREE.Object3D(), group = o(), [x, y, z] = car.cfg.seat, lamp = () => ({ material: null }); car.model.add(group);
+  return { group, speedo: o(), tacho: o(), lamps: { head: lamp(), hand: lamp(), engine: lamp() }, spin: o(), open: true, eye: car.cfg.inside ? new THREE.Vector3(0, car.cfg.roof + 0.95, 0.9) : new THREE.Vector3(x, y + (car.cfg.open ? 0.62 : EYE_Y), z + 0.16) };
+}
 function buildCabin(car, mirrorMats) {
+  if (car.cfg.machine) return openCab(car);
   const c = car.cfg, hw = c.W / 2 - 0.12, tw = c.W / 2 - 0.29;
   const [z0, z1] = c.cabin, [r0, r1] = c.roofSpan, belt = c.belt, roof = c.roof;
   const [sx, sy, sz] = c.seat;
@@ -119,7 +125,7 @@ export function createCabinView(camera, mirrors = null) {
     wheelAngle() { return st.active?.cabin ? st.active.cabin.spin.rotation.z : 0; },
     enter(car) {
       car.cabin = car.cabin || buildCabin(car, mirrors?.materials); car.cabin.group.visible = true; st.active = car; st.yaw = 0; st.pitch = -0.05;
-      car.paintMesh.visible = false; // the hood + shell would block the road; the cabin interior stands in
+      car.paintMesh.visible = !!car.cabin.open; // the hood + shell would block the road; the cabin interior stands in
     },
     exit() {
       if (st.active?.cabin) { st.active.cabin.group.visible = false; st.active.paintMesh.visible = true; }

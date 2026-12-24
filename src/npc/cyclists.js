@@ -23,13 +23,13 @@ export function createCyclists({ scene, traffic, terrain, count = 3 }) {
     const lane = i > 0 && oldTown.length ? oldTown[(i * 7) % oldTown.length] : roadLanes[(i * 11 + 3) % roadLanes.length];
     const group = new THREE.Group();
     group.name = `cyclist-${i}`;
-    const bike = lodMesh('bike', { paint: rng.pick(['#c8322a', '#2f6fc0', '#3a8a4a', '#e2c25a']) }, MAT.solid, [10, 35]);
+    const paint = rng.pick(['#c8322a', '#2f6fc0', '#3a8a4a', '#e2c25a']), bike = lodMesh('bike', { paint }, MAT.solid, [10, 35]);
     group.add(bike);
-    const ch = createCharacter(roleOutfit('cyclist', rng), { name: `cyclist-rider-${i}` });
+    const outfit = roleOutfit('cyclist', rng), ch = createCharacter(outfit, { name: `cyclist-rider-${i}` });
     ch.root.position.set(0, 0, -0.16);
     group.add(ch.root);
     scene.add(group);
-    riders.push({ id: `cyclist-${i}`, group, bike, ch, lane, s: lane.len * rng.range(0.2, 0.7), v: 5, cruise: rng.range(5, 6.5), rng: rng.fork(i + 1),
+    riders.push({ paint, outfit, id: `cyclist-${i}`, group, bike, ch, lane, s: lane.len * rng.range(0.2, 0.7), v: 5, cruise: rng.range(5, 6.5), rng: rng.fork(i + 1),
       pos: new THREE.Vector3(), yaw: 0, state: 'ride', downT: 0, fx: 0, fz: 1 });
   }
 
@@ -42,12 +42,15 @@ export function createCyclists({ scene, traffic, terrain, count = 3 }) {
 
   return {
     riders,
+    /** The player has the bike now. */
+    take(c) { c.taken = true; c.state = 'gone'; c.group.visible = false; },
     onHit(f) { hitListeners.push(f); },
     /** For traffic + pedestrians: cyclists are slow movers on the road. */
     movers() { return riders.filter((c) => c.state === 'ride').map((c) => ({ x: c.pos.x, z: c.pos.z, speed: c.v, len: 1.8 })); },
     stats() { return { total: riders.length, riding: riders.filter((c) => c.state === 'ride' && c.group.visible).length, down: riders.filter((c) => c.state === 'down').length }; },
     update(dt, { focus, cars }) {
       for (const c of riders) {
+        if (c.taken) continue;
         const asleep = Math.hypot(c.pos.x - focus.x, c.pos.z - focus.z) > SLEEP && c.pos.lengthSq() > 0;
         c.group.visible = !asleep;
         if (asleep) continue;

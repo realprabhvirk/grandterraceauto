@@ -71,6 +71,7 @@ export class VehicleBody {
       .setTranslation(0, cfg.belt + cabinH, (c0 + c1) / 2)
       .setCollisionGroups(G_CAR).setFriction(0.4).setDensity(0);
     this.colliders.push(world.createCollider(cabin, this.body));
+    for (const b of cfg.solids || []) this.colliders.push(world.createCollider(RAPIER.ColliderDesc.cuboid(b.w / 2, b.h / 2, b.d / 2).setTranslation(b.x || 0, b.y, b.z).setCollisionGroups(G_CAR).setFriction(0.3).setDensity(0), this.body)); // header, forks
     for (const c of this.colliders) physics.tag?.(c, 'car', pose.type || cfg.label);
     const own = new Set(this.colliders.map((c) => c.handle));
     this.wheelFilter = (c) => !own.has(c.handle);
@@ -81,14 +82,13 @@ export class VehicleBody {
     ctrl.setIndexForwardAxis = 2;
     // Physics wheels are 4 cm larger than the visual tyres so tyres sit ON the road ribbon,
     // which is a 5 cm visual decal above the terrain the wheels actually touch.
-    const R = cfg.wheelR + 0.04;
-    const yConn = R + cfg.rest;
+    const Rf = (cfg.radii?.[0] ?? cfg.wheelR) + 0.04, Rr = (cfg.radii?.[1] ?? cfg.wheelR) + 0.04, yF = Rf + cfg.rest, yR = Rr + cfg.rest;
     this.wheelPos = [
-      [cfg.track / 2, yConn, cfg.wheelBase / 2], [-cfg.track / 2, yConn, cfg.wheelBase / 2],
-      [cfg.track / 2, yConn, -cfg.wheelBase / 2], [-cfg.track / 2, yConn, -cfg.wheelBase / 2],
+      [cfg.track / 2, yF, cfg.wheelBase / 2], [-cfg.track / 2, yF, cfg.wheelBase / 2],
+      [cfg.track / 2, yR, -cfg.wheelBase / 2], [-cfg.track / 2, yR, -cfg.wheelBase / 2],
     ];
     for (const [x, y, z] of this.wheelPos) {
-      ctrl.addWheel({ x, y, z }, { x: 0, y: -1, z: 0 }, { x: -1, y: 0, z: 0 }, cfg.rest, R);
+      ctrl.addWheel({ x, y, z }, { x: 0, y: -1, z: 0 }, { x: -1, y: 0, z: 0 }, cfg.rest, z > 0 ? Rf : Rr);
     }
     for (let i = 0; i < 4; i++) {
       ctrl.setWheelSuspensionStiffness(i, cfg.stiffness);
@@ -254,6 +254,8 @@ export class VehicleBody {
       const kU = (grounded ? 2.5 : 6) * m * tilt * dt / al;
       body.applyTorqueImpulse({ x: ax.x * kU, y: 0, z: ax.z * kU }, true);
     }
+    // Tracks: turns on the spot, one side forward and one back.
+    if (cfg.tracked && !parked && !this.dead && grounded >= 2) { const wv = body.angvel(), want = input.steer * 0.95 * (rev > 0 && speed < 0.5 ? -1 : 1), d = (want - dot(wv, up)) * Math.min(1, dt * 6); body.setAngvel({ x: wv.x + up.x * d, y: wv.y + up.y * d, z: wv.z + up.z * d }, true); }
     // Never launch into orbit off a crest or kerb.
     if (v.y > 4.5) body.setLinvel({ x: v.x, y: 4.5, z: v.z }, true);
     // Speed cap: excess speed (e.g. boost released at the boosted top speed) bleeds off at BRAKE.capRate,

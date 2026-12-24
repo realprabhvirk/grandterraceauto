@@ -176,3 +176,5 @@ One line per judgment call made during the autonomous build.
 - Claude 021: crash damage is measured from the speed lost in one physics step on the part that touched, not scripted; a crash at the controls is watched from outside for 1.7 s, then the usual hospital.
 - Claude 021 (2026-12-24): at most one missile is launched at you every 4.2 s and missiles turn slower than real ones, so turning hard and flares both work.
 - Claude 021: the army stops the moment the wanted level is gone; soldiers go down and are back on duty later, like everybody else.
+- 022: "drive any vehicle" reuses Car + controls for everything; helicopters and bikes only swap the physics body. Buses/vans are now carjackable (the old rule said no; the owner asked for any vehicle).
+- 022: Yahu's pigeons are robots, so shooting them does not break the "animals are never hurt" rule.

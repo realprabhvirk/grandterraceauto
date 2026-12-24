@@ -2,7 +2,7 @@
 //  - 2 buses on a fixed loop: Terrace Pde eastbound -> Ring Rd East -> The Esplanade westbound
 //    -> Ring Rd West -> back onto the Pde; they pull up at the four eastbound Pde stops (6 s).
 //  - 3 yellow taxis (roof sign) and 2 white delivery vans wandering the town grid.
-// Not carjackable (like the patrol cruisers); they're kept out of CAR_TYPES so parked-car
+// All of them can be carjacked (SERVICE.jackable); they're kept out of CAR_TYPES so parked-car
 // spawns never pick them.
 import * as THREE from 'three';
 import { CAR_TYPES } from '../vehicles/carTypes.js';
@@ -14,7 +14,7 @@ export const SERVICE_TYPES = {
   bus: { ...CAR_TYPES.sedan, label: 'Bus', L: 11, W: 2.5, wheelBase: 6.2, track: 2.1, wheelR: 0.5, wheelW: 0.3, frontOverhang: 2.2, clearance: 0.3, belt: 1.25, roof: 3.1, seat: [-0.62, 1.23, 4.35], cabin: [-5.25, 5.35], roofSpan: [-5.3, 5.25] },
   van: { ...CAR_TYPES.sedan, label: 'Van', L: 5.3, W: 2.0, wheelBase: 3.3, track: 1.72, wheelR: 0.36, wheelW: 0.24, frontOverhang: 0.9, clearance: 0.2, belt: 1.0, roof: 2.35, seat: [-0.44, 0.6, 0.85], cabin: [-2.55, 1.45], roofSpan: [-2.55, 0.95] },
 };
-export const SERVICE = { buses: 2, taxis: 3, vans: 2, dwell: 6, busCruise: 38 / 3.6 };
+export const SERVICE = { buses: 2, taxis: 3, vans: 2, dwell: 6, jackable: ['sedan', 'bus', 'van'], busCruise: 38 / 3.6 };
 export const SERVICE_COUNT = SERVICE.buses + SERVICE.taxis + SERVICE.vans;
 const TAXI = new THREE.MeshStandardMaterial({ color: '#fff4c8', emissive: '#ffe08a', emissiveIntensity: 0.6, roughness: 0.4 });
 const PDE = T.Z[1], ESP = T.Z[2], XW = T.X[0], XE = T.X[T.X.length - 1];
@@ -36,7 +36,7 @@ export function addServiceVehicles({ cars, graph, physics, scene, wheels, world,
   let i = startIndex;
   const make = (id, type, cfg, paint, lane, s, cruise) => {
     const t = new TrafficCar({ id, type, cfg, paint, lane, s, cruise, physics, scene, wheels, wheelOffset: i * 4, terrain: world.terrain, rng: rng.fork(i + 300) });
-    t.service = type; t.noJack = type !== 'sedan'; i++; // taxis can be carjacked (they become a sedan); buses / vans can't
+    t.service = type; t.noJack = !SERVICE.jackable.includes(type); i++;
     cars.push(t);
     return t;
   };
