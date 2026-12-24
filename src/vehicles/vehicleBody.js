@@ -246,6 +246,8 @@ export class VehicleBody {
     const roll = dot(w, f);
     const rd = roll * (grounded ? 0.5 : 0.25) * m * dt;
     body.applyTorqueImpulse({ x: -f.x * rd, y: -f.y * rd, z: -f.z * rd }, true);
+    // Two wheels: the rider keeps it upright (the lean you see is drawn, see car.js).
+    if (cfg.two && !this.dead) { const want = -9 * left.y - roll, k = Math.min(1, dt * 14); body.setAngvel({ x: w.x + f.x * want * k, y: w.y + f.y * want * k, z: w.z + f.z * want * k }, true); }
     // Torque toward world up: a positive rotation about (up x Y) turns `up` toward Y.
     const ax = { x: -up.z, y: 0, z: up.x }; // up x (0,1,0)
     const al = Math.hypot(ax.x, ax.z);

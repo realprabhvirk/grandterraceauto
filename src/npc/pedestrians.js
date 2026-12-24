@@ -19,6 +19,7 @@ const RADIUS = 0.28, HALF = 0.55;
 // Roles: walker, jogger, dogWalker, shopper (bags) walk lines; sitter, picnic, cop, worker,
 // paramedic, shopkeeper stay at a spot (and walk back to it after being knocked down).
 const UNIFORM = new Set(['cop', 'worker', 'paramedic', 'shopkeeper', 'jogger', 'office', 'vendor', 'lifeguard', 'beach', 'teacher', 'farmer']);
+const BROLLY = ['#1d1f24', '#1d1f24', '#a8323a', '#2f5c8a', '#e2b33a', '#2f6b5a'];
 const BAG_COLORS = ['#f4f1e8', '#c8553e', '#3d5f8a', '#e2c25a', '#4f9a55'];
 let hoeGeometry = null, wrenchGeometry = null;
 
@@ -252,12 +253,20 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
     if (ped.filmed > 0) { ped.filmed -= dt; return; } if (d < 5 || d > 24 || ped.flee > 0 || !ped.rng.chance(Math.min(1, dt * 0.35))) return;
     ped.state = 'pause'; ped.detour = null; ped.action = 'film'; ped.timer = ped.rng.range(4, 8); ped.filmed = 25; if (!ped.lens) { ped.lens = new THREE.Mesh(phoneGeo ??= paint(new THREE.BoxGeometry(0.075, 0.15, 0.012).translate(0, -0.33, 0.045), '#17191b@carpaint', 0), MAT.solid); ped.ch.bones.rElbow.add(ped.lens); }
   }
-  let phoneGeo = null;
-  function update(dt, { focus, player, cars, drama = false }) {
+  let phoneGeo = null; const brollies = [];
+  /** An umbrella for some people when it rains (hung from the forearm, which points up). */
+  function umbrella(ped, on) {
+    if (on && !ped.brolly) {
+      const k = ped.rng.int(0, BROLLY.length - 1); if (!brollies[k]) { const c = BROLLY[k], dome = new THREE.SphereGeometry(0.62, 16, 5, 0, 6.2832, 0, 1.15).scale(1, 0.62, 1).rotateX(Math.PI).translate(0, -0.92, 0), under = dome.clone(); under.index.array.reverse(); under.computeVertexNormals(); brollies[k] = merge([paint(dome, `${c}@fabric`, 0), paint(under, `${c}@fabric`, 0), paint(new THREE.CylinderGeometry(0.011, 0.011, 1.02, 6).translate(0, -0.81, 0), '#26282c@paintedmetal', 0)]); }
+      ped.brolly = new THREE.Mesh(brollies[k], MAT.solid); ped.brolly.castShadow = true; ped.ch.bones.lElbow.add(ped.brolly);
+    }
+    if (ped.brolly) ped.brolly.visible = on;
+  }
+  function update(dt, { focus, player, cars, drama = false, rain = 0 }) {
     for (const ped of peds) {
       if (ped.away) continue;
       const dist = Math.hypot(ped.pos.x - focus.x, ped.pos.z - focus.z);
-      const asleep = dist > SLEEP_DIST;
+      const asleep = dist > SLEEP_DIST; if (rain > 0.3 !== !!ped.wet && !asleep) { ped.wet = rain > 0.3; ped.hasBrolly ??= ped.role !== 'jogger' && !ped.dog && !ped.workTool && !ped.ch.bones.lElbow.children.length && ped.rng.chance(0.62); }
       ped.ch.root.visible = !asleep && !ped.gone;
       if (ped.dog) ped.dog.group.visible = ped.dog.leash.visible = !asleep;
       if (asleep) { if (ped.doll) { letGo(ped); if (ped.state === 'down') { ped.state = ped.home ? 'home' : 'walk'; ped.outFor = 0; ped.collider.setEnabled(true); } } continue; }
@@ -388,7 +397,7 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
         const nextI = ped.idx + ped.dir;
         if (nextI < 0 || nextI >= line.length) { atEnd(ped); continue; }
         const tgt = line[nextI];
-        const d = stepToward(ped, tgt.x, tgt.y, tgt.z, ped.flee > 0 ? 3.4 : ped.speed, dt);
+        const d = stepToward(ped, tgt.x, tgt.y, tgt.z, ped.flee > 0 ? 3.4 : ped.speed * (ped.wet && !ped.hasBrolly && !ped.event ? 1.7 : 1), dt); // no umbrella: hurry
         speed = ped.cur;
         if (d < 0.25) {
           ped.idx = nextI;
@@ -417,7 +426,8 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
     ped.animAcc += dt;
     ped.frame++;
     if (dist < NEAR_DIST || ped.frame % 3 === 0) {
-      ped.ch.animate({ dt: ped.animAcc, speed, grounded: true, crouch: false, action, k, steer: 0 });
+      const up = !!ped.wet && !!ped.hasBrolly && !ped.event && !ped.doll && ped.state !== 'fight' && ped.flee <= 0 && (!action || action === 'look' || action === 'bench'); if (up || ped.brolly) umbrella(ped, up);
+      ped.ch.animate({ dt: ped.animAcc, speed, grounded: true, crouch: false, action, k, steer: 0, brolly: up });
       ped.animAcc = 0;
     }
     ped.dog?.update(dt, { x: ped.pos.x, y: ped.pos.y, z: ped.pos.z, yaw: ped.yaw, speed, hand: ped.ch.bones.rElbow, visible: true, near: dist < 18 });

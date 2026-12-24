@@ -1,5 +1,8 @@
 {
  "voices": {
+  "Shopkeeper": {"mix": {"am_michael": 0.6, "am_echo": 0.4}, "lang": "en-us", "speed": 1.18, "kpitch": 1.05, "bass": 0, "gain": 1.1, "win": "David", "rate": "+20%", "pitch": 1.05},
+  "Passer-by": {"mix": {"af_sarah": 0.7, "af_bella": 0.3}, "lang": "en-us", "speed": 1.14, "kpitch": 1.04, "bass": 0, "gain": 1.15, "win": "Zira", "rate": "+16%", "pitch": 1.05},
+  "Chauffeur": {"mix": {"bm_lewis": 0.7, "bm_george": 0.3}, "lang": "en-gb", "speed": 0.97, "kpitch": 0.97, "bass": 2, "gain": 1.05, "win": "David", "rate": "-2%", "pitch": 0.92},
   "Harmz": {"mix": {"am_fenrir": 0.55, "am_onyx": 0.45}, "lang": "en-us", "speed": 1.0, "kpitch": 0.95, "bass": 3, "gain": 1.1, "win": "Mark", "rate": "+4%", "pitch": 0.86},
   "Sunny": {"mix": {"hm_omega": 0.6, "am_puck": 0.4}, "lang": "en-gb", "speed": 1.1, "kpitch": 1.02, "bass": 0, "gain": 1.05, "win": "David", "rate": "+16%", "pitch": 1.1},
   "SL Cleaner": {"mix": {"hm_psi": 0.7, "am_echo": 0.3}, "lang": "en-gb", "speed": 1.1, "kpitch": 1.05, "bass": -1, "gain": 1.05, "win": "Mark", "rate": "+20%", "pitch": 1.13},
@@ -20,6 +23,7 @@
   ["Harmz", "You want some?"], ["Harmz", "Stay down, bro."], ["Harmz", "That is what the gym is for."], ["Harmz", "Good night."],
   ["Harmz", "Oh yes. I am driving a tank."], ["Harmz", "How hard can flying be?"], ["Harmz", "Harvest season."], ["Harmz", "Next stop, wherever I like."], ["Harmz", "The patka is wet. Great."],
   ["Harmz", "Bird down."], ["Harmz", "Say cheese, Yahu."], ["Harmz", "That was the last one. Sleep well, Yahu."], ["Harmz", "Who is this guy?"], ["Harmz", "Something is beeping up there."],
-  ["Harmz", "That hits the spot."], ["Harmz", "Looking sharp."], ["Harmz", "Beautiful day for bad decisions."], ["Harmz", "Quiet tonight."], ["Harmz", "Ow. That was on purpose."], ["Harmz", "Post it. They will believe anything."], ["Harmz", "Easy money."], ["Harmz", "Dubai. I look like I belong here."]
+  ["Harmz", "That hits the spot."], ["Harmz", "Looking sharp."], ["Harmz", "Beautiful day for bad decisions."], ["Harmz", "Quiet tonight."], ["Harmz", "Ow. That was on purpose."], ["Harmz", "Post it. They will believe anything."], ["Harmz", "Easy money."], ["Harmz", "Dubai. I look like I belong here."],
+  ["Shopkeeper", "Take it! Take all of it!"], ["Shopkeeper", "Okay, okay! Easy!"], ["Shopkeeper", "I just work here, man!"], ["Shopkeeper", "Please, the till is open!"], ["Shopkeeper", "You already took everything!"], ["Passer-by", "Stop! That is my bag!"], ["Passer-by", "Hey! Somebody stop that thief!"], ["Passer-by", "My bag! Thief! Thief!"], ["Passer-by", "You are a legend. Here, take this."], ["Passer-by", "My whole life is in there. Thank you!"], ["Passer-by", "I thought nobody would help. Thank you!"], ["Chauffeur", "She is right there, sir. The keys are in."], ["Chauffeur", "Your Monarch, sir."], ["Chauffeur", "Mr Harmz? Your car is right here. The city is yours."]
  ]
 }

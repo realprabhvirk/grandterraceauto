@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { dentCar } from '../vehicles/dents.js';
 import { damageCar, repairCar, updateCarDamage, BURN_TIME } from './carDamage.js';
-import { DAMAGE, WRECK, impactDamage, propDamage } from './damageConfig.js';
+import { DAMAGE, WRECK, THROW, impactDamage, propDamage } from './damageConfig.js';
 
 const REGEN_DELAY = 20, REGEN_RATE = 0.5;
 
@@ -49,6 +49,12 @@ export function createCombat({ dolls = null, controls, vehicles, traffic, peds, 
     st.hp = Math.max(0, st.hp - n);
     st.lastHit = st.t;
     if (st.hp <= 0) knockOut(why);
+  }
+
+  /** Nothing holds you on a bike: a hard crash sends you over the bars at the speed you had. */
+  function throwRider(c, v, speed) {
+    const p = c.position, yaw = c.body.yaw(), l = Math.hypot(v.x, v.z) || 1, ch = controls.player.character; controls.respawnAt({ x: p.x + v.x / l * 0.5, y: p.y + 0.55, z: p.z + v.z / l * 0.5 }, yaw); ch.root.visible = true;
+    dolls.start(ch, { vel: { x: v.x * 0.8, y: 2.6 + speed * 0.09, z: v.z * 0.8 }, spin: { x: v.z / l * 5, y: (Math.random() - 0.5) * 3, z: -v.x / l * 5 }, tag: 'player' }); st.tumble = { t: 0 }; damagePlayer(Math.min(THROW.most, (speed - THROW.from) * THROW.hurt + 6), 'fall');
   }
 
   function knockOut() {
@@ -129,7 +135,7 @@ export function createCombat({ dolls = null, controls, vehicles, traffic, peds, 
         k.cd -= dt;
         if (k.cd > 0 && dv >= DAMAGE.minSpeed * 0.5) k.cd = DAMAGE.cooldown; // still grinding along: same collision
         if (!k.open && k.cd <= 0 && dv >= DAMAGE.minSpeed) {
-          k.open = true; k.t = 0; k.peak = 0; k.contact = null; k.reason = 'no contact';
+          k.open = true; k.t = 0; k.v0 = { ...k.prev }; k.peak = 0; k.contact = null; k.reason = 'no contact';
           // Another car right here? Then it's car-vs-car: relative speed, half damage.
           const p = c.position;
           k.other = null; let bd = DAMAGE.carNear;
@@ -160,6 +166,7 @@ export function createCombat({ dolls = null, controls, vehicles, traffic, peds, 
             damageCar(c, dmg); { const N = k.contact.normal, hard = Math.min(1, Math.max(0, (speed - 4) / 20)); dentCar(c, { x: -N[0], y: 0, z: -N[2] }, k.contact.at, hard, !carHit); if (carHit) dentCar(k.other, { x: N[0], y: 0, z: N[2] }, k.contact.at, hard); }
             ring(damageLog, { t: +st.t.toFixed(2), car: c.type, player: c === active, dmg: +dmg.toFixed(2), speed: +speed.toFixed(1), dv: +k.peak.toFixed(2), kmh: +(Math.abs(c.body.state.speed) * 3.6).toFixed(0), normal: k.contact.normal, tag: k.contact.tag, pos: [c.position.x, c.position.y, c.position.z].map((q) => +q.toFixed(1)) });
             if (carHit && !k.other.body?.body) { damageCar(k.other, dmg); if (k.other.isPolice && c === active) emit('policeDamaged', { car: k.other }); }
+            if (c === active && c.cfg.pose === 'moto' && speed > THROW.from && dolls && controls.mode === 'drive') throwRider(c, k.v0, speed);
             if (c === active) { audio.crash(Math.min(1, (speed - 3) / 18)); c.crashShake = Math.min(1, 0.25 + dmg / 8); controls.chase.shake?.(Math.min(0.8, dmg / 10)); }
           }
         }
@@ -187,7 +194,7 @@ export function createCombat({ dolls = null, controls, vehicles, traffic, peds, 
       if (st.tumble) {
         const pl = controls.player, d = pl.character.limp, T = st.tumble; T.t += dt; pl.state.lockT = Math.max(pl.state.lockT, 0.15);
         const moved = T.at && Math.hypot(pl.position.x - T.at.x, pl.position.z - T.at.z) > 2.5; // somebody put him elsewhere (a mission, a respawn): that wins
-        if (!d || st.ko || mode !== 'walk' || moved) { if (d && !st.ko) d.drop(); st.tumble = null; }
+        if (!d || st.ko || controls.mode !== 'walk' || moved) { if (d && !st.ko) d.drop(); st.tumble = null; }
         else if (d.phase === 'limp') { const h = d.hips, g = world.physics.groundAt(h.x, h.z), y = Math.max(g, h.y - 0.9), yaw = pl.state.yaw; pl.teleport({ x: h.x, y: Math.abs(h.y - g) < 1.6 ? g : y, z: h.z }, yaw); if (T.t > 1.1 && (d.still || T.t > 3.6)) { const r = d.rise(pl.position.y + 0.02), keep = pl.state.yaw; pl.teleport({ x: r.x, y: pl.position.y, z: r.z }, r.yaw); pl.state.yaw = keep; } T.at = { x: pl.position.x, z: pl.position.z }; }
         st.airTop = null;
       }

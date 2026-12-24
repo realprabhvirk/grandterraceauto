@@ -1,6 +1,7 @@
 // A car = physics (VehicleBody) + visuals (body/glass/light meshes + 4 wheel instances).
 import * as THREE from 'three';
 import { MAT } from '../art/materials.js';
+import { modelGeometry } from '../art/assets.js';
 import { CAR_MAT } from './carMaterials.js';
 import { buildCarGeometry, spoilerMesh } from './carModels.js';
 import { setWheelStyle, wheelStyle, WHEEL_STYLES } from './wheels.js';
@@ -48,6 +49,7 @@ export class Car {
     this.headMesh = mk(g.head, CAR_MAT.headOff, false);
     this.tailMesh = mk(g.tail, CAR_MAT.tailOff, false);
     this.revMesh = mk(g.reverse, CAR_MAT.revOff, false);
+    if (spawn.cfg.fork) { const F = spawn.cfg.fork; this.fork = mk(modelGeometry(F.id, { paint: spawn.paint }), MAT.solid); this.fork.position.set(...F.at); }
     if (this.hero) this.model.add(this.spoiler = spoilerMesh(spawn.cfg, spawn.paint));
     registerCar({ contact: spawn.cfg.contact, group: this.group, paint: this.paintMesh, glass: this.glassMesh, lamps: [this.headMesh, this.tailMesh], rev: this.revMesh, noRev: !!g.reverse.userData.empty, grounded: () => this.sleeping || this.body.state.grounded > 0 });
 
@@ -97,6 +99,13 @@ export class Car {
     this.beams.visible = lit;
   }
 
+  /** A bike leans into the corner as far as the speed asks for, rests on its stand when parked, and turns its fork. */
+  leanInto() {
+    const b = this.body, w = b.body.angvel(), v = b.state.speed, riding = this === Car.ridden, want = riding ? Math.max(-this.cfg.lean, Math.min(this.cfg.lean, Math.atan(v * w.y / 9.81) * 1.05 + (Math.abs(v) < 1.2 ? 0.1 : 0))) : 0.17;
+    this.leanNow = (this.leanNow ?? 0.17) + (want - (this.leanNow ?? 0.17)) * 0.13; this.model.rotation.z = -this.leanNow;
+    if (this.fork) { const s = riding ? (b.steer || 0) * (1.3 - Math.min(0.6, Math.abs(v) / 30)) : 0.28, r = this.cfg.fork.rake; this.fork.quaternion.setFromAxisAngle(X, r).multiply(_q.setFromAxisAngle(Y, s)).multiply(_q2.setFromAxisAngle(X, -r)); }
+  }
+
   /** Copy physics transform to the meshes + wheels, update light states. */
   sync(alpha = 1) {
     const b = this.body.body;
@@ -113,6 +122,7 @@ export class Car {
     }
     if (!this.renderPos) this.renderPos = new THREE.Vector3();
     this.renderPos.copy(this.group.position);
+    if (this.cfg.two) this.leanInto();
     this.group.updateMatrixWorld(true);
     const st = this.body.state;
     this.tailMesh.material = st.braking || this.body.parked && this.driver ? CAR_MAT.tailBrake : this.lights ? CAR_MAT.tailRun : CAR_MAT.tailOff;
@@ -121,15 +131,16 @@ export class Car {
     const cfg = this.cfg;
     if (cfg.noWheels) return;
     for (let i = 0; i < 4; i++) {
-      const w = this.body.wheel(i);
-      const [cx, cy, cz] = w.conn;
-      _p.set(cx, cy - w.susp, cz).applyMatrix4(this.group.matrixWorld); // wheel centre
+      const w = this.body.wheel(i), two = cfg.two;
+      if (two && i % 2) { _m.makeScale(0, 0, 0); this.wheels.mesh.setMatrixAt(this.wheels.offset + i, _m); continue; }
+      const [cx0, cy, cz] = w.conn, cx = two ? 0 : cx0;
+      if (two) _p.set(0, cy - w.susp - this.model.position.y, cz - this.model.position.z).applyMatrix4(this.model.matrixWorld); else _p.set(cx, cy - w.susp, cz).applyMatrix4(this.group.matrixWorld); // wheel centre
       const right = cx < 0;
-      _q.copy(this.group.quaternion).multiply(_q2.setFromAxisAngle(Y, w.steer));
+      _q.copy(this.group.quaternion); if (two) _q.multiply(this.model.quaternion); _q.multiply(_q2.setFromAxisAngle(Y, w.steer));
       if (right) _q.multiply(_q2.setFromAxisAngle(Y, Math.PI));
       _q.multiply(_q2.setFromAxisAngle(X, right ? w.spin : -w.spin));
       const r = cfg.radii ? cfg.radii[i < 2 ? 0 : 1] : cfg.wheelR;
-      _s.set(cfg.wheelW, r, r);
+      _s.set(cfg.wheelWs ? cfg.wheelWs[i < 2 ? 0 : 1] : cfg.wheelW, r, r);
       _m.compose(_p, _q, _s);
       this.wheels.mesh.setMatrixAt(this.wheels.offset + i, _m);
     }

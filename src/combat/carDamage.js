@@ -6,7 +6,6 @@
 import * as THREE from 'three';
 import { breakWindows, undent } from '../vehicles/dents.js';
 
-const FLAME = new THREE.MeshBasicMaterial({ color: '#ff7a2a', transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
 
 function ensure(car) {
   if (car.dmg) return car.dmg;
@@ -14,11 +13,6 @@ function ensure(car) {
   const col = car.paintMesh.geometry.attributes.color;
   const d = car.dmg = { orig: col.array.slice(), shade: 1, smokeT: 0, wreckT: 0, burnT: 0, parts: new THREE.Group(), zf };
   const flames = new THREE.Group();
-  for (const dx of [-0.25, 0.2]) {
-    const f = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.6, 6).translate(0, 0.3, 0), FLAME);
-    f.position.set(dx, c.belt + 0.02, zf - 0.6);
-    flames.add(f);
-  }
   flames.visible = false;
   d.parts.add(flames);
   Object.assign(d, { flames });
@@ -70,8 +64,9 @@ export function updateCarDamage(car, dt, particles) {
   if (h <= 0) d.burnT += dt;
   const burning = h <= 0 && d.burnT < BURN_TIME;
   d.flames.visible = (h > 0 && h < 20) || burning;
-  if (burning) d.flames.children.forEach((f) => { f.scale.y = 1.6; });
-  if (d.flames.visible) d.flames.children.forEach((f, i) => f.scale.setScalar(0.8 + 0.35 * Math.sin(performance.now() * 0.02 + i * 2)));
+  if (d.flames.visible && particles?.flame && (d.fireT = (d.fireT || 0) - dt) <= 0) { // real fire: licking out of the bonnet, then through the whole cabin
+    d.fireT = burning ? 0.035 : 0.07; car.model.updateMatrixWorld(true); const c = car.cfg, in_ = burning && Math.random() < 0.55; particles.flame(new THREE.Vector3((Math.random() - 0.5) * c.W * 0.6, c.belt + (in_ ? 0.15 : 0.02), in_ ? (Math.random() - 0.6) * c.L * 0.35 : d.zf - 0.35 - Math.random() * 0.6).applyMatrix4(car.model.matrixWorld), burning ? 1.15 : 0.7);
+  }
   if (h < 50 && (h > 0 || d.burnT < BURN_TIME + 6)) {
     d.smokeT -= dt;
     if (d.smokeT <= 0 && particles) {

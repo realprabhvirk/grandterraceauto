@@ -5,7 +5,8 @@ import * as THREE from 'three';
 import { MAT } from '../art/materials.js';
 import { CAR_MAT } from '../vehicles/carMaterials.js';
 import { buildCarGeometry } from '../vehicles/carModels.js';
-import { setWheelStyle, wheelStyle } from '../vehicles/wheels.js';
+import { WHEEL_STYLES, setWheelStyle, wheelStyle } from '../vehicles/wheels.js';
+import { modelGeometry } from '../art/assets.js';
 import { registerCar } from '../vehicles/vehicleView.js';
 import { G_CAR } from '../physics/physicsWorld.js';
 import { registerDriver } from '../vehicles/drivers.js';
@@ -34,7 +35,7 @@ export class TrafficCar {
     this.group = new THREE.Group();
     this.group.name = `traffic-${id}`;
     this.model = new THREE.Group();
-    this.model.position.y = 0.04;
+    this.model.position.y = 0.04; this.model.position.z = cfg.zShift || 0;
     this.group.add(this.model);
     const mk = (geo, mat, shadow = true) => { const m = new THREE.Mesh(geo, mat); m.castShadow = shadow; m.receiveShadow = true; this.model.add(m); return m; };
     this.paintMesh = mk(g.paint, MAT.solid);
@@ -43,7 +44,8 @@ export class TrafficCar {
     this.headMesh = mk(g.head, CAR_MAT.headOff, false);
     this.tailMesh = mk(g.tail, CAR_MAT.tailOff, false);
     const rev = mk(g.reverse, CAR_MAT.revOff, false);
-    setWheelStyle(wheels, wheelOffset, wheelStyle(type));
+    setWheelStyle(wheels, wheelOffset, cfg.wheelStyle ? WHEEL_STYLES.indexOf(cfg.wheelStyle) : wheelStyle(type));
+    if (cfg.fork) { this.fork = mk(modelGeometry(cfg.fork.id, { paint }), MAT.solid); this.fork.position.set(...cfg.fork.at); }
     registerCar({ group: this.group, paint: this.paintMesh, glass: glassMesh, lamps: [this.headMesh, this.tailMesh], rev });
     registerDriver(this, this.model);
     const wash = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 11).rotateX(-Math.PI / 2).translate(0, 0.08, g.anchors.headZ + 6.2), CAR_MAT.beam);
@@ -175,6 +177,7 @@ export class TrafficCar {
     const y = (hF + hR) / 2 + Math.sin(this.s * 1.7) * 0.006;
     this.pos.set(x, y, z);
     this.fwd.set(P0.tx, 0, P0.tz);
+    if (cfg.two) { const lean = Math.max(-0.7, Math.min(0.7, Math.atan(this.v * this.v * kappa / 9.81))); this.leanNow = (this.leanNow || 0) + (lean - (this.leanNow || 0)) * Math.min(1, dt * 5); this.model.rotation.z = -this.leanNow; this.roll = 0; }
     _e.set(this.pitch, yaw, this.roll);
     this.group.position.set(x, y, z);
     this.group.quaternion.setFromEuler(_e);
@@ -192,14 +195,15 @@ export class TrafficCar {
     const cfg = this.cfg;
     this.spin += (this.v * dt) / cfg.wheelR;
     const pts = [[cfg.track / 2, cfg.wheelBase / 2], [-cfg.track / 2, cfg.wheelBase / 2], [cfg.track / 2, -cfg.wheelBase / 2], [-cfg.track / 2, -cfg.wheelBase / 2]];
-    pts.forEach(([wx, wz], i) => {
-      _p.set(wx, cfg.wheelR + 0.04, wz).applyMatrix4(this.group.matrixWorld);
+    pts.forEach(([wx0, wz], i) => {
+      if (cfg.two && i % 2) { _m.makeScale(0, 0, 0); this.wheels.setMatrixAt(this.wheelOffset + i, _m); return; }
+      const wx = cfg.two ? 0 : wx0; if (cfg.two) _p.set(0, (cfg.radii?.[i < 2 ? 0 : 1] ?? cfg.wheelR), wz).applyMatrix4(this.model.matrixWorld); else _p.set(wx, cfg.wheelR + 0.04, wz).applyMatrix4(this.group.matrixWorld);
       const right = wx < 0;
-      _q.copy(this.group.quaternion);
+      _q.copy(this.group.quaternion); if (cfg.two) _q.multiply(this.model.quaternion);
       if (i < 2) _q.multiply(_q2.setFromAxisAngle(Y, this.steer));
       if (right) _q.multiply(_q2.setFromAxisAngle(Y, Math.PI));
       _q.multiply(_q2.setFromAxisAngle(X, right ? -this.spin : this.spin));
-      _s.set(cfg.wheelW, cfg.wheelR, cfg.wheelR);
+      const wr = cfg.radii?.[i < 2 ? 0 : 1] ?? cfg.wheelR; _s.set(cfg.wheelWs?.[i < 2 ? 0 : 1] ?? cfg.wheelW, wr, wr);
       _m.compose(_p, _q, _s);
       this.wheels.setMatrixAt(this.wheelOffset + i, _m);
     });

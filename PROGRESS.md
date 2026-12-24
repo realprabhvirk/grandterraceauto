@@ -11,6 +11,21 @@ Timestamped log of the autonomous Phase 1 build.
 
 ## CODEX LOG
 
+### 25 Dec 2026 - Task 023.13 (Claude): businesses to buy, umbrellas, voices for the street
+- **Businesses** (story/property.js): seven boards in town. E twice buys; each pays every midnight ($620 to $4,200 a day). Spray N Pray makes resprays
+  free, Terrace Taxis makes taxis free. Saved with the story, green on the map.
+- **Rain**: about a third of the people put umbrellas up, the others hurry; trees and grass toss in the wind.
+- **Voices** (Kokoro, 77 lines): shopkeepers, passers-by and the chauffeur speak. Harmz still only in the Dubai film.
+
+### 25 Dec 2026 - Task 023.12 (Claude): motorbikes, riders and supercars in traffic, bag snatchers, real fire
+- **Kurrawa R9** (vehicleTypes `moto`, models tools/blender/rides.py `ride.moto*`, `wheel.moto`): a sports bike outside 62 and seven round town. It
+  leans up to 47 degrees, the fork turns with the bars, 0-100 in 3 s. Physics keeps it upright (`two`), the lean is drawn (car.js leanInto).
+  A crash above 25 km/h throws the rider off as a ragdoll (combat.js throwRider, damageConfig THROW).
+- **Traffic**: six more cars: dark saloons, a supercar, a hypercar and two motorbikes with riders (drivers.js poses a second set of people).
+- **Encounters** (story/encounters.js): every few minutes a bag snatcher runs past. Knock him down, pick up the bag, bring it back ($120-260) or keep it.
+- **Fire**: burning cars show real flames from the smoke system instead of two cones.
+- New tests: `mototest`, `crimetest snatch`.
+
 ### 25 Dec 2026 - Task 023.11 (Claude): ragdolls, exploding wrecks, panic, bystanders, livelier shops
 - **Ragdolls** (physics/ragdoll.js): people who are run over, shot, knocked out or blown up become eleven jointed bodies (knee and elbow limits, cones
   elsewhere), tumble over bonnets and come to rest, then the lying pose melts back into the animation as they get up. Walkers, officers, soldiers and

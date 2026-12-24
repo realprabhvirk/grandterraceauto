@@ -4,9 +4,9 @@ import { sampleLane } from './laneGraph.js';
 
 export const TAXI = { base: 8, perMetre: 0.035, cruise: 58 / 3.6, hailRange: 150, stopFar: 4.5, wait: 25, camera: 8.2, minTrip: 45, skipFade: 0.7, spawn: [48, 85] }; // $; $ per metre; m/s; m; m; s a hailed taxi waits
 
-export function createTaxiRide({ controls, traffic, police, nav, wallet, hud, wanted, clock, audio, combat }) {
+export function createTaxiRide({ world, controls, traffic, police, nav, wallet, hud, wanted, clock, audio, combat }) {
   const P = controls.player, input = controls.input, taxis = traffic.service.taxis || [], lanes = traffic.graph.lanes, st = { ride: null, hail: null, trips: 0, last: null }, _p = {};
-  const pos = (t) => t.pos, free = (t) => traffic.cars.includes(t) && !t.dead && !t.suspended, fare = (m) => Math.round(TAXI.base + m * TAXI.perMetre);
+  const pos = (t) => t.pos, free = (t) => traffic.cars.includes(t) && !t.dead && !t.suspended, fare = (m) => (world.property?.owns('taxi') ? 0 : Math.round(TAXI.base + m * TAXI.perMetre));
   const release = (t) => { if (!t) return; t.pickExit = t.pickBranch = t.extraTarget = null; t.cruise = t.cruise0 ?? t.cruise; t.busy = false; };
   /** Brake to stand still `left` metres on. */
   const stopIn = (left) => (left < 0.6 ? 0 : Math.sqrt(2 * 2.4 * Math.max(0, left - 0.4)));
@@ -39,8 +39,8 @@ export function createTaxiRide({ controls, traffic, police, nav, wallet, hud, wa
     hud.message(wp.label ? `To ${wp.label}` : 'On the way', 2.6); hud.note?.(`Fare $${cost}  \u00b7  E skip the ride  \u00b7  F get out`, 5);
   }
   function alight(full) {
-    const r = st.ride; if (!r) return; const t = r.t, p = t.pos, f = t.fwd; st.ride = null; const share = full ? 1 : Math.min(1, Math.max(0.25, r.done / r.m || 0)), pay = Math.max(TAXI.base, Math.round(r.cost * share)); wallet.add(-pay); st.trips++; st.last = { pay, full };
-    P.state.riding = false; P.character.root.visible = true; P.state.dist = Math.min(r.dist, 5); controls.respawnAt({ x: p.x + f.z * 2.7, y: p.y + 0.1, z: p.z - f.x * 2.7 }, Math.atan2(f.x, f.z)); if (r.first) P.setFirstPerson(true); if (full) nav.clear?.(); hud.message(`$${pay} for the taxi`, 2.4); t.extraTarget = () => (r.gone > 2 ? Infinity : 0); r.gone = 0; st.off = r;
+    const r = st.ride; if (!r) return; const t = r.t, p = t.pos, f = t.fwd; st.ride = null; const share = full ? 1 : Math.min(1, Math.max(0.25, r.done / r.m || 0)), pay = r.cost ? Math.max(TAXI.base, Math.round(r.cost * share)) : 0; wallet.add(-pay); st.trips++; st.last = { pay, full };
+    P.state.riding = false; P.character.root.visible = true; P.state.dist = Math.min(r.dist, 5); controls.respawnAt({ x: p.x + f.z * 2.7, y: p.y + 0.1, z: p.z - f.x * 2.7 }, Math.atan2(f.x, f.z)); if (r.first) P.setFirstPerson(true); if (full) nav.clear?.(); hud.message(pay ? `$${pay} for the taxi` : 'Your own taxi', 2.4); t.extraTarget = () => (r.gone > 2 ? Infinity : 0); r.gone = 0; st.off = r;
   }
   for (const t of taxis) controls.interact.register({ id: `${t.id}-ride`, key: 'E', range: 4.2, enabled: () => !st.ride && free(t) && t.v < 1.2 && !wanted.stars && P.position.x < 4000, position: () => pos(t), label: () => (nav.waypoint ? 'Press E to take the taxi' : 'Press E to take a taxi (set a waypoint first)'), action: () => board(t) });
 

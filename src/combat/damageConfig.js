@@ -5,6 +5,8 @@
 //   cooldown. Smoke (<50) / fire (<20) thresholds live in carDamage.js and are unchanged.
 /** A wreck that has burnt out blows up: seconds after the fire took the engine, reach (m), damage in the middle. */
 export const WRECK = { fuse: 7.6, reach: 7, power: 62 };
+/** Thrown off a motorbike: from this crash speed (m/s), damage per m/s above it, at most. */
+export const THROW = { from: 7, hurt: 2.4, most: 55 };
 export const DAMAGE = {
   armour: { max: 100, price: 400, share: 0.85 }, // body armour from Barrel & Bolt takes this share of a hit while it lasts
   refSpeed: 25,        // m/s (90 km/h)

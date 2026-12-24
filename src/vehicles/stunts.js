@@ -21,7 +21,7 @@ export function createStunts({ world, controls, wallet, hud }) {
     const all = first && done.size === jumps.length, pay = first ? C.first : C.again;
     wallet.add(pay + (all ? C.all : 0));
     hud.message(all ? `Every stunt jump done  $${pay + C.all}` : `${first ? 'Unique stunt bonus' : 'Stunt jump'}  $${pay}`, 4, '#7fce86');
-    hud.note?.(`Distance ${far.toFixed(0)} m    Height ${a.high.toFixed(1)} m${spin ? `    Spin ${spin}\u00b0` : ''}    Jumps ${done.size} / ${jumps.length}`, 4);
+    hud.note?.([`${far.toFixed(0)} m far`, `${a.high.toFixed(1)} m high`, spin && `${spin}\u00b0 spin`, `jump ${done.size} of ${jumps.length}`].filter(Boolean).join('  \u00b7  '), 4);
   }
 
   return {

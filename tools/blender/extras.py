@@ -151,5 +151,10 @@ def spray_door(L):
     P = Part(); n = (20, 10, 5)[L]
     for k in range(n): y = 3.9 * k / n; bx(P, -2.6, 2.6, y + .01, y + 3.9 / n, -.03 - .02 * (k % 2), .03, '#b9bfc2@paintedmetal')
     bx(P, -2.6, 2.6, 0, .12, -.07, .07, '#c8322a@paintedmetal'); return P
-put('ex.spray', spray, dict(ao=.8, ao_dist=1.2, rays=20, ground=0)); put('ex.spray.door', spray_door); put('ex.ramp', ramp); put('ex.rail', rail); put('ex.roll', roll); put('ex.stand', stand); [put(f'ex.rock{k}', rock(k)) for k in range(3)]; put('ex.log', log); put('ex.trough', trough); put('ex.cafe', cafe); put('ex.cafe2', lambda L: cafe(L, '#1f6b5a')); put('ex.planter', planter); put('ex.flag', flag, {}); put('ex.sculpture', sculpture, angle=45); put('ex.cart', cart); put('ex.bikerack', bikerack); put('ex.bbq', bbq); put('ex.surf', surf); put('ex.towels', towels); put('ex.castle', castle); put('ex.skip', bins)
+def board(L, txt, col):
+    """Estate agent's board: two posts, a white panel with a coloured band and a word on both sides."""
+    P = Part(); b = lambda v: BV(L, v); [P.box((.07, 1.75, .07), (x, .875, 0), WOOD, b(.008)) for x in (-.62, .62)]; P.box((1.36, .80, .045), (0, 1.28, 0), '#f6f2e8@paintedmetal', b(.01)); P.box((1.36, .16, .05), (0, 1.60, 0), col + '@paintedmetal', b(.01)); P.box((1.0, .05, .05), (0, 1.02, 0), col + '@paintedmetal')
+    for s in (1, -1): V, F = letters(txt, .20 if len(txt) > 5 else .34); M = turn(0 if s > 0 else math.pi); q = Part(); q.add([(x, y + 1.21, .028) for x, y in V], F, col + '@plain!', False); P.merge(q, M)
+    return P
+put('ex.forsale', lambda L: board(L, 'FOR SALE', '#c8322a')); put('ex.sold', lambda L: board(L, 'SOLD', '#1f7a4a')); put('ex.spray', spray, dict(ao=.8, ao_dist=1.2, rays=20, ground=0)); put('ex.spray.door', spray_door); put('ex.ramp', ramp); put('ex.rail', rail); put('ex.roll', roll); put('ex.stand', stand); [put(f'ex.rock{k}', rock(k)) for k in range(3)]; put('ex.log', log); put('ex.trough', trough); put('ex.cafe', cafe); put('ex.cafe2', lambda L: cafe(L, '#1f6b5a')); put('ex.planter', planter); put('ex.flag', flag, {}); put('ex.sculpture', sculpture, angle=45); put('ex.cart', cart); put('ex.bikerack', bikerack); put('ex.bbq', bbq); put('ex.surf', surf); put('ex.towels', towels); put('ex.castle', castle); put('ex.skip', bins)
 pk.save()

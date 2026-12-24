@@ -2,6 +2,7 @@
 // car, the parked cars (which they swing out around) and the walking player on the road.
 import * as THREE from 'three';
 import { CAR_TYPES } from '../vehicles/carTypes.js';
+import { VEHICLE_TYPES } from '../vehicles/vehicleTypes.js';
 import { createWheelInstances } from '../vehicles/wheels.js';
 import { PALETTE } from '../art/palette.js';
 import { buildLaneGraph, sampleLane } from './laneGraph.js';
@@ -13,6 +14,8 @@ import { buildTrafficLights } from './trafficLights.js';
 import { addServiceVehicles, SERVICE_COUNT } from './serviceVehicles.js';
 import { addFarmTraffic } from '../rural/farmTraffic.js';
 import { FARM_TRAFFIC_COUNT } from '../rural/farmTrafficConfig.js';
+/** Extra traffic: type (vehicleTypes.js), colour, cruising speed km/h. */
+const EXTRAS = [['saloon', '#15171b', 46], ['moto', '#2456c8', 50], ['supercar', '#e2711d', 52], ['saloon', '#d9dcdd', 42], ['moto', '#c8281f', 47], ['hypercar', '#e9e6de', 50]];
 export const PATROL_CRUISERS = 2; // traffic cops cruising the motorway / ring road at the limit
 
 const COUNT = 14; // 6 start on Grand Terrace, the rest spread over the town + downtown grid
@@ -22,7 +25,7 @@ export function createTraffic({ scene, physics, world, vehicles, audio, count = 
   const rng = makeRng(4646);
   const graph = buildLaneGraph(world.network);
   const lights = world.town ? buildTrafficLights({ scene, plan: world.town.plan, graph, physics, terrain: world.terrain }) : null;
-  const wheels = createWheelInstances((count + PATROL_CRUISERS + SERVICE_COUNT + FARM_TRAFFIC_COUNT) * 4).mesh;
+  const wheels = createWheelInstances((count + PATROL_CRUISERS + SERVICE_COUNT + FARM_TRAFFIC_COUNT + EXTRAS.length) * 4).mesh;
   wheels.name = 'traffic-wheels';
   scene.add(wheels);
   const types = ['sedan', 'hatch', 'suv', 'ute', 'hatch', 'sedan'];
@@ -53,6 +56,11 @@ export function createTraffic({ scene, physics, world, vehicles, audio, count = 
   });
   const service = world.town ? addServiceVehicles({ cars, graph, physics, scene, wheels, world, rng: rng.fork(500), startIndex: count + PATROL_CRUISERS }) : { buses: [], taxis: [], vans: [] };
   const farmUtes = addFarmTraffic({ cars, graph, physics, scene, wheels, world, startIndex: count + PATROL_CRUISERS + SERVICE_COUNT });
+  // A bit of everything: dark saloons, the odd supercar, people on motorbikes.
+  EXTRAS.forEach(([type, paint, kmh], k) => {
+    const lane = townLanes[(k * 23 + 5) % townLanes.length], i = count + PATROL_CRUISERS + SERVICE_COUNT + FARM_TRAFFIC_COUNT + k; if (!lane) return;
+    cars.push(new TrafficCar({ id: `traffic-x${k}`, type, cfg: VEHICLE_TYPES[type], paint, lane, s: lane.len * 0.35, cruise: kmh / 3.6, physics, scene, wheels, wheelOffset: i * 4, terrain: world.terrain, rng: rng.fork(900 + k) }));
+  });
   const honk = (car) => audio.honk?.(car.pos);
   /** Take a traffic car off the road (carjacked: replaced by a drivable copy). */
   function removeCar(c) {

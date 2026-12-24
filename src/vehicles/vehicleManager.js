@@ -34,7 +34,7 @@ export function createVehicles({ physics, scene, world }) {
     wet: 0, // how wet the ground is (weather.js): less grip
     cars, surfaceAt, kindAt,
     get active() { return active; },
-    setActive(car) { active = car; if (!car) input = null; },
+    setActive(car) { active = car; Car.ridden = car; if (!car) input = null; },
     setInput(i) { input = i; },
     /** Fixed-step physics for every car (call after the controls set this step's input). */
     fixedUpdate(dt) {

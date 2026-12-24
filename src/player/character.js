@@ -185,6 +185,9 @@ export function createCharacter(outfit = PLAYER_OUTFIT, { shadow = true, name = 
       case 'atv': { // on a quad bike: weight forward, elbows out, hands on the grips, feet on the pegs
         const A = ATV; p.torsoX = A[0]; p.headX = -A[0] * 0.8; p.lsx = p.rsx = A[1]; p.lsz = A[2]; p.rsz = -A[2]; p.lex = p.rex = A[3]; p.lhx = p.rhx = -1.02; p.lhz = 0.4; p.rhz = -0.4; p.lkx = p.rkx = 1.3; p.torsoZ = s.steer * 0.14; p.headY = s.steer * 0.3; p.lsx += s.steer * 0.12; p.rsx -= s.steer * 0.12; return p;
       }
+      case 'moto': { // tucked in behind the screen, knees against the tank, feet back on the pegs
+        p.torsoX = 0.86; p.headX = -0.62; p.lsx = p.rsx = -1.24; p.lsz = 0.16; p.rsz = -0.16; p.lex = p.rex = -0.5; p.lhx = p.rhx = -1.0; p.lhz = 0.24; p.rhz = -0.24; p.lkx = p.rkx = 1.72; p.headY = s.steer * 0.35; p.headZ = 0; return p;
+      }
       case 'helm': { p.lsx = p.rsx = -0.95; p.lsz = 0.1; p.rsz = -0.1; p.lex = p.rex = -0.6; p.headY = s.steer * 0.35; p.lhz = 0.06; p.rhz = -0.06; p.lsx += s.steer * 0.2; p.rsx -= s.steer * 0.2; return p; }
       case 'swim': { // crawl when moving, treading water when still
         const m = Math.min(1, s.speed / 2); phase += s.dt * (3 + s.speed * 1.5); const a = phase, w = Math.sin(a * 1.7); p.hipsX = 1.28 * m + 0.12; p.rootY = 0.16 * m; p.headX = -0.75 * m;
@@ -288,7 +291,7 @@ export function createCharacter(outfit = PLAYER_OUTFIT, { shadow = true, name = 
     limp: null,
     animate(s) {
       if (this.limp?.phase === 'limp') { this.limp.write(); return; }
-      const tgt = target(s);
+      const tgt = target(s); if (s.brolly) { tgt.lsx = -0.62; tgt.lsz = -0.06; tgt.lex = -2.42; } // an umbrella held up
       if (talkT > 0) { talkT -= s.dt; talkP += s.dt; const e = Math.min(1, talkT * 3); tgt.headX += (Math.sin(talkP * 8.5) * 0.05 + Math.sin(talkP * 3.1) * 0.05) * e; tgt.headY += Math.sin(talkP * 2.3) * 0.09 * e; tgt.headZ += Math.sin(talkP * 1.7) * 0.05 * e; if (!s.speed) { tgt.rsx -= (0.35 + Math.sin(talkP * 4.2) * 0.22) * e; tgt.rex -= (0.7 + Math.sin(talkP * 5.1) * 0.25) * e; } }
       const a = 1 - Math.exp(-s.dt * (s.k != null && s.action ? 42 : s.action === 'seated' ? 20 : 11));
       for (const key in cur) cur[key] += (tgt[key] - cur[key]) * a;

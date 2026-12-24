@@ -39,6 +39,8 @@ export function createParticles(scene, puffs = null) {
   return {
     smoke(pos, dark = false) { if (puffs) puffs.smoke(pos, dark); else emitIn(smoke, pos, v.set((Math.random() - 0.5) * 0.4, 1.2 + Math.random() * 0.6, (Math.random() - 0.5) * 0.4), 2.2, dark ? 0.7 : 0.5, 1.6, 0.1); },
     sparks(pos, n = 14) { for (let i = 0; i < n; i++) emitIn(spark, pos, v.set((Math.random() - 0.5) * 5, Math.random() * 4, (Math.random() - 0.5) * 5), 0.5 + Math.random() * 0.4, 1, 0, -9.8); },
+    /** Fire (needs the puffs). */
+    flame(pos, s = 1) { puffs?.flame(pos, s); },
     /** Broken windows. */
     glass(pos, n = 34) { for (let i = 0; i < n; i++) { v.set(pos.x + (Math.random() - 0.5) * 1.3, pos.y + (Math.random() - 0.5) * 0.3, pos.z + (Math.random() - 0.5) * 1.6); emitIn(shard, v.clone(), v.set((Math.random() - 0.5) * 4, Math.random() * 2.5, (Math.random() - 0.5) * 4), 0.7 + Math.random() * 0.5, 1, 0, -9.8); } },
     update(dt) { step(smoke, dt); step(spark, dt); step(shard, dt); },

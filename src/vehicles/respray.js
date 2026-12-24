@@ -15,7 +15,7 @@ export function createRespray({ scene, physics, world, controls, wanted, police,
     const col = W.createCollider(R.ColliderDesc.cuboid(2.6, 1.95, 0.08).setTranslation(d.x, y + 1.98, d.z).setRotation({ x: 0, y: Math.sin(p.yaw / 2), z: 0, w: Math.cos(p.yaw / 2) }).setCollisionGroups(G_STATIC)); col.setEnabled(false); physics.tag?.(col, 'door', 'respray');
     return { ...p, y, c, s, door, col, base: y + 0.03, light: null };
   });
-  let shop = null, car = null, night = 0; const local = (q, p) => { const dx = p.x - q.x, dz = p.z - q.z; return [dx * q.c - dz * q.s, dx * q.s + dz * q.c]; };
+  const cost = () => (world.property?.owns('spray') ? 0 : RESPRAY.price); let shop = null, car = null, night = 0; const local = (q, p) => { const dx = p.x - q.x, dz = p.z - q.z; return [dx * q.c - dz * q.s, dx * q.s + dz * q.c]; };
   /** Hissing cans: a burst of shaped noise. */
   function hiss(sec) { const ctx = audio.ctx, m = audio.master; if (!ctx || !m) return; const b = ctx.createBuffer(1, ctx.sampleRate * sec, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) { const t = i / ctx.sampleRate, on = (t % 0.62) < 0.44 ? 1 : 0.05; d[i] = (Math.random() * 2 - 1) * on; } const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = b; f.type = 'bandpass'; f.frequency.value = 5200; f.Q.value = 0.8; g.gain.value = 0.1; s.connect(f); f.connect(g); g.connect(m); s.start(); }
   const slide = (k) => { shop.door.position.y = shop.base + RESPRAY.lift * (1 - k); };
@@ -28,15 +28,15 @@ export function createRespray({ scene, physics, world, controls, wanted, police,
       if (st.phase === 'open') {
         const c = controls.mode === 'drive' ? controls.car : null; if (!c || c.cfg.air || c.cfg.boat || c.cfg.machine || !c.repaint) return; const p = c.position, q = shops.find((o) => Math.abs(o.x - p.x) < 9 && Math.abs(o.z - p.z) < 9); if (!q) { st.inside = false; return; }
         const [u, v] = local(q, p), [w, a, b] = RESPRAY.bay; if (Math.abs(u) > w || v < a || v > b) { st.inside = false; return; } if (st.inside || Math.abs(c.body.state.speed) > RESPRAY.slow) return; st.inside = true;
-        if (chased()) { hud.message('Lose the police first', 2.6, '#e5533d'); return; } if (wallet.cash < RESPRAY.price) { hud.message(`A respray is $${RESPRAY.price}`, 2.6, '#e5533d'); return; } if (st.wait > 0) return;
+        if (chased()) { hud.message('Lose the police first', 2.6, '#e5533d'); return; } if (wallet.cash < cost()) { hud.message(`A respray is $${RESPRAY.price}`, 2.6, '#e5533d'); return; } if (st.wait > 0) return;
         shop = q; car = c; st.phase = 'closing'; st.t = 0; audio.snap?.(); return;
       }
       st.t += dt; if (car && controls.car === car) car.body.body.setLinvel({ x: 0, y: car.body.body.linvel().y, z: 0 }, true); // the handbrake is on while they work
       if (st.phase === 'closing') { slide(Math.min(1, st.t / RESPRAY.door)); if (st.t >= RESPRAY.door) { shop.col.setEnabled(true); st.phase = 'work'; st.t = 0; hud.fade(true); hiss(RESPRAY.work - 0.3); } }
       else if (st.phase === 'work') {
-        if (st.t > RESPRAY.work * 0.5 && car && !st.painted) { st.painted = true; const had = wanted.stars, colours = PALETTE.cars.paints.filter((k) => k !== car.spawn.paint), paint = colours[Math.floor(Math.random() * colours.length)]; combat.repairCar(car); car.repaint(paint); wallet.add(-RESPRAY.price); if (had) { wanted.clear(true); police.reset?.(); world.crimes?.clear?.(); } st.last = { paint, had }; st.done++; }
+        if (st.t > RESPRAY.work * 0.5 && car && !st.painted) { st.painted = true; const had = wanted.stars, colours = PALETTE.cars.paints.filter((k) => k !== car.spawn.paint), paint = colours[Math.floor(Math.random() * colours.length)]; combat.repairCar(car); car.repaint(paint); wallet.add(-cost()); if (had) { wanted.clear(true); police.reset?.(); world.crimes?.clear?.(); } st.last = { paint, had }; st.done++; }
         if (st.t >= RESPRAY.work) { st.phase = 'opening'; st.t = 0; st.painted = false; shop.col.setEnabled(false); hud.fade(false); }
-      } else if (st.phase === 'opening') { slide(1 - Math.min(1, st.t / RESPRAY.door)); if (st.t >= RESPRAY.door) { st.phase = 'open'; st.wait = RESPRAY.again; hud.message(st.last?.had ? 'New colour. The police are looking for another car' : 'Good as new', 3.2, '#7fce86'); hud.note?.(`Repair and respray  $${RESPRAY.price}`, 3.2); shop = car = null; } }
+      } else if (st.phase === 'opening') { slide(1 - Math.min(1, st.t / RESPRAY.door)); if (st.t >= RESPRAY.door) { st.phase = 'open'; st.wait = RESPRAY.again; hud.message(st.last?.had ? 'New colour. The police are looking for another car' : 'Good as new', 3.2, '#7fce86'); hud.note?.(cost() ? `Repair and respray  $${cost()}` : 'On the house: you own the place', 3.2); shop = car = null; } }
       void night;
     },
   };

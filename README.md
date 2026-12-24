@@ -68,6 +68,9 @@ inspired by Woodlands Estate, Waterford QLD, built around the hero house
   - **Weather**: seeded forecast with clouds, rain and thunderstorms; wet roads mirror the city and have less grip.
   - **Crime**: hold up shops (aim at the keeper), lose the police at **Spray N Pray**; from three stars a police helicopter hunts you.
   - **Taxis**: **B** whistles for one, set a waypoint on the map, **E** gets in and skips the ride, **F** gets out.
+  - **Businesses**: look for the FOR SALE boards; they pay every midnight.
+  - **Motorbikes**: the red Kurrawa R9 stands outside 62, more are parked in town. Crash hard and you fly.
+  - **Street encounters**: chase down bag snatchers (red ! on the map).
   - **Stunt jumps**: ten yellow ramps (red ramp icons on the map); hit one fast in any car, land on the wheels.
   - **Dubai**: limousine at the airport, valets on the map (E) bring it anywhere, metro, The Eye, old souk, villas; comments move the Larp Meter.
   - **Voices**: Harmz, Sunny, SL Cleaner and others speak their lines, and Harmz comments on what he does. Recordings are in `public/voices`
@@ -220,6 +223,7 @@ See [the world plan](docs/WORLD_PLAN.md) and [street list](docs/STREETS.md).
 .\dev.cmd node scripts/flightUnit.mjs     # flight model on its own (no browser)
 .\dev.cmd node scripts/flighttest.mjs     # stealing, flying, crashing, bailing out (parts: steal fly bail crash wing land edge hide bust)
 .\dev.cmd node scripts/armytest.mjs       # garrison, fighter, missiles, flares, the army's response (parts: base steal guns flares war pilots plane foot)
+.\dev.cmd node scripts/mototest.mjs       # the motorbike: speed, lean, jumps, being thrown off
 .\dev.cmd node scripts/dolltest.mjs       # ragdolls: walkers, officers, Harmz
 .\dev.cmd node scripts/crimetest.mjs      # respray, robbery, street life, taxi, police helicopter
 .\dev.cmd node scripts/weathertest.mjs    # weather, wet roads, crash dents, windows

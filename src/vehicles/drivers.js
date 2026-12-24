@@ -8,7 +8,7 @@ import { randomOutfit, roleOutfit } from '../npc/outfits.js';
 
 export const DRIVERS = { near: 16, far: 62, cap: 32, civilians: 5 };
 const list = [], _m = new THREE.Matrix4(), _t = new THREE.Matrix4();
-let outfits = null, sets = null;
+let outfits = null, sets = null, riders = null;
 
 function wardrobe() {
   if (!outfits) { const rng = makeRng(6262); outfits = Array.from({ length: DRIVERS.civilians }, () => randomOutfit(rng)); outfits.push(roleOutfit('cop', rng)); }
@@ -41,10 +41,10 @@ function freeze(mesh, range) {
   out.setIndex(idx); return out;
 }
 
-function build(scene) {
-  sets = wardrobe().map((o, i) => {
+function build(scene, pose = 'seated') {
+  return wardrobe().map((o, i) => {
     const ch = createCharacter(o, { name: 'driver', idlePhase: 0 }), mesh = ch.root.children[0];
-    ch.animate({ dt: 1, speed: 0, grounded: true, action: 'seated', steer: 0 }); ch.root.updateMatrixWorld(true); mesh.visible = false;
+    ch.animate({ dt: 1, speed: 0, grounded: true, action: pose, steer: 0 }); ch.root.updateMatrixWorld(true); mesh.visible = false;
     return [1, 2].map((l) => {
       const m = new THREE.InstancedMesh(freeze(mesh, mesh.geometry.userData.lods[l]), MAT.instanced, DRIVERS.cap);
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.receiveShadow = true; m.count = 0; m.name = `drivers-${i}-${l}`; scene.add(m); return m;
@@ -53,14 +53,14 @@ function build(scene) {
 }
 
 export function updateDrivers(scene, eye, zoom) {
-  if (!sets) build(scene);
-  for (const s of sets) for (const m of s) m.count = 0;
+  if (!sets) sets = build(scene); if (!riders && list.some(({ t }) => t.cfg.pose === 'moto')) riders = build(scene, 'moto');
+  for (const s of [...sets, ...(riders || [])]) for (const m of s) m.count = 0;
   for (const { t, model, k } of list) {
     if (t.dead || !model.parent?.visible || !model.parent.parent) continue;
     const d = Math.hypot(t.pos.x - eye.x, t.pos.z - eye.z) * zoom; if (d > DRIVERS.far) continue;
-    const m = sets[k][d < DRIVERS.near ? 0 : 1]; if (m.count >= DRIVERS.cap) continue;
+    const m = (t.cfg.pose === 'moto' ? riders : sets)[k][d < DRIVERS.near ? 0 : 1]; if (m.count >= DRIVERS.cap) continue;
     const [x, y, z] = t.cfg.seat; model.updateWorldMatrix(true, false);
     m.setMatrixAt(m.count++, _m.multiplyMatrices(model.matrixWorld, _t.makeTranslation(x, y, z)));
   }
-  for (const s of sets) for (const m of s) { m.visible = m.count > 0; if (m.visible) m.instanceMatrix.needsUpdate = true; }
+  for (const s of [...sets, ...(riders || [])]) for (const m of s) { m.visible = m.count > 0; if (m.visible) m.instanceMatrix.needsUpdate = true; }
 }
