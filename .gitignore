@@ -9,3 +9,6 @@ docs/coverage-current.*
 
 scripts/_probe.mjs
 __pycache__/
+
+# partial Blender builds
+public/assets/_test.*

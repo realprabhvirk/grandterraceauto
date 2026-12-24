@@ -7,6 +7,8 @@ import { modelGeometry, setLod } from '../art/assets.js';
 import { MAT } from '../art/materials.js';
 import { CAR_MAT } from './carMaterials.js';
 import { CAR_TYPES } from './carTypes.js';
+import { updateDrivers } from './drivers.js';
+import { CONTACT, registerContact, updateContacts, addContact, finishContacts } from './contactShadow.js';
 import { wheelStores, wheelGeometry, wheelMaterial, wheelStyle, WHEEL_STYLES } from './wheels.js';
 
 export const VIEW = { near: 26, wheelNear: 18, wheelFar: 190, propFar: 260, revFar: 45 };
@@ -14,8 +16,15 @@ const cars = [], props = [];
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _c = new THREE.Color();
 const Y = new THREE.Vector3(0, 1, 0), DUMMY = new THREE.Vector3();
 
-/** Register a drawn car: { group, paint, glass, lamps: [mesh], rev }. */
-export function registerCar(v) { v.lod = -1; cars.push(v); return v; }
+/** Register a drawn car: { group, paint, glass, lamps: [mesh], rev, grounded? }. */
+export function registerCar(v) {
+  v.lod = -1; cars.push(v);
+  const b = footprint(v.paint.geometry);
+  registerContact(v.paint, b.hw, b.hl, b.zc, () => v.group.visible && v.group.parent && (!v.grounded || v.grounded()));
+  return v;
+}
+/** Half width / length and centre of a car on the ground (the mirrors do not count). */
+function footprint(geo) { if (!geo.boundingBox) geo.computeBoundingBox(); const b = geo.boundingBox; return { hw: b.max.x * 0.84, hl: (b.max.z - b.min.z) / 2, zc: (b.max.z + b.min.z) / 2 }; }
 
 function setCarLod(v, lod) {
   if (v.lod === lod) return;
@@ -47,6 +56,7 @@ function build(scene) {
       const m = instanced(g, mat, k, part === 'body', part === 'body'); m.name = `parked-${type}-${part}-${lod}`;
       scene.add(m); return m;
     }));
+    propsOut[type].foot = footprint(propsOut[type][0][0].geometry);
   }
   for (const q of props) {
     const c = CAR_TYPES[q.p.type];
@@ -66,6 +76,8 @@ export function updateVehicleView(scene, camera) {
     setCarLod(v, d > VIEW.near + (v.lod === 0 ? 2 : 0) ? 1 : 0); // 2 m of hysteresis so nothing flickers at the edge
     v.rev.visible = d < VIEW.revFar || v.rev.material === CAR_MAT.revOn;
   }
+  updateContacts(scene, cp);
+  updateDrivers(scene, cp, zoom);
   for (const st of wheelsOut) for (const m of st) m.count = 0;
   const wheel = (m, style) => {
     const e = m.elements;
@@ -83,11 +95,13 @@ export function updateVehicleView(scene, camera) {
     if (q.p.hidden) continue;
     const d = Math.hypot(q.p.x - cp.x, q.y - cp.y, q.p.z - cp.z) * zoom;
     if (d > VIEW.propFar) continue;
-    const set = propsOut[q.p.type][d < VIEW.near ? 0 : 1];
+    const set = propsOut[q.p.type][d < VIEW.near ? 0 : 1], f = propsOut[q.p.type].foot;
+    if (d < CONTACT.far) addContact(q.m, f.hw, f.hl, f.zc);
     set[0].setColorAt(set[0].count, q.color);
     for (const m of set) put(m, q.m);
     for (const m of q.wheels) wheel(m, q.style);
   }
+  finishContacts();
   for (const st of wheelsOut) for (const m of st) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = m.visible; }
   for (const t in propsOut) for (const l of propsOut[t]) for (const m of l) { m.visible = m.count > 0; if (m.visible) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; } }
 }

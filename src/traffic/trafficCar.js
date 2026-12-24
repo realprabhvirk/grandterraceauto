@@ -8,6 +8,7 @@ import { buildCarGeometry } from '../vehicles/carModels.js';
 import { setWheelStyle, wheelStyle } from '../vehicles/wheels.js';
 import { registerCar } from '../vehicles/vehicleView.js';
 import { G_CAR } from '../physics/physicsWorld.js';
+import { registerDriver } from '../vehicles/drivers.js';
 import { sampleLane } from './laneGraph.js';
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _e = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -44,6 +45,7 @@ export class TrafficCar {
     const rev = mk(g.reverse, CAR_MAT.revOff, false);
     setWheelStyle(wheels, wheelOffset, wheelStyle(type));
     registerCar({ group: this.group, paint: this.paintMesh, glass: glassMesh, lamps: [this.headMesh, this.tailMesh], rev });
+    registerDriver(this, this.model);
     const wash = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 11).rotateX(-Math.PI / 2).translate(0, 0.08, g.anchors.headZ + 6.2), CAR_MAT.beam);
     wash.visible = false;
     this.model.add(wash);

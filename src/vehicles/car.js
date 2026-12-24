@@ -46,7 +46,7 @@ export class Car {
     this.tailMesh = mk(g.tail, CAR_MAT.tailOff, false);
     this.revMesh = mk(g.reverse, CAR_MAT.revOff, false);
     if (this.hero) this.model.add(this.spoiler = spoilerMesh(spawn.cfg, spawn.paint));
-    registerCar({ group: this.group, paint: this.paintMesh, glass: this.glassMesh, lamps: [this.headMesh, this.tailMesh], rev: this.revMesh });
+    registerCar({ group: this.group, paint: this.paintMesh, glass: this.glassMesh, lamps: [this.headMesh, this.tailMesh], rev: this.revMesh, grounded: () => this.sleeping || this.body.state.grounded > 0 });
 
     // Headlight wash: a soft additive patch on the road ahead (a cone read as a ghost disc
     // from behind). The real lighting comes from the single headlight SpotLight rig.

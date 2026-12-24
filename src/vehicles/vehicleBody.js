@@ -35,6 +35,7 @@ export class VehicleBody {
     this.parked = true;
     this.lastVel = { x: 0, y: 0, z: 0 };
     this.impact = 0; // collision strength this step (for the thud sound)
+    this.stillT = 0; this.lastAt = { x: 0, y: 0, z: 0 }; // seconds at rest, and where
     this.state = { speed: 0, throttle: 0, braking: false, reversing: false, handbrake: false, grounded: 0, slip: 0, boost: false };
 
     this.body = world.createRigidBody(
@@ -117,6 +118,7 @@ export class VehicleBody {
     this.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
     this.steer = 0;
     this.lastVel = { x: 0, y: 0, z: 0 }; this.impactDv = 0; // a teleport is not a crash
+    this.stillT = 0;
     this.snapRender = true; // render interpolation: don't blend from the old place
   }
 
@@ -193,6 +195,8 @@ export class VehicleBody {
       ctrl.setWheelFrictionSlip(i, cfg.grip * surf * (hb && rear ? 0.42 : 1));
     }
 
+    const at = body.translation(), moved = Math.abs(at.x - this.lastAt.x) + Math.abs(at.y - this.lastAt.y) + Math.abs(at.z - this.lastAt.z); // by place: at rest linvel still holds part of a step of gravity
+    this.stillT = moved < 0.0005 ? this.stillT + dt : 0; this.lastAt.x = at.x; this.lastAt.y = at.y; this.lastAt.z = at.z;
     ctrl.updateVehicle(dt, undefined, WHEEL_GROUPS, this.wheelFilter);
 
     // --- Arcade assists ---------------------------------------------------------------

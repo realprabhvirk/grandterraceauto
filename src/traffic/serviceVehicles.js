@@ -11,8 +11,8 @@ import { bandMesh, taxiSign, LIVERY } from '../vehicles/carModels.js';
 import { T } from '../town/townPlan.js';
 
 export const SERVICE_TYPES = {
-  bus: { ...CAR_TYPES.sedan, label: 'Bus', L: 11, W: 2.5, wheelBase: 6.2, track: 2.1, wheelR: 0.5, wheelW: 0.3, frontOverhang: 2.2, clearance: 0.3, belt: 1.25, roof: 3.1, cabin: [-5.25, 5.35], roofSpan: [-5.3, 5.25] },
-  van: { ...CAR_TYPES.sedan, label: 'Van', L: 5.3, W: 2.0, wheelBase: 3.3, track: 1.72, wheelR: 0.36, wheelW: 0.24, frontOverhang: 0.9, clearance: 0.2, belt: 1.0, roof: 2.35, cabin: [-2.55, 1.45], roofSpan: [-2.55, 0.95] },
+  bus: { ...CAR_TYPES.sedan, label: 'Bus', L: 11, W: 2.5, wheelBase: 6.2, track: 2.1, wheelR: 0.5, wheelW: 0.3, frontOverhang: 2.2, clearance: 0.3, belt: 1.25, roof: 3.1, seat: [-0.62, 1.23, 4.35], cabin: [-5.25, 5.35], roofSpan: [-5.3, 5.25] },
+  van: { ...CAR_TYPES.sedan, label: 'Van', L: 5.3, W: 2.0, wheelBase: 3.3, track: 1.72, wheelR: 0.36, wheelW: 0.24, frontOverhang: 0.9, clearance: 0.2, belt: 1.0, roof: 2.35, seat: [-0.44, 0.6, 0.85], cabin: [-2.55, 1.45], roofSpan: [-2.55, 0.95] },
 };
 export const SERVICE = { buses: 2, taxis: 3, vans: 2, dwell: 6, busCruise: 38 / 3.6 };
 export const SERVICE_COUNT = SERVICE.buses + SERVICE.taxis + SERVICE.vans;

@@ -6,15 +6,13 @@
 // Also turns combat events (people hit, props broken, police damaged, footpath scares) into heat.
 import * as THREE from 'three';
 import { createCharacter } from '../player/character.js';
-import { randomOutfit } from '../npc/outfits.js';
+import { driverOutfit } from '../vehicles/drivers.js';
 import { carLocalToWorld } from '../vehicles/exitSpot.js';
 import { groups, GROUP } from '../physics/physicsWorld.js';
-import { makeRng } from '../utils/rng.js';
 
 const STATIC_ONLY = groups(GROUP.PLAYER, GROUP.STATIC);
 
 export function createTheft({ scene, controls, vehicles, traffic, peds, police, wanted, physics, combat, world, crimes }) {
-  const rng = makeRng(5150);
   const ejected = [];
   const los = (a, b) => {
     const d = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z);
@@ -40,7 +38,7 @@ export function createTheft({ scene, controls, vehicles, traffic, peds, police, 
     if (!car) return;
     car.unlocked = car.stolen = true;
     // The driver is pulled out and stumbles away.
-    const ch = createCharacter(randomOutfit(rng), { name: 'ejected' });
+    const ch = createCharacter(driverOutfit(t), { name: 'ejected' });
     ch.root.position.set(door.x, door.y, door.z);
     ch.root.rotation.y = yaw + Math.PI / 2;
     scene.add(ch.root);

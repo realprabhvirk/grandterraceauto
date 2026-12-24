@@ -25,7 +25,7 @@ const lens = (color, emissive, intensity, o = {}) => new THREE.MeshStandardMater
   color, emissive: new THREE.Color(emissive), emissiveIntensity: intensity, roughness: 0.12, metalness: 0, envMapIntensity: 1.3, ...o,
 });
 // Unlit headlamps and reversing lamps are clear covers, so the bowls behind them show.
-const CLEAR = { transparent: true, opacity: 0.38, depthWrite: false };
+const CLEAR = { transparent: true, opacity: 0.2, depthWrite: false };
 
 export const CAR_MAT = {
   glass: new THREE.MeshStandardMaterial({ color: C.glassTint, roughness: 0.04, metalness: 0, envMapIntensity: 1.7, transparent: true, opacity: 0.46, depthWrite: false }),

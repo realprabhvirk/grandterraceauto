@@ -177,9 +177,9 @@
     0.95
    ],
    "seat": [
-    -0.38,
-    0.36,
-    0.02
+    -0.44,
+    0.6,
+    0.85
    ],
    "mass": 1350,
    "engine": 4700,
@@ -215,9 +215,9 @@
     5.25
    ],
    "seat": [
-    -0.38,
-    0.36,
-    0.02
+    -0.62,
+    1.23,
+    4.35
    ],
    "mass": 1350,
    "engine": 4700,
@@ -325,6 +325,7 @@
    ],
    "fuelRed": "#c4473a",
    "canopy": "#f0ede6",
+   "foodTruck": "#e2b93a",
    "grassPark": "#7da35a",
    "water": "#5f8fa8",
    "gravel": "#d6c9ae",
@@ -380,6 +381,24 @@
     "#4c6e3b",
     "#879a5a",
     "#7a9a62"
+   ],
+   "jacaranda": "#9a86cf",
+   "pine": [
+    "#47683f",
+    "#527447",
+    "#3f5f3d"
+   ],
+   "palm": [
+    "#5f9a48",
+    "#6fa14c",
+    "#558a42"
+   ],
+   "palmTrunk": "#8f7a60",
+   "bloom": [
+    "#e07ab0",
+    "#f2d23a",
+    "#f4f1e8",
+    "#d8553e"
    ]
   },
   "hero": {
@@ -448,9 +467,11 @@
    "trim": "#2a2b2e",
    "chrome": "#c8ccc9",
    "glass": "#2b3a46",
+   "glassTint": "#1b2529",
    "glassLight": "#5a6f7d",
    "tyre": "#232325",
    "rim": "#b9bdbb",
+   "rimFarm": "#d8b04a",
    "rimHero": "#d8d4c8",
    "hub": "#6d7174",
    "head": "#dfe6ea",
@@ -460,6 +481,33 @@
    "reverse": "#dcdcd6",
    "plate": "#f2efe6",
    "beam": "#ffe9b8"
+  },
+  "animals": {
+   "cowPatch": "#4a3226",
+   "cowCream": "#f2ecdf",
+   "sheepFace": "#3a302a",
+   "wool": "#efe8d8",
+   "kelpie": "#5b3a26",
+   "kelpieTan": "#b98a55"
+  },
+  "street": {
+   "townPole": "#7d807c",
+   "letterboxes": [
+    "#3f6e7a",
+    "#9c5b43",
+    "#5a5c60",
+    "#3d4f45",
+    "#b9b3a4"
+   ],
+   "binLids": [
+    "#b8443a",
+    "#d9b03a"
+   ]
+  },
+  "sign": {
+   "white": "#f4f1e8",
+   "red": "#c8322a",
+   "ink": "#1d1d1d"
   },
   "interior": {
    "wall": "#efe9dc",
