@@ -28,16 +28,22 @@ export function createChases({ world, controls, nav, traffic, wallet, hud, wante
     }
     return null;
   }
-  function start(p = controls.focus()) {
-    const run = C.cars.map((id) => traffic.cars.find((c) => c.id === id)).find((c) => free(c) && dist(c.pos, p) > 110);
-    const cops = traffic.cars.filter((c) => c.trafficCop && free(c) && dist(c.pos, p) > 110);
-    if (!run || !cops.length) return false;
-    const lane = route(p); if (!lane) return false;
+  /** A long way round for a car that is chased by you alone: starts close by, five random corners. */
+  function longRoute(p) {
+    const a = pts.filter((q) => { const d = dist(q, p); return d > 45 && d < 95; }); if (!a.length) return null;
+    for (let n = 0; n < 6; n++) { const from = a[Math.floor(Math.random() * a.length)], corners = [from]; for (let k = 0; k < 5; k++) corners.push(pts[Math.floor(Math.random() * pts.length)]); const lane = raceLane(nav, corners); if (lane.len > 1200) return lane; }
+    return null;
+  }
+  function start(p = controls.focus(), { alone = false } = {}) {
+    const run = C.cars.map((id) => traffic.cars.find((c) => c.id === id)).find((c) => free(c) && (alone || dist(c.pos, p) > 110));
+    const cops = alone ? [] : traffic.cars.filter((c) => c.trafficCop && free(c) && dist(c.pos, p) > 110);
+    if (!run || !alone && !cops.length) return false;
+    const lane = alone ? longRoute(p) : route(p); if (!lane) return false;
     const pace = racePace(lane, C.top / 3.6), end = lane.pts[lane.pts.length - 1], pre = lane.pts[lane.pts.length - 3], out = realLane(lanes, end.x, end.z, end.x - pre.x, end.z - pre.z);
     if (!out) return false;
     lane.exits = [{ lane: out.L.id, s: out.s, prob: 1 }];
     const lend = (c, s) => { const keep = { cruise: c.cruise, noJack: c.noJack }; traffic.relocate(c, lane, s); c.v = 16; c.busy = c.noJack = true; c.race = { pace, go: true, k: 1, boost: 1, room: RACE.pass }; return { c, keep }; };
-    st.on = { lane, run: lend(run, 44), cops: cops.map((c, k) => lend(c, 44 - C.cops[k])), t: 0, still: 0, end: 0, pay: 0 }; st.seen++;
+    st.on = { lane, run: lend(run, 44), cops: cops.map((c, k) => lend(c, 44 - C.cops[k])), t: 0, still: 0, end: 0, pay: 0, alone }; st.seen++;
     return true;
   }
   function over() {
@@ -56,15 +62,15 @@ export function createChases({ world, controls, nav, traffic, wallet, hud, wante
       if (dt <= 0) return;
       o.t += dt; const r = o.run.c, d = dist(r.pos, p); mark.x = r.pos.x; mark.z = r.pos.z; show(d < 260 && !o.end);
       o.cops.forEach(({ c }, k) => { c.copFlashT = 1; if (!c.race) return; const gap = (r.lane === c.lane ? r.s - c.s : 60) - C.cops[k]; c.race.boost = Math.max(0.55, Math.min(1.3, 1 + gap / 40)); });
-      st.siren = Math.max(0, 1 - Math.min(...o.cops.map(({ c }) => dist(c.pos, p))) / 170); world.chaseSiren = st.siren;
-      if (d < 90 && !st.told) { st.told = true; hud.note?.('Police chase. Stop the car in front and they pay you', 4.5); }
+      st.siren = o.alone ? 0 : Math.max(0, 1 - Math.min(...o.cops.map(({ c }) => dist(c.pos, p))) / 170); world.chaseSiren = st.siren;
+      if (d < 90 && !st.told && !o.alone) { st.told = true; hud.note?.('Police chase. Stop the car in front and they pay you', 4.5); }
       if (!o.end) {
         o.still = r.v < 0.8 ? o.still + dt : 0;
         if (r.dead || (r.health ?? 100) < C.stop || o.still > 3.5) { // that is it for them
           o.end = 0.01; r.race = null; r.extraTarget = () => 0;
-          if (d < 75) { o.pay = Math.round((C.reward[0] + Math.random() * (C.reward[1] - C.reward[0])) / 10) * 10; st.stopped++; }
+          if (o.alone) st.stopped++; else if (d < 75) { o.pay = Math.round((C.reward[0] + Math.random() * (C.reward[1] - C.reward[0])) / 10) * 10; st.stopped++; }
           o.cops.forEach(({ c }, k) => { c.race = null; const at = r.s - 9 - k * 7; c.extraTarget = () => (c.lane === r.lane ? Math.sqrt(10 * Math.max(0, at - c.s)) : Infinity); });
-        } else if (r.lane !== o.lane || o.t > 120) over();
+        } else if (r.lane !== o.lane || o.t > (o.alone ? 240 : 120)) over();
         return;
       }
       o.end += dt;

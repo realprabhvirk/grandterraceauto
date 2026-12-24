@@ -11,6 +11,15 @@ Timestamped log of the autonomous Phase 1 build.
 
 ## CODEX LOG
 
+### 25 Dec 2026 - Task 023.18 (Claude): side jobs by vehicle, things people drop
+- **Side jobs** (story/sideJobs.js): E at a standstill in a stolen taxi takes fares (paid by the metre, a tip for being quick, $200 for every fifth),
+  in an ambulance collects three patients against the clock ($540), in a patrol car sends you after a getaway car ($320 to $520). The next one follows
+  by itself; getting out ends it.
+- **Drops** (story/drops.js): people you knock down lose $5 to $70, officers a box of rounds. Test: `crimetest drops side`.
+- Full regression of 023.14 to 023.17 on a frozen copy: phase2, phase4 (town, combat, police, npcs), phase5 (arrest, burn, guns, shop, steal, downtown),
+  storytest (jobs, phone, voice, bank), crimetest (all), guntest, racetest, ridetest, mototest, dolltest, drivetest, camtest, menutest, meleetest,
+  worldtest farmtraffic roads, materialstest, assetstest: all pass.
+
 ### 25 Dec 2026 - Task 023.17 (Claude): the bank and its heist, car tuning, area names
 - **Terrace Savings Bank** is open (town/fitOut.js kind 'bank', models bank.* in shops.py): tellers behind glass, queue ropes, desks, a round vault
   door. E at the counter tells you your balance; holding it up pays $900 to $1,500 and three stars.

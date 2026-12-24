@@ -46,7 +46,7 @@ export function createTheft({ scene, controls, vehicles, traffic, peds, police, 
     const car = vehicles.spawn({ type, cfg, paint, x, z, yaw });
     if (!car) return null;
     car.unlocked = car.stolen = true;
-    if (livery === 'bus') car.model.add(bandMesh('bus', { band: '#f4f1e8', band2: '#f2c41a' })); else if (livery === 'van') car.model.add(bandMesh('van', { band: '#2f6b5a', band2: '#f2c41a' })); else if (livery === 'sedan') car.model.add(taxiSign(cfg, MAT.solid), bandMesh('sedan', LIVERY.taxi));
+    if (livery === 'bus') car.model.add(bandMesh('bus', { band: '#f4f1e8', band2: '#f2c41a' })); else if (livery === 'van') car.model.add(bandMesh('van', { band: '#2f6b5a', band2: '#f2c41a' })); else if (livery === 'sedan') { car.taxi = true; car.model.add(taxiSign(cfg, MAT.solid), bandMesh('sedan', LIVERY.taxi)); }
     let victim = null;
     if (driver) {
       // The driver is pulled out and stumbles away.

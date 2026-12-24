@@ -43,6 +43,8 @@ import { createTuning } from './vehicles/tuning.js';
 import { createPlaceHud } from './ui/placeHud.js';
 import { createChatter } from './npc/chatter.js';
 import { createChases } from './story/chases.js';
+import { createDrops } from './story/drops.js';
+import { createSideJobs } from './story/sideJobs.js';
 import { createHoops } from './story/hoops.js';
 import { createBankJob } from './story/bankJob.js';
 import { createCashVan } from './story/cashVan.js';
@@ -301,13 +303,15 @@ const polair = world.policeHeli = createPoliceHeli({ scene, physics, world, cont
 const life = createPopulation({ peds, traffic, camera, world, weather }); const property = world.property = createProperty({ world, controls, wallet, hud: statusHud, save: story.save, clock: story.clock, stage: story.stage });
 const chatter = createChatter({ peds, controls, weapons, voice: story.voice, world, audio, camera });
 const chases = createChases({ world, controls, nav, traffic, wallet, hud: statusHud, wanted, missions: story.missions, audio, life });
+const drops = createDrops({ scene, world, peds, police, controls, wallet, arsenal: weapons.arsenal, audio, hud: statusHud });
+const sideJobs = createSideJobs({ world, controls, peds, traffic, wallet, hud: statusHud, wanted, missions: story.missions, chases, audio, stage: story.stage });
 const hoops = createHoops({ scene, world, controls, audio, hud: statusHud, wallet, arsenal: weapons.arsenal, save: story.save });
 world.robbery = robbery; const bankJob = createBankJob({ scene, world, controls, physics, weapons, wanted, wallet, hud: statusHud, audio, puffs, particles, story, combat });
 const cashVan = createCashVan({ scene, world, controls, traffic, wallet, hud: statusHud, particles, audio, puffs });
 const races = createRaces({ world, controls, nav, traffic, wallet, hud: statusHud, wanted, missions: story.missions, stage: story.stage, audio, save: story.save, police });
 const encounters = createEncounters({ scene, world, peds, controls, stage: story.stage, hud: statusHud, wallet, wanted, missions: story.missions, life }); weather.st.auto = life.st.on = !params.has('cam') || params.has('weather'); // tests and photographs stay dry unless they ask
 window.__gta = {
-  rides, stunts, weather, life, dolls, respray, robbery, taxi, polair, encounters, property, races, calls, cashVan, hoops, chases, chatter, placeHud, tuning, bankJob, tyreTracks, lampLight, story, boot, homeSpawn: spawn, afloat, melee, rigs, takeAnything, VEHICLE_TYPES, pipeline, flight, army, puffs, airport, music, musicUi, farmMachinery, farmAudio, industryMachinery, powerAudio,
+  rides, stunts, weather, life, dolls, respray, robbery, taxi, polair, encounters, property, races, calls, cashVan, hoops, chases, sideJobs, drops, chatter, placeHud, tuning, bankJob, tyreTracks, lampLight, story, boot, homeSpawn: spawn, afloat, melee, rigs, takeAnything, VEHICLE_TYPES, pipeline, flight, army, puffs, airport, music, musicUi, farmMachinery, farmAudio, industryMachinery, powerAudio,
   ready: false, stats: () => overlay.stats(), world, scatterStats, scene, renderer, camera, controls, physics, RAPIER, vehicles, lighting, peds, traffic, mirrors, combat, breakables, wallet, particles, spawns, wanted, police, theft, minimap, cyclists, viewmodel, cutscene, weapons, copGuns, crimes, nav, mapUI, gunShop, shopMenu, landmarks, airport, jitter, speeding, limitHud, speedCams, trafficCops, pullOver, skyLife, ambience, shopLight, dayCycle,
   debug: createDebugApi({ world, vehicles, controls, camera, lighting }),
 };
@@ -384,7 +388,7 @@ renderer.setAnimationLoop(() => {
   musicUi.update(rdt, musicDriving, controls.input.pointerLocked, controls.cameraMode === 'cinematic', cutscene.active, musicMenuOpen());
   if (!paused) weather.update(dt || 0, { clock: story.clock, away: controls.focus().x > 4000, inCar: controls.mode === 'drive' && controls.cameraMode === 'cabin' });
   if (!paused) life.update(rdt, { focus: controls.focus(), hour: story.clock.running ? story.clock.hour : lighting.dusk > 0.5 ? 21 : 13 });
-  if (!paused) { taxi.update(dt, rdt); encounters.update(dt); property.update(dt); races.update(dt); calls.update(dt); cashVan.update(dt); bankJob.update(dt); hoops.update(dt); chases.update(dt); chatter.update(dt); }
+  if (!paused) { taxi.update(dt, rdt); encounters.update(dt); property.update(dt); races.update(dt); calls.update(dt); cashVan.update(dt); bankJob.update(dt); hoops.update(dt); chases.update(dt); sideJobs.update(dt); drops.update(dt); chatter.update(dt); }
   story.update(dt, rdt); // before the pictures are drawn, after everything moved
   if (story.trip.cinema.active) { world.town.showAround(camera.position); world.terrain.updateVisibility(camera.position, scene.fog.far); filmEye.copy(camera.position); } else filmEye.y = -1e9; // a film may be somewhere else entirely
   controls.input.endFrame();
