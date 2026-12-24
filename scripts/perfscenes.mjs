@@ -32,7 +32,7 @@ try {
     g.controls.car.body.teleport(S.x - S.nx * 1.8, S.h, S.z - S.nz * 1.8, Math.atan2(S.tx, S.tz));
     out.push(await measure('driving: chase cam on Grand Terrace'));
     await d.tap('KeyC'); out.push(await measure('driving: cabin cam + mirrors'));
-    await d.tap('KeyC'); await d.tap('KeyC');
+    g.controls.setCarCam('chase');
     g.controls.car.body.teleport(470, g.world.terrain.getHeight(470, -87.2), -87.2, Math.PI / 2);
     out.push(await measure('driving: Terrace Pde (town centre)'));
     await d.tap('KeyF'); await wait(1200);

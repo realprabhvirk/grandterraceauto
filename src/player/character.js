@@ -110,6 +110,7 @@ export function createCharacter(outfit = PLAYER_OUTFIT, { shadow = true, name = 
         p.lkx = 1.1 + Math.max(0, -c) * 0.5; p.rkx = 1.1 + Math.max(0, c) * 0.5;
         return p;
       }
+      case 'selfie': { p.rsx = -1.5; p.rsz = 0.32; p.rex = -0.18; p.lsz = 0.16; p.headY = 0.22; p.headZ = -0.08; p.torsoY = -0.16; return p; } // right arm out, holding the phone
       case 'wave': {
         p.rsz = -2.55; p.rsx = -0.25; p.rex = -0.35 - 0.45 * (0.5 + 0.5 * Math.sin(t * 9));
         p.headZ = -0.08; p.torsoZ = 0.05; p.lsz = 0.12;

@@ -102,6 +102,8 @@ export function createHitscan({ physics, world, peds, police, vehicles, traffic,
       }
       const animal = world.rural?.animals?.raycast(origin, dir, best.dist);
       if (animal) best = { dist: animal.dist, kind: 'animal', ref: animal.ref, point: origin.clone().addScaledVector(dir, animal.dist), normal: dir.clone().negate() };
+      const spy = world.spyBirds?.raycast(origin, dir, best.dist);
+      if (spy) best = { dist: spy.dist, kind: 'robot', ref: spy.ref, point: origin.clone().addScaledVector(dir, spy.dist), normal: dir.clone().negate() };
       return best;
     },
   };

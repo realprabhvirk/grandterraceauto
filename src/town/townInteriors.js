@@ -10,7 +10,7 @@ import { roleOutfit } from '../npc/outfits.js';
 import { frame, makeChunk, dressShop, put, roofTop } from './townKit.js';
 import { T } from './townPlan.js';
 import { ROW_Z, SHOP_X } from './townBuildings.js';
-import { flatModel, hasModel } from '../art/assets.js';
+import { createFitOut, fitGunShop, GUN_SOLIDS } from './fitOut.js';
 
 const C = PALETTE.town, SHOW = 25;
 const PRODUCTS = ['#c8553e', '#3f7fc0', '#e2b33a', '#4f9a55', '#8a5aa8', '#e7e1d4', '#d27a3c'];
@@ -161,38 +161,18 @@ export function buildTownInteriors({ parent, atlas, rng }) {
     const W = 16.6, D = 14, H = 3.8, HT = 7.4;
     const F = frame(SHOP_X[4], ROW_Z.north, 0, 1, y);
     const wall = '#6f5a48';
-    shell(ch, F, { w: W, d: D, h: H, wall, doorX: 0, doorW: 1.9, inner: '#d8cbb4', floor: '#6b5a4a' });
+    shell(ch, F, { w: W, d: D, h: H, wall, doorX: 0, doorW: 1.9, inner: '#2a302b', floor: '#4a3a2e' });
     ch.block(F, W, HT - H, D, 0, H, -D / 2, wall);                 // upper floor (solid)
     dressShop(atlas, F, { w: W, k: 4, name: 'BARREL & BOLT', bg: '#1f1f22', fg: '#e2c25a', font: 'bold 46px Arial', wall, awning: '#2f3a33' });
     for (const s of [-1, 1]) for (let k = 0; k < 16; k++) ch.box(F, 0.025, 2.3, 0.025, s * (1.5 + k * 0.4), 0.6, 0.2, '#2b2b2e'); // security bars
     for (const s of [-1, 1]) for (const by of [1.0, 2.2]) ch.box(F, 6.2, 0.04, 0.03, s * 4.5, by, 0.2, '#2b2b2e');
-    // Counter across the shop, glass display cabinet, wall racks of rifles / shotguns.
-    inside.block(F, 7.5, 1.0, 0.9, 0, 0.05, -5.2, '#4a3a2e');
-    inside.box(F, 7.5, 0.06, 0.95, 0, 1.05, -5.2, '#8a7a62');
-    inside.block(F, 3.2, 0.9, 0.8, -5.2, 0.05, -2.6, '#4a3a2e');      // glass cabinet base
-    inside.box(F, 3.2, 0.5, 0.8, -5.2, 0.95, -2.6, '#9fc4d6', { glassy: true });
-    inside.box(F, W - 0.8, 2.4, 0.08, 0, 0.6, -D + 0.42, '#8a6446'); // pegboard
-    const gunGeo = (id, part = 'body') => (hasModel(`gun.${id}.${part}`) ? flatModel(`gun.${id}.${part}`) : null);
-    const place = (geo, lx, ly, lz, rotY, rotZ = 0) => {
-      if (!geo) return;
-      const p = F.toW(lx, lz);
-      const m = new THREE.Matrix4().makeRotationY(F.rot + rotY).multiply(new THREE.Matrix4().makeRotationZ(rotZ)).setPosition(p.x, y + ly, p.z);
-      inside.solid.push(geo.applyMatrix4(m));
-    };
-    const rackZ = -D + 0.52;
-    ['rifle', 'shotgun', 'rifle', 'shotgun', 'smg', 'rifle'].forEach((id, k) => {
-      const lx = -5.5 + (k % 3) * 4.6, ly = 1.2 + Math.floor(k / 3) * 0.75;
-      for (const part of ['body', 'mag', 'pump']) place(gunGeo(id, part), lx, ly, rackZ, Math.PI / 2);
-    });
-    ['pistol', 'pistol', 'smg', 'pistol'].forEach((id, k) => {
-      for (const part of ['body', 'slide', 'mag']) place(gunGeo(id, part), -6.3 + k * 0.75, 0.99, -2.6, -Math.PI / 2 + 0.3, Math.PI / 2);
-    });
-    for (const x of [-4, 0, 4]) inside.box(F, 2.4, 0.06, 0.6, x, H - 0.12, -6, '#fffbe8'); // ceiling lights
+    const fit = createFitOut(F, y); fitGunShop(fit); for (const [x, z, hx, hz, h] of GUN_SOLIDS) inside.collide(F, hx * 2, h, hz * 2, x, 0.05, z);
     const people = new THREE.Group();
     const kp = F.toW(1.2, -6.4);
     const keeper = npc(people, rng, kp.x, kp.z, F.rot, y, 'shopkeeper');
     out.people.push({ role: 'gunshop', ch: keeper });
     const insideChunk = inside.finish(parent);
+    fit.finish(insideChunk.group);
     insideChunk.group.add(people);
     out.chunks.push(ch.finish(parent));
     out.colliders.push(...ch.colliders, ...inside.colliders);
@@ -204,10 +184,11 @@ export function buildTownInteriors({ parent, atlas, rng }) {
     out.targets.push(door.target);
     const counter = F.toW(1.2, -4.45);
     out.counters.gunShop = { x: counter.x, y, z: counter.z };
+    { const s = F.toW(-1.15, -5.15); out.gunStage = { x: s.x, y: y + 1.28, z: s.z, yaw: F.rot }; } // where the selected gun turns while the menu is open
     const centre = F.toW(0, -D / 2);
     out.updaters.push((dt, { focus }) => {
       door.update(dt);
-      const near = Math.hypot(focus.x - centre.x, focus.z - centre.z) < SHOW + D / 2;
+      const near = Math.hypot(focus.x - centre.x, focus.z - centre.z) < (door.state.t > 0.02 ? SHOW : 5) + D / 2; // the windows show painted rooms, so the real one is only drawn from its door
       insideChunk.group.visible = near;
       if (near) keeper.animate({ dt, speed: 0, grounded: true, crouch: false, action: null, steer: 0 });
     });

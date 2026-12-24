@@ -1,0 +1,24 @@
+// Shop fronts for the menus: flat poster art drawn per kind of shop, name set large over it.
+import { UI, esc } from './uiStyle.js';
+const ring = (x, y, r, w, c) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
+const rep = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
+const ART = {
+  guns: ['#1c2620', '#d9b24a', (a) => `<rect width="400" height="104" fill="#1c2620"/><path d="M210 0h190v104H262z" fill="#2b3a30"/>${ring(334, 52, 74, 10, '#1c2620')}${ring(334, 52, 46, 8, a)}${ring(334, 52, 18, 6, a)}<path d="M334-30v60M334 74v60M250 52h56M362 52h60" stroke="${a}" stroke-width="5"/>`],
+  cafe: ['#3a231a', '#e7b27a', (a) => `<rect width="400" height="104" fill="#3a231a"/><path d="M230 0h170v104H200z" fill="${a}"/><path d="M286 38h66v30a26 26 0 0 1-26 26h-14a26 26 0 0 1-26-26z" fill="#3a231a"/><path d="M352 46h9a11 11 0 0 1 0 24h-10" fill="none" stroke="#3a231a" stroke-width="7"/><path d="M302 28q-7-9 0-17t0-17M320 28q-7-9 0-17t0-17M338 28q-7-9 0-17t0-17" fill="none" stroke="#fff3de" stroke-width="5"/>`],
+  pizza: ['#8f2a1f', '#f1c65b', (a) => `<rect width="400" height="104" fill="#8f2a1f"/><path d="M216 0h184v104H246z" fill="#1f5a3c"/><path d="M262-8l118 28-84 96z" fill="${a}"/><path d="M262-8l118 28" stroke="#c98a3c" stroke-width="15"/><circle cx="305" cy="32" r="10" fill="#c13a27"/><circle cx="334" cy="44" r="9" fill="#c13a27"/><circle cx="309" cy="67" r="9" fill="#c13a27"/>`],
+  noodles: ['#7d1f2b', '#f4dfb8', (a) => `<rect width="400" height="104" fill="#7d1f2b"/><circle cx="322" cy="44" r="72" fill="#c4342f"/><path d="M250 56h144a72 56 0 0 1-144 0z" fill="${a}"/>${rep(6, (i) => `<path d="M${268 + i * 21} 56q10-24 0-40t4-30" fill="none" stroke="#f7d27a" stroke-width="6"/>`)}<path d="M296 58L380-20M312 58L400-6" stroke="#2b1210" stroke-width="5"/>`],
+  burger: ['#26456b', '#f2b33d', (a) => `<rect width="400" height="104" fill="#26456b"/><path d="M226 0h174v104H206z" fill="#d5402b"/><path d="M262 44a54 38 0 0 1 108 0z" fill="${a}"/><path d="M256 50h120v10H256z" fill="#5f9a3b"/><rect x="260" y="62" width="112" height="13" fill="#4a2416"/><path d="M262 79h108v5a14 14 0 0 1-14 14h-80a14 14 0 0 1-14-14z" fill="${a}"/>`],
+  chemist: ['#0f4f46', '#5fd6a4', (a) => `<rect width="400" height="104" fill="#0f4f46"/><path d="M238 0h162v104H208z" fill="#e9f3ec"/><path d="M304 14h34v24h24v34h-24v24h-34V72h-24V38h24z" fill="#1f9a6c"/>`],
+  fashion: ['#2a2140', '#ef8fb4', (a) => `<rect width="400" height="104" fill="#2a2140"/><path d="M232 0h168v104H200z" fill="${a}"/><path d="M320 24a11 11 0 1 1 10 13q-8 2-8 10l62 38H258l62-38" fill="none" stroke="#2a2140" stroke-width="7" stroke-linejoin="round"/>`],
+  barber: ['#14304a', '#f3ecdc', (a) => `<rect width="400" height="104" fill="#14304a"/><g transform="translate(268 -10)"><rect width="86" height="130" fill="${a}"/>${rep(7, (i) => `<path d="M0 ${i * 40 - 40}l86-52v20L0 ${i * 40 - 20}z" fill="${i % 2 ? '#c8352c' : '#2457a0'}"/>`)}</g>`],
+  farm: ['#24502f', '#f2c14b', (a) => `<rect width="400" height="104" fill="#e58a35"/><circle cx="330" cy="50" r="34" fill="${a}"/><path d="M0 62q120-40 240-8t160-4v54H0z" fill="#24502f"/>${rep(9, (i) => `<path d="M${200 + (i - 4) * 14} 58L${200 + (i - 4) * 62} 104" stroke="#3d7a44" stroke-width="5"/>`)}`],
+  phone: ['#1b1d26', '#d97757', (a) => `<rect width="400" height="104" fill="#1b1d26"/><path d="M250 0h150v104H222z" fill="${a}"/>`],
+};
+const KIND = { cafe: 'cafe', food: 'farm', pizza: 'pizza', noodle: 'noodles', noodles: 'noodles', diner: 'burger', dines: 'burger', burger: 'burger', takeaway: 'noodles', chemist: 'chemist', fashion: 'fashion', clothes: 'fashion', barber: 'barber', guns: 'guns' };
+const byName = (n) => (/pizza|napoli/i.test(n) ? 'pizza' : /noodle|roll|sushi|asia/i.test(n) ? 'noodles' : /burger|diner|dine|takeaway|chip/i.test(n) ? 'burger' : /farm|orchard/i.test(n) ? 'farm' : /barber|cuts/i.test(n) ? 'barber' : /chemist|pharm/i.test(n) ? 'chemist' : /thread|moda|boutique|fashion|wear|surf/i.test(n) ? 'fashion' : null);
+/** { html, color } for a menu header. */
+export function banner(kind, name) {
+  const [base, accent, art] = ART[byName(name)] && kind !== 'guns' ? ART[byName(name)] : ART[KIND[kind] || kind] || ART.cafe, long = name.length > 15;
+  const words = name.split(' '), cut = long ? Math.ceil(words.length / 2) : words.length, lines = [words.slice(0, cut).join(' '), words.slice(cut).join(' ')].filter(Boolean), size = lines.length > 1 ? 38 : 48;
+  return { color: accent, base, html: `<div class="gm-art"><svg viewBox="0 0 400 104" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${art(accent)}</svg><div class="gta-d" style="position:absolute;left:14px;bottom:10px;font-size:${size}px;line-height:.86;color:${UI.paper};text-shadow:0 2px 0 rgba(0,0,0,.35)">${lines.map(esc).join('<br>')}</div></div>` };
+}

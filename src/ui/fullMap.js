@@ -1,4 +1,4 @@
-﻿// Map UI. Tab cycles: hidden -> minimap -> FULL MAP -> hidden (Esc also closes the full map).
+// Map UI. Tab cycles: hidden -> minimap -> FULL MAP -> hidden (Esc also closes the full map).
 // The full map is an ~85% overlay: the pointer lock is released, the game is paused (main.js
 // reads `open`), drag pans, wheel / pinch zooms (never the page). It shows roads, district
 // labels, every place marker, the player arrow, police cars, the wanted radius, the waypoint
@@ -9,24 +9,24 @@ import { drawIcon, sortPlaces, legendHTML, drawRoute, drawLabels, drawStreetName
 
 export const DISTRICTS = [
   { name: 'GRAND TERRACE', x: 0, z: 30 }, { name: 'TERRACE TOWN CENTRE', x: 470, z: -150 }, { name: 'DOWNTOWN', x: 790, z: -150 },
-  { name: 'TERRACE BEACH', x: 810, z: 105 }, { name: 'NORTHGATE', x: 480, z: -430 }, { name: 'INDUSTRIAL ESTATE', x: 835, z: -430 },
+  { name: 'DUBAI', x: 6000, z: -330 }, { name: 'TERRACE BEACH', x: 810, z: 105 }, { name: 'NORTHGATE', x: 480, z: -430 }, { name: 'INDUSTRIAL ESTATE', x: 835, z: -430 },
 ];
 
 export function createMapUI({ world, minimap, nav, input, canvas: gameCanvas, getState }) {
   injectStyles();
   const wrap = document.createElement('div');
-  wrap.style.cssText = 'position:fixed;inset:0;z-index:30;display:none;background:rgba(20,17,15,.55)';
+  wrap.style.cssText = 'position:fixed;inset:0;z-index:30;display:none;background:#0b0c0e';
   const box = document.createElement('div');
   box.className = 'gta-panel';
-  box.style.cssText += 'position:absolute;left:7.5vw;top:7.5vh;width:85vw;height:85vh;padding:0;overflow:hidden;pointer-events:auto;touch-action:none;cursor:crosshair';
+  box.style.cssText += 'position:absolute;left:0;top:0;width:100vw;height:100vh;padding:0;overflow:hidden;pointer-events:auto;touch-action:none;cursor:crosshair';
   const cv = document.createElement('canvas');
   cv.style.cssText = 'width:100%;height:100%;display:block;touch-action:none';
   const help = document.createElement('div');
-  help.style.cssText = `position:absolute;left:12px;bottom:10px;font:${UI.font};color:${UI.text};text-shadow:0 1px 2px #000;pointer-events:none`;
+  help.style.cssText = `position:absolute;left:20px;bottom:18px;font:${UI.font};display:flex;gap:18px;color:${UI.text};text-shadow:0 1px 2px #000;pointer-events:none`;
   help.innerHTML = 'Click: set waypoint &nbsp; Right-click: clear &nbsp; Drag: pan &nbsp; Wheel / pinch: zoom &nbsp; <span class="gta-key">Tab</span>/<span class="gta-key">Esc</span>: close';
   const legend = document.createElement('div');
-  legend.style.cssText = `position:absolute;right:10px;top:10px;padding:8px 10px;border-radius:6px;background:rgba(36,30,26,.78);font:${UI.font};font-size:12px;color:${UI.text};pointer-events:none`;
-  legend.innerHTML = '<div style="font-weight:800;margin-bottom:4px">LEGEND</div>' + legendHTML();
+  legend.style.cssText = `position:absolute;right:0;top:0;bottom:0;overflow:auto;width:232px;box-sizing:border-box;padding:18px 18px;background:rgba(8,9,11,.84);font:${UI.font};font-size:14px;color:${UI.text};pointer-events:none`;
+  legend.innerHTML = '<div class="gta-d" style="font-size:30px;line-height:1;margin-bottom:10px">LEGEND</div>' + legendHTML();
   box.append(cv, help, legend); wrap.append(box); document.body.appendChild(wrap);
   const resume = document.createElement('div');
   resume.className = 'gta-panel';
@@ -44,15 +44,15 @@ export function createMapUI({ world, minimap, nav, input, canvas: gameCanvas, ge
     if (!st.open) return;
     st.draws++;
     const { w, h } = size(), s = getState();
-    g.fillStyle = '#4d6838'; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#39443a'; g.fillRect(0, 0, w, h);
     const bg = minimap.bg, bounds = minimap.bounds;
     if (bg) { const [x0, y0] = toScreen(bounds.x0, bounds.z0); g.imageSmoothingEnabled = true; g.drawImage(bg, x0, y0, (bounds.x1 - bounds.x0) * st.scale, (bounds.z1 - bounds.z0) * st.scale); }
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = `800 ${Math.round(Math.max(11, Math.min(18, 14 * st.scale / 0.6)))}px system-ui,sans-serif`;
+    g.font = `800 ${Math.round(Math.max(11, Math.min(30, 22 * st.scale / 0.6)))}px "Bahnschrift Condensed",Bahnschrift,"Arial Narrow",sans-serif`;
     for (const d of DISTRICTS) { const [x, y] = toScreen(d.x, d.z); g.fillStyle = 'rgba(0,0,0,.45)'; g.fillText(d.name, x + 1, y + 1); g.fillStyle = 'rgba(246,238,223,.9)'; g.fillText(d.name, x, y); }
     if (s.stars > 0) { const c = s.lastSeen || s.player, [cx, cy] = toScreen(c.x, c.z); g.strokeStyle = 'rgba(79,123,216,.9)'; g.fillStyle = 'rgba(79,123,216,.14)'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, (40 + s.stars * 25) * st.scale, 0, Math.PI * 2); g.fill(); g.stroke(); }
     if (nav.route.length > 1) drawRoute(g, nav.route, nav, toScreen, 4);
-    g.font = 'bold 12px system-ui,sans-serif';
+    g.font = '700 14px "Bahnschrift Condensed",Bahnschrift,"Arial Narrow",sans-serif';
     st.markers = [];
     for (const pl of sortPlaces(world.places || [])) {
       const [x, y] = toScreen(pl.x, pl.z);
@@ -62,11 +62,11 @@ export function createMapUI({ world, minimap, nav, input, canvas: gameCanvas, ge
     // Street names (major roads always, minor ones once zoomed in), then marker labels (collision-culled).
     st.streetNames = drawStreetNames(g, world.network.allRoads, toScreen, { w, h, scale: st.scale });
     st.labels = drawLabels(g, st.markers.filter((m) => m.inView));
-    if (nav.waypoint && nav.distance != null) { const [x, y] = toScreen(nav.waypoint.x, nav.waypoint.z); g.font = 'bold 12px system-ui,sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#241e1a'; const t = nav.distance >= 1000 ? (nav.distance / 1000).toFixed(1) + ' km' : Math.round(nav.distance) + ' m'; g.strokeText(t, x, y - 32); g.fillStyle = '#ffcf4a'; g.fillText(t, x, y - 32); }
+    if (nav.waypoint && nav.distance != null) { const [x, y] = toScreen(nav.waypoint.x, nav.waypoint.z); g.font = '700 14px "Bahnschrift Condensed",Bahnschrift,"Arial Narrow",sans-serif'; g.textAlign = 'center'; g.lineWidth = 3; g.strokeStyle = '#0b0c0e'; const t = nav.distance >= 1000 ? (nav.distance / 1000).toFixed(1) + ' km' : Math.round(nav.distance) + ' m'; g.strokeText(t, x, y - 32); g.fillStyle = '#ffcf4a'; g.fillText(t, x, y - 32); }
     for (const c of s.police) { const [x, y] = toScreen(c.x, c.z); g.fillStyle = Math.floor(performance.now() / 250) % 2 ? '#2a6bff' : '#ff3b2f'; g.fillRect(x - 4, y - 4, 8, 8); }
-    if (nav.waypoint) { const [x, y] = toScreen(nav.waypoint.x, nav.waypoint.z); g.fillStyle = '#ffcf4a'; g.strokeStyle = '#241e1a'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 7, y - 16); g.arc(x, y - 18, 7, Math.PI * 0.85, Math.PI * 0.15); g.closePath(); g.fill(); g.stroke(); }
+    if (nav.waypoint) { const [x, y] = toScreen(nav.waypoint.x, nav.waypoint.z); g.fillStyle = '#ffcf4a'; g.strokeStyle = '#0b0c0e'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 7, y - 16); g.arc(x, y - 18, 7, Math.PI * 0.85, Math.PI * 0.15); g.closePath(); g.fill(); g.stroke(); }
     const [px, py] = toScreen(s.player.x, s.player.z);
-    g.save(); g.translate(px, py); g.rotate(-s.heading + Math.PI); g.fillStyle = UI.text; g.strokeStyle = '#241e1a'; g.lineWidth = 2;
+    g.save(); g.translate(px, py); g.rotate(-s.heading + Math.PI); g.fillStyle = UI.text; g.strokeStyle = '#0b0c0e'; g.lineWidth = 2;
     g.beginPath(); g.moveTo(0, -11); g.lineTo(8, 8); g.lineTo(0, 4); g.lineTo(-8, 8); g.closePath(); g.fill(); g.stroke(); g.restore();
   }
 
@@ -80,7 +80,7 @@ export function createMapUI({ world, minimap, nav, input, canvas: gameCanvas, ge
       const s = getState(); st.cx = s.player.x; st.cz = s.player.z; st.scale = 0.6; // default zoom every time it opens
       // Legend = the icon types actually on the map.
       st.legendKinds = Object.keys(ICON).filter((k) => (world.places || []).some((p) => p.kind === k));
-      legend.innerHTML = '<div style="font-weight:800;margin-bottom:4px">LEGEND</div>' + legendHTML(st.legendKinds);
+      legend.innerHTML = '<div class="gta-d" style="font-size:30px;line-height:1;margin-bottom:10px">LEGEND</div>' + legendHTML(st.legendKinds);
       input.setLocked(true);
       document.exitPointerLock?.();
       draw();

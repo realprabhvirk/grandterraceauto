@@ -13,7 +13,7 @@ const EMPTY = () => { const g = new THREE.BufferGeometry(); g.setAttribute('posi
 /** @returns { paint, glass, head, tail, reverse } geometries (car-local) + light anchor points */
 export function buildCarGeometry(type, cfg, paintColor) {
   if (cfg.parts) { // machines, army, aircraft (vehicleTypes.js): whatever parts they have, nothing for the rest
-    const P = cfg.parts, c = { paint: paintColor, pane: PALETTE.cars.glassLight, lamp: PALETTE.cars.head, ...(cfg.army ? ARMY.olive : null) }, g = (id) => (id ? modelGeometry(id, c) : EMPTY());
+    const P = cfg.parts, c = { paint: paintColor, pane: PALETTE.cars.glassLight, lamp: PALETTE.cars.head, ...(cfg.army ? ARMY.olive : null), ...cfg.colours }, g = (id) => (id ? modelGeometry(id, c) : EMPTY());
     return { paint: g(P.body), glass: g(P.glass), head: g(P.head), tail: g(P.tail), reverse: g(P.rev), anchors: { headZ: cfg.wheelBase / 2 + cfg.frontOverhang, headY: cfg.belt * 0.8, headX: cfg.W * 0.35, tailZ: -cfg.L / 2 } };
   }
   const g = (part) => modelGeometry(`${type}.${part}`, { paint: paintColor });

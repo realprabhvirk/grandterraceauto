@@ -13,6 +13,8 @@ export const SCATTER = {
   dock: { near: 26, mid: 70, far: 330 },
   container: { near: 30, mid: 80, far: 420, shade: 3 },
   fence: { near: 12, mid: 40, far: 220, shade: 1 },
+  dubai: { near: 130, mid: 480, far: 1900, shade: 3 }, // towers: the skyline is the point
+  'dubai.lounger': { near: 12, mid: 40, far: 170, shade: 1 }, 'dubai.parasol': { near: 20, mid: 60, far: 320 }, 'dubai.dining': { near: 12, mid: 40, far: 150 }, 'dubai.gold': { near: 14, mid: 40, far: 120 }, 'dubai.lamp': { near: 22, mid: 70, far: 420 }, 'dubai.quay': { near: 24, mid: 80, far: 420, shade: 1 }, 'dubai.pontoon': { near: 24, mid: 70, far: 420, shade: 1 }, 'dubai.roof': { near: 60, mid: 160, far: 420 }, 'dubai.mall': { near: 90, mid: 260, far: 900 }, 'dubai.sign': { near: 40, mid: 140, far: 600 },
   civic: { near: 90, mid: 260, far: 1900, shade: 3 },
   'civic.jetty': { near: 22, mid: 70, far: 320 },
   'civic.seats': { near: 9, mid: 26, far: 60 },

@@ -20,7 +20,7 @@ export function createRigs({ physics, world, camera, controls, vehicles, army, f
   cross.innerHTML = '<div style="position:absolute;left:11px;top:11px;width:4px;height:4px;border-radius:50%;background:#f6eedf"></div>'; document.body.appendChild(cross);
   const fields = world.rural?.farms?.flatMap((f) => f.fields) || [], cut = [];
   const add = (car, id, mat = MAT.solid, colours = {}) => { const m = lodMesh(id, { ...(car.cfg.army ? ARMY.olive : null), ...colours }, mat, FAR); car.model.add(m); return m; };
-  const free = () => !input.locked && !world.cutscene?.active;
+  const free = () => !input.locked && !world.cutscene?.active && !world.peaceful;
   const jitter = (d, k) => { d.x += (Math.random() - 0.5) * 2 * k; d.y += (Math.random() - 0.5) * 2 * k; d.z += (Math.random() - 0.5) * 2 * k; return d.normalize(); };
   /** The point under the crosshair (never the vehicle itself). */
   function aimPoint(car, out) {

@@ -1,15 +1,17 @@
 // Weapon HUD: weapon name + magazine / reserve (bottom-right, flashes when low), a centre
 // crosshair whose ticks spread with the weapon spread, and a hit-marker tick on hits.
 import { injectStyles, UI } from './uiStyle.js';
+import { GUN_ICON } from './gunIcons.js';
+import { WEAPONS } from '../weapons/weaponStats.js';
 
 export function createWeaponHud() {
   injectStyles();
   const box = document.createElement('div');
-  box.className = 'gta-panel';
-  box.style.cssText += 'right:12px;bottom:12px;text-align:right;min-width:130px;padding:8px 12px;display:none';
-  box.innerHTML = `<div data-k="name" style="color:${UI.dim};font-size:11px;letter-spacing:.08em;text-transform:uppercase"></div>
-    <div><span data-k="mag" style="font:800 26px system-ui,sans-serif"></span><span data-k="res" style="font:600 15px system-ui,sans-serif;color:${UI.dim}"></span></div>
-    <div data-k="note" style="font-size:11px;color:#ffb35a;height:14px"></div>`;
+  box.className = 'gta-panel gta-bare gta-hud gta-out';
+  box.style.cssText += 'right:18px;top:96px;text-align:right;min-width:150px;display:none';
+  box.innerHTML = `<img data-k="pic" alt="" style="display:block;margin-left:auto;width:128px;height:44px;object-fit:contain;object-position:right center;filter:drop-shadow(0 0 1px #0b0c0e) drop-shadow(0 0 1px #0b0c0e) drop-shadow(0 2px 3px rgba(0,0,0,.6))"><div data-k="name" style="display:none"></div>
+    <div class="gta-d" style="line-height:1"><span data-k="mag" style="font-size:32px"></span><span data-k="res" style="font-size:22px;color:#cfc8b8"></span></div>
+    <div data-k="note" class="gta-d" style="font-size:16px;color:${UI.gold};height:18px"></div>`;
   document.body.appendChild(box);
   const $ = (k) => box.querySelector(`[data-k="${k}"]`);
   const cross = document.createElement('div');
@@ -33,12 +35,12 @@ export function createWeaponHud() {
       box.style.display = s.visible ? 'block' : 'none';
       cross.style.display = s.crosshair ? 'block' : 'none';
       if (s.visible) {
-        $('name').textContent = s.name;
+        $('name').textContent = s.name; const pic = GUN_ICON[Object.keys(WEAPONS).find((k) => WEAPONS[k].name === s.name)]; if (pic && $('pic').getAttribute('src') !== pic) $('pic').src = pic;
         $('mag').textContent = s.mag;
         $('res').textContent = ` / ${s.reserve}`;
         const low = s.mag <= Math.ceil(s.magSize * 0.25);
-        $('mag').style.color = low && Math.floor(t * 4) % 2 === 0 ? '#ff6a4a' : UI.text;
-        $('note').textContent = s.reloading ? 'RELOADING' : s.mag === 0 && s.reserve === 0 ? 'NO AMMO' : low ? 'LOW AMMO  (R)' : '';
+        $('mag').style.color = low && Math.floor(t * 4) % 2 === 0 ? UI.bad : UI.paper;
+        $('note').textContent = s.reloading ? 'Reloading' : s.mag === 0 && s.reserve === 0 ? 'No ammo' : low ? 'Low, press R' : '';
         st.text = `${s.name} ${s.mag}/${s.reserve}`;
       }
       if (s.crosshair) {

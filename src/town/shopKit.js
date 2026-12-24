@@ -9,6 +9,7 @@ import { frame, makeChunk, createSignAtlas, dressShop, put } from './townKit.js'
 import { T } from './townPlan.js';
 import { ROW_Z, SHOP_X } from './townBuildings.js';
 import { shell, npc } from './townInteriors.js';
+import { createFitOut, fitKitShop, LOOKS } from './fitOut.js';
 
 const SHOW = 25;
 const food = (...a) => a.map(([label, price, hp]) => ({ label, price, hp }));
@@ -66,47 +67,10 @@ export function kitShopSpots(SHOPS, walls, awnings) {
 function fittings(inside, F, { w, d, H, kind, rng }) {
   const style = STYLE[kind] || 'food';
   const cz = -d + 3.0; // counter line (keeper behind it)
-  inside.block(F, 5.4, 1.0, 0.9, 1.2, 0.05, cz, '#5a4636');
-  inside.box(F, 5.4, 0.06, 0.95, 1.2, 1.05, cz, '#cfc3ab');
-  inside.box(F, 0.4, 0.3, 0.35, 0.2, 1.11, cz, '#2b2b2e'); // till
-  inside.box(F, w - 1.2, 1.6, 0.06, 0, 1.4, -d + 0.36, '#3a3d42'); // back board
-  for (const x of [-w / 4, w / 4]) inside.box(F, 2.4, 0.06, 0.6, x, H - 0.12, -d / 2, '#fffbe8'); // ceiling lights
-  const prod = ['#c8553e', '#3f7fc0', '#e2b33a', '#4f9a55', '#8a5aa8', '#e7e1d4', '#d27a3c'];
-  if (style === 'food') {
-    inside.block(F, 2.6, 0.9, 0.8, -2.8, 0.05, cz, '#5a4636');
-    inside.box(F, 2.6, 0.45, 0.8, -2.8, 0.95, cz, '#cfe6ee', { glassy: true }); // display case
-    for (let k = 0; k < 5; k++) inside.box(F, 0.35, 0.12, 0.3, -3.8 + k * 0.5, 1.0, cz, prod[k]);
-    for (let k = 0; k < 4; k++) inside.box(F, 1.6, 0.35, 0.04, -w / 2 + 2 + k * 1.9, 2.0, -d + 0.4, ['#e2c25a', '#f4f1e8', '#e2c25a', '#f4f1e8'][k]); // menu panels
-    for (const [lx, lz] of [[-w / 2 + 2.2, -3.2], [w / 2 - 2.2, -3.2]]) {
-      inside.block(F, 1.0, 0.75, 1.0, lx, 0.05, lz, '#8a6446');
-      for (const s of [-1, 1]) inside.block(F, 0.45, 0.45, 0.45, lx + s * 0.95, 0.05, lz, '#3d4f63');
-    }
-  } else if (style === 'mart' || style === 'chemist') {
-    const shelf = style === 'chemist' ? '#f2f2ee' : '#c9c2b4';
-    for (const s of [-1, 1]) {
-      inside.block(F, 0.6, 2.0, d - 5.5, s * (w / 2 - 0.75), 0.05, -d / 2 + 1.2, shelf);
-      for (let k = 0; k < 3; k++) inside.box(F, 0.3, 0.28, d - 6, s * (w / 2 - 1.0), 0.5 + k * 0.55, -d / 2 + 1.2, prod[(k + (s > 0 ? 3 : 0)) % prod.length]);
-    }
-    inside.block(F, 1.0, 1.4, 4.0, -1.8, 0.05, -4.2, shelf); // gondola
-    for (let k = 0; k < 2; k++) inside.box(F, 1.06, 0.26, 3.8, -1.8, 0.5 + k * 0.5, -4.2, prod[(k + 2) % prod.length]);
-    if (style === 'chemist') inside.box(F, 1.2, 1.2, 0.06, 1.2, 2.2, -d + 0.42, '#3fbf8a'); // green cross board
-  } else if (style === 'clothes') {
-    for (const lz of [-3.0, -6.0]) for (const s of [-1, 1]) {
-      inside.box(F, 2.4, 0.05, 0.05, s * 3.2, 1.55, lz, '#9a9a9e');
-      for (let k = 0; k < 6; k++) inside.box(F, 0.08, 0.8, 0.5, s * 3.2 - 1.0 + k * 0.4, 0.7, lz, tees[(k + (s > 0 ? 2 : 0)) % tees.length][1]);
-      inside.collide(F, 2.4, 1.6, 0.6, s * 3.2, 0, lz);
-    }
-    inside.box(F, 1.4, 2.1, 0.05, -w / 2 + 0.36, 0.3, -d / 2, '#cfe6ee', { glassy: true }); // mirror (side wall)
-  } else if (style === 'barber') {
-    for (const lx of [-3.6, -0.6]) {
-      inside.block(F, 0.8, 0.55, 0.8, lx, 0.05, -2.2, '#8a2a2a');
-      inside.box(F, 0.8, 0.8, 0.15, lx, 0.6, -2.55, '#8a2a2a');
-      inside.box(F, 1.6, 1.2, 0.05, lx, 1.1, -0.45, '#cfe6ee', { glassy: true }); // mirror on the front wall
-    }
-    inside.box(F, 0.18, 1.2, 0.18, w / 2 - 0.8, 0.9, -0.5, '#e8e4dc'); // barber pole stub
-  }
-  void rng;
-  return { cz };
+  const fit = createFitOut(F, F.y, LOOKS[kind]); inside.collide(F, 5.5, 1.0, 0.95, 1.2, 0.05, cz); if (style === 'food') inside.collide(F, 2.0, 1.4, 0.8, -2.75, 0.05, cz);
+  for (const [x, z, hx, hz, h] of fitKitShop(fit, kind, { w, d, cz, H })) inside.collide(F, hx * 2, h, hz * 2, x, 0.05, z);
+  void rng; void inside;
+  return { cz, fit };
 }
 
 /** Build every kit shop. Returns the same shape as townInteriors (merged in town.js) + shops[]. */
@@ -118,7 +82,7 @@ export function buildKitShops({ parent, rng, spots }) {
     const { F, w, d } = s, dt = s.storeys === 1, ch = dt ? extD : extN;
     const H = dt ? 4.2 : 3.8, HT = 7.4;
     const inside = makeChunk(`${s.id}-inside`);
-    shell(ch, F, { w, d, h: H, wall: s.wall, doorX: 0, doorW: 1.9, inner: '#e8e2d4', floor: dt ? '#bdb6aa' : '#cdbfa8' });
+    shell(ch, F, { w, d, h: H, wall: s.wall, doorX: 0, doorW: 1.9, inner: LOOKS[s.kind].high, floor: LOOKS[s.kind].floor });
     if (dt) {
       ch.block(F, w, 0.5, d, 0, H, -d / 2, s.wall);                       // roof slab
       put(F, 'roof.plant', 2, H + 0.5, -d * 0.6);
@@ -126,14 +90,14 @@ export function buildKitShops({ parent, rng, spots }) {
       ch.block(F, w, HT - H, d, 0, H, -d / 2, s.wall);                    // upper floor (solid)
     }
     dressShop(atlas, F, { w, k: k * 2 + (dt ? 1 : 0), name: s.name, bg: s.bg, fg: s.fg, font: 'bold 46px Arial', wall: s.wall, awning: s.awning });
-    const { cz } = fittings(inside, F, { w, d, H, kind: s.kind, rng: rng.fork(k + 1) });
+    const { cz, fit } = fittings(inside, F, { w, d, H, kind: s.kind, rng: rng.fork(k + 1) });
     const people = new THREE.Group();
     const kp = F.toW(1.2, cz - 1.0);
     const keeper = npc(people, rng.fork(k + 40), kp.x, kp.z, F.rot, F.y, s.kind === 'chemist' ? 'cashier' : 'shopkeeper');
     const extras = [];
-    if (!STYLE[s.kind] && k % 2 === 0) { const c = F.toW(-w / 2 + 2.2 + 0.95, -3.2); extras.push(npc(people, rng.fork(k + 80), c.x, c.z, F.rot + Math.PI / 2, F.y + 0.5, 'shopper')); }
+    const booth = ['diner', 'noodle', 'pizza', 'takeaway'].includes(s.kind); if (!STYLE[s.kind]) for (const side of k % 2 ? [-1] : [-1, 1]) { const c = F.toW(side * (w / 2 - (booth ? 0.74 : 0.97)), booth ? -1.9 : -1.9); extras.push(npc(people, rng.fork(k + 80 + side), c.x, c.z, F.rot - side * Math.PI / 2, F.y + 0.05, 'shopper')); } // somebody eating
     const insideChunk = inside.finish(parent);
-    insideChunk.group.add(people);
+    insideChunk.group.add(people); fit.finish(insideChunk.group);
     out.colliders.push(...inside.colliders);
     const door = buildSwingDoor({ id: `${s.id}-door`, ...F.toW(0, -0.15), y: F.y, w: 1.8, h: 2.4, rot: F.rot, color: s.awning });
     parent.add(door.group);
@@ -147,7 +111,7 @@ export function buildKitShops({ parent, rng, spots }) {
     out.places.push({ kind: MAP_KIND(s.kind), x: dp.x, z: dp.z, label });
     out.updaters.push((dtt, { focus }) => {
       door.update(dtt);
-      const near = Math.hypot(focus.x - centre.x, focus.z - centre.z) < SHOW + d / 2;
+      const near = Math.hypot(focus.x - centre.x, focus.z - centre.z) < (door.state.t > 0.02 ? SHOW : 5) + d / 2;
       insideChunk.group.visible = near;
       if (!near) return;
       keeper.animate({ dt: dtt, speed: 0, grounded: true, crouch: false, action: null, steer: 0 });

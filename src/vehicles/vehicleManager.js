@@ -8,7 +8,7 @@ import { ROAD } from '../world/roadNetwork.js';
 export function createVehicles({ physics, scene, world }) {
   const spawns = buildSpawns(world);
   const regular = spawns.filter((s) => !s.hero).length;
-  const SPARE = 96; // room for carjacked / stolen-prop cars (traffic or merged parked props -> drivable)
+  const SPARE = 140; // room for carjacked / stolen-prop cars (traffic or merged parked props -> drivable)
   const wheels = createWheelInstances((regular + SPARE) * 4);
   scene.add(wheels.mesh, wheels.hero);
 

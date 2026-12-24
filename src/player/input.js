@@ -44,7 +44,7 @@ export function createInput(dom) {
   window.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
 
   const api = {
-    wheelOpen: false, wheelMouse: { x: 0, y: 0 },
+    turned: { x: 0, y: 0 }, wheelOpen: false, wheelMouse: { x: 0, y: 0 },
     down: (code) => !locked && (keys.has(code) || virtual.has(code)),
     pressed: (code) => !locked && pressed.has(code),
     /** Raw key state (ignores the cutscene lock). */
@@ -67,7 +67,7 @@ export function createInput(dom) {
       if (keys.has('ArrowRight')) x += k;
       if (keys.has('ArrowUp')) y -= k * 0.6;
       if (keys.has('ArrowDown')) y += k * 0.6;
-      return { x, y };
+      api.turned.x += x; api.turned.y += y; return { x, y }; // turned: running total for the phone camera, which looks on its own
     },
     /** Mouse movement only (flying uses the arrow keys itself). */
     mouse() { const o = { x: locked ? 0 : dx, y: locked ? 0 : dy }; dx = dy = 0; return o; },

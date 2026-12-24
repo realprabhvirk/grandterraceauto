@@ -10,7 +10,7 @@ const REGEN_DELAY = 20, REGEN_RATE = 0.5;
 export const KO_TIME = 4.5;
 
 export function createCombat({ controls, vehicles, traffic, peds, breakables, particles, audio, wallet, hud, spawns, world, cutscene = null }) {
-  const st = { hp: 100, lastHit: -999, t: 0, ko: false, koT: 0, airTop: null, hitCd: 0, burn: null, blocked: 0 };
+  const st = { armour: 0, hp: 100, lastHit: -999, t: 0, ko: false, koT: 0, airTop: null, hitCd: 0, burn: null, blocked: 0 };
   /** In (or getting into / out of) any vehicle: the car soaks all damage, never the player. */
   const inVehicle = () => controls.mode === 'drive' || controls.mode === 'enter' || controls.mode === 'exit' || controls.mode === 'pilot' || controls.mode === 'board';
   const listeners = {};
@@ -44,6 +44,7 @@ export function createCombat({ controls, vehicles, traffic, peds, breakables, pa
   function damagePlayer(n, why = '') {
     if (st.ko || n <= 0) return;
     if (inVehicle()) { st.blocked += n; return; }
+    if (st.armour > 0 && why !== 'fall') { const a = Math.min(st.armour, n * DAMAGE.armour.share); st.armour -= a; n -= a; }
     st.hp = Math.max(0, st.hp - n);
     st.lastHit = st.t;
     if (st.hp <= 0) knockOut(why);
@@ -62,7 +63,7 @@ export function createCombat({ controls, vehicles, traffic, peds, breakables, pa
     const sp = spawns.hospital();
     controls.respawnAt(sp.position, sp.yaw);
     wallet.add(-200);
-    st.hp = 100; st.ko = false; st.lastHit = st.t;
+    st.hp = 100; st.armour = 0; st.ko = false; st.lastHit = st.t;
     controls.player.state.action = null; controls.player.state.lockT = 0;
     hud.fade(false);
     if (!cutscene) hud.message('KNOCKED OUT  -$200', 3);
@@ -93,6 +94,8 @@ export function createCombat({ controls, vehicles, traffic, peds, breakables, pa
     on(e, f) { (listeners[e] = listeners[e] || []).push(f); },
     emit,
     setHp(v) { st.hp = v; },
+    get armour() { return st.armour; },
+    setArmour(v) { st.armour = Math.max(0, Math.min(DAMAGE.armour.max, v)); },
 
     update(dt) {
       st.t += dt;

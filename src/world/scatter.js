@@ -19,7 +19,7 @@ const Y = new THREE.Vector3(0, 1, 0), _cp = new THREE.Vector3(), _f = new THREE.
 export class ModelSet {
   constructor(id, colours = {}, { material = MAT.instancedPaint, shadow = true, kind = null, group = null } = {}) {
     this.id = id; this.colours = colours; this.material = material; this.shadow = shadow; this.group = group;
-    this.view = SCATTER[kind || id] || SCATTER[id.split('.')[0]] || SCATTER.default;
+    this.view = SCATTER[kind || id] || SCATTER[id.replace(/\.lamps$/, '')] || SCATTER[id.split('.')[0]] || SCATTER.default;
     this.matrices = []; this.tints = []; this.tintsB = null; this.bounds = null; this.count = 0; this.visible = true; this.isModelSet = true; this.userData = {};
     this.instanceMatrix = { needsUpdate: false };
     this.name = `scatter-${id}`;
@@ -34,10 +34,10 @@ export class ModelSet {
 }
 
 /** Stand one model at x, y, z. Returns { set, i } so the caller can move or hide it later. */
-export function place(id, x, y, z, { rot = 0, scale = 1, tint = null, colours, group = null } = {}) {
+export function place(id, x, y, z, { rot = 0, scale = 1, tint = null, colours, group = null, material = null } = {}) {
   const key = `${id}|${colours ? JSON.stringify(colours) : ''}|${group?.uuid || ''}`;
   let set = shared.get(key);
-  if (!set) shared.set(key, (set = new ModelSet(id, colours, { group })));
+  if (!set) shared.set(key, (set = new ModelSet(id, colours, { group, ...(material === 'glow' ? { material: MAT.instancedGlow, shadow: false } : null) })));
   _q.setFromAxisAngle(Y, rot);
   _s.set(...(Array.isArray(scale) ? scale : [scale, scale, scale]));
   return { set, i: set.add(_m.compose(_p.set(x, y, z), _q, _s), tint) };
@@ -78,7 +78,8 @@ function meshes(set) {
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       m.setColorAt(0, _c.set('#ffffff')); m.instanceColor.setUsage(THREE.DynamicDrawUsage);
       if (set.tintsB) { m.tintB = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3).setUsage(THREE.DynamicDrawUsage); g.setAttribute('tintB', m.tintB); }
-      m.castShadow = set.shadow && l < (set.view.shade ?? 2); m.receiveShadow = true; // distant small things do not need their own shadow passes m.frustumCulled = false; m.count = 0; m.visible = false;
+      m.castShadow = set.shadow && l < (set.view.shade ?? 2); m.receiveShadow = true; // distant small things do not need their own shadow passes
+      m.frustumCulled = false; m.count = 0; m.visible = false; // updateScatter() culls each instance itself
       m.name = `${set.name}-${l}${part === 'panes' ? '-panes' : ''}`;
       parent.add(m);
       return m;

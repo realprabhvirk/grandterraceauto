@@ -88,7 +88,7 @@ export function createNavigation({ scene, camera, traffic, terrain }) {
     astar,
     set(x, z, label = null, from = null) {
       st.wp = { x, z, label };
-      st.route = from ? astar(from, st.wp) : [];
+      st.route = from && x < 4000 ? astar(from, st.wp) : []; // no road network abroad
       measure();
       st.checkT = from ? NAV.check : 0;
       save();
@@ -103,7 +103,7 @@ export function createNavigation({ scene, camera, traffic, terrain }) {
       st.checkT -= dt;
       if (st.checkT <= 0) {
         st.checkT = NAV.check;
-        if (!st.route.length || offRoute(p) > NAV.reroute) { st.route = astar(p, st.wp); measure(); st.reroutes++; }
+        if (st.wp.x < 4000 && (!st.route.length || offRoute(p) > NAV.reroute)) { st.route = astar(p, st.wp); measure(); st.reroutes++; }
       }
       if (st.route.length > 1) {
         const pr = project(p);

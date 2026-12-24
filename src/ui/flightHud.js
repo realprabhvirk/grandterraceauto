@@ -3,12 +3,12 @@
 import * as THREE from 'three';
 import { UI } from './uiStyle.js';
 
-const WARN = '#ff8a6a', GOOD = '#bfe6a8', AMBER = '#f3d27a', _v = new THREE.Vector3();
+const WARN = '#ff6a4a', GOOD = '#7fce86', AMBER = '#e9b949', _v = new THREE.Vector3();
 
 export function createFlightHud(camera) {
   const cv = document.createElement('canvas'); cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:9;pointer-events:none;display:none'; document.body.appendChild(cv);
   const g = cv.getContext('2d'); let on = false, t = 0;
-  const text = (s, x, y, size = 13, align = 'left', col = UI.text, weight = 600) => { g.font = `${weight} ${size}px system-ui,"Segoe UI",sans-serif`; g.textAlign = align; g.fillStyle = col; g.fillText(s, x, y); };
+  const text = (s, x, y, size0 = 13, align = 'left', col = UI.text, weight = 600) => { const size = size0 < 20 ? size0 + 3 : size0 + 4; g.font = `${weight} ${size}px "Bahnschrift Condensed",Bahnschrift,"Arial Narrow",sans-serif`; g.textAlign = align; g.fillStyle = col; g.fillText(s, x, y); };
   const line = (x0, y0, x1, y1) => { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
   /** World point -> screen, or null behind the camera. */
   const project = (p) => { _v.copy(p).project(camera); return _v.z > 1 ? null : [(_v.x * 0.5 + 0.5) * cv.width, (0.5 - _v.y * 0.5) * cv.height]; };

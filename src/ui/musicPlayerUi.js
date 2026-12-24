@@ -13,35 +13,35 @@ export function createMusicPlayerUi(music) {
   const css = document.createElement('style');
   css.textContent = `
     .gta-music {left:12px;top:80px;width:min(280px,calc(20vw - 24px));box-sizing:border-box;padding:8px;
-      font:500 11px/1.3 system-ui,sans-serif;opacity:.85;transition:opacity .25s;pointer-events:auto;display:none}
+      font:500 12px/1.3 "Bahnschrift","Segoe UI",system-ui,sans-serif;opacity:.85;transition:opacity .25s;pointer-events:auto;display:none}
     .gta-music * {box-sizing:border-box}
     .gta-music-head {display:flex;gap:7px;align-items:center;min-width:0;margin-bottom:4px}
-    .gta-music-cover {width:28px;height:28px;flex:none;border-radius:4px}
+    .gta-music-cover {width:28px;height:28px;flex:none}
     .gta-music-info {min-width:0;flex:1}
     .gta-music-title,.gta-music-artist {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .gta-music-title {font-weight:750;font-size:12px}
+    .gta-music-title {font:700 17px/1.1 "Bahnschrift Condensed",Bahnschrift,"Arial Narrow",sans-serif}
     .gta-music-artist {color:${UI.dim};font-size:10px}
     .gta-music-row {display:flex;align-items:center;gap:3px;margin-top:4px;min-width:0}
-    .gta-music button {border:1px solid ${UI.dim};border-radius:4px;background:transparent;color:${UI.text};
-      font:600 10px/1.2 system-ui,sans-serif;padding:3px;min-height:23px;cursor:pointer;min-width:0}
-    .gta-music button:hover,.gta-music button:focus-visible {background:${PALETTE.hero.trim};outline:1px solid ${UI.accent2}}
-    .gta-music button[aria-pressed="true"] {color:${UI.accent2};border-color:${UI.accent2}}
+    .gta-music button {border:0;background:rgba(243,236,220,.12);color:${UI.text};
+      font:600 11px/1.2 "Bahnschrift","Segoe UI",system-ui,sans-serif;padding:3px;min-height:23px;cursor:pointer;min-width:0}
+    .gta-music button:hover,.gta-music button:focus-visible {background:${UI.paper};color:${UI.solid};outline:0}
+    .gta-music button[aria-pressed="true"] {background:${UI.hot};color:#0b0c0e}
     .gta-music button:disabled {opacity:.4;cursor:default}
     .gta-music-transport button {flex:1}
-    .gta-music input[type="range"] {accent-color:${UI.accent2};height:12px;margin:0;min-width:0;cursor:pointer}
+    .gta-music input[type="range"] {accent-color:${UI.hot};height:12px;margin:0;min-width:0;cursor:pointer}
     .gta-music-seek {width:100%;display:block}
     .gta-music-volume {flex:1;width:40px}
     .gta-music-status {display:flex;justify-content:space-between;color:${UI.dim};font-size:9px;gap:3px;margin:2px 0}
     .gta-music-options button {flex:1;font-size:9px;padding:3px 1px}
     .gta-music-list {display:none;max-height:96px;overflow:auto;margin-top:5px;overscroll-behavior:contain}
     .gta-music-list button {width:100%;text-align:left;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .gta-music-note {font-size:9px;color:${UI.accent2};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:12px;margin-top:3px}
+    .gta-music-note {font-size:9px;color:${UI.gold};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:12px;margin-top:3px}
     .gta-music-toast {left:12px;top:80px;width:min(280px,calc(20vw - 24px));padding:8px;box-sizing:border-box;
-      pointer-events:none;font:600 11px/1.4 system-ui,sans-serif;display:none}
+      pointer-events:none;font:600 12px/1.4 "Bahnschrift","Segoe UI",system-ui,sans-serif;display:none}
     .gta-music-toast div {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   `;
   document.head.appendChild(css);
-  const card = document.createElement('section'); card.className = 'gta-panel gta-music'; card.dataset.music = 'card';
+  const card = document.createElement('section'); card.className = 'gta-panel gta-hud gta-music'; card.dataset.music = 'card';
   card.setAttribute('aria-label', 'Music player');
   const button = (action, label, glyph) => `<button type="button" data-action="${action}" aria-label="${label}" title="${label}">${glyph}</button>`;
   card.innerHTML = `<div class="gta-music-head">
@@ -59,7 +59,7 @@ export function createMusicPlayerUi(music) {
     <div class="gta-music-row gta-music-options">${button('shuffle','Shuffle','Mix')}${button('repeat','Repeat mode','All')}${button('carOnly','Play only in a car','Car')}${button('expand','Show track list','List')}</div>
     <div class="gta-music-note" data-m="note" aria-live="polite"></div><div class="gta-music-list" data-m="list"></div>`;
   document.body.appendChild(card);
-  const toast = document.createElement('div'); toast.className = 'gta-panel gta-music-toast'; toast.dataset.music = 'toast'; toast.setAttribute('role','status');
+  const toast = document.createElement('div'); toast.className = 'gta-panel gta-hud gta-music-toast'; toast.dataset.music = 'toast'; toast.setAttribute('role','status');
   toast.innerHTML = '<div data-m="toastLabel"></div><div data-m="toastText"></div>'; document.body.appendChild(toast);
   const fields = Object.fromEntries([...card.querySelectorAll('[data-m]'), ...toast.querySelectorAll('[data-m]')].map(e => [e.dataset.m, e]));
   const buttons = Object.fromEntries([...card.querySelectorAll('[data-action]')].map(e => [e.dataset.action, e]));

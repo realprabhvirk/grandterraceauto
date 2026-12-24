@@ -60,6 +60,10 @@ MAT.terrain = new SurfaceMaterial({ defines: { STANDARD: '', TERRAIN: '' } });
 MAT.coolingWater = new THREE.MeshStandardMaterial({ color:PALETTE.town.water,transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide });
 MAT.steam = new THREE.MeshStandardMaterial({ color:PALETTE.house.frameLight,transparent:true,opacity:.2,depthWrite:false });
 
+// Shop fittings: clear panes, and everything that shines whatever the time of day.
+MAT.clear = new THREE.MeshStandardMaterial({ color: '#dfeeee', transparent: true, opacity: 0.16, roughness: 0.06, metalness: 0, depthWrite: false, envMapIntensity: 1.6 });
+MAT.glow = new THREE.MeshBasicMaterial({ vertexColors: true }); MAT.instancedGlow = MAT.glow.clone();
+
 // Street light heads and the soft additive pools they throw on the road.
 MAT.streetHead = new THREE.MeshStandardMaterial({ color: '#e9e2cf', emissive: new THREE.Color('#ffd9a0'), emissiveIntensity: 0 });
 MAT.pool = new THREE.MeshBasicMaterial({

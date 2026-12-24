@@ -7,7 +7,7 @@ Car Music/
 *.log
 docs/coverage-current.*
 
-scripts/_probe.mjs
+scripts/_probe*.mjs
 __pycache__/
 
 # partial Blender builds

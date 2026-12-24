@@ -53,8 +53,9 @@ export function naturalHeight(x, z) {
   const d = outskirts(x, z);
   if (d > 0) { // Rises quickly at first, then rounds off into wooded hills instead of a straight-sided mountain
     const up = (d / 80) ** 2 * 28, w = smoothstep(20, 90, up);
-    h += up <= 34 ? up : 34 + 46 * (1 - Math.exp(-(up - 34) / 46));
-    h += w * (16 * fbm(x / 150 - 6.2, z / 150 + 2.9, 4, 41) + 4 * fbm(x / 38, z / 38, 2, 42));
+    const tv = 1 - smoothstep(26, 120, Math.hypot(x - 440, z - 232)); // the TV tower's hill keeps its first shape: it was built there
+    h += up <= 34 ? up : (34 + 46 * (1 - Math.exp(-(up - 34) / 46))) * (1 - tv) + up * tv;
+    h += (1 - tv) * w * (16 * fbm(x / 150 - 6.2, z / 150 + 2.9, 4, 41) + 4 * fbm(x / 38, z / 38, 2, 42));
   }
   // The town itself is graded flat.
   const dx = Math.max(TOWN.x0 - x, 0, x - TOWN.x1), dz = Math.max(TOWN.z0 - z, 0, z - TOWN.z1);

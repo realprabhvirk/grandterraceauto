@@ -3,6 +3,7 @@
 //                  street, overview, top, hero-car, cars...); add "-dusk" for dusk lighting.
 //   ?cam=player    third-person at the spawn (default when no ?cam is given).
 //   ?hud           show the F3 overlay on load.   ?shot  hide the controls panel.
+import { boot } from './boot/boot.js'; // first: the loading screen is up before anything heavy
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
 import { loadSurfaces, loadPack } from './art/assets.js';
@@ -55,6 +56,8 @@ import { createPlayerWeapons } from './weapons/playerWeapons.js';
 import { createCopGuns } from './police/copGuns.js';
 import { createGunShopMenu } from './ui/gunShopMenu.js';
 import { createShopMenu } from './ui/shopMenu.js';
+import { makeGunIcons } from './ui/gunIcons.js';
+import { setDishRenderer } from './ui/dishIcons.js';
 import { createAmbience } from './audio/ambience.js';
 import { createFarmAudio } from './audio/farmAudio.js';
 import { POWER_AUDIO } from './audio/powerAudioConfig.js';
@@ -78,6 +81,8 @@ import { createPuffs } from './fx/puffs.js';
 import { createFarLand } from './world/farLand.js';
 import { activitySpots } from './npc/activitySpots.js';
 import { createSkyLife } from './world/skyLife.js';
+import { createStory } from './story/story.js';
+import { startMenu } from './boot/startMenu.js';
 
 const params = new URLSearchParams(location.search);
 
@@ -95,13 +100,15 @@ document.getElementById('app').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.25, 2000);
 
-await Promise.all([loadSurfaces(renderer), loadPack('cars'), loadPack('people'), loadPack('plants'), loadPack('guns'), loadPack('build'), loadPack('props'), loadPack('movers'), loadPack('army'), loadPack('works'), loadPack('boats')]);
+{ const jobs = [loadSurfaces(renderer), ...['cars', 'people', 'plants', 'guns', 'build', 'props', 'movers', 'army', 'works', 'boats', 'food', 'story', 'shops', 'dubai'].map((n) => loadPack(n))]; let n = 0; await Promise.all(jobs.map((j) => j.then(() => boot.progress(0.05 + 0.55 * ++n / jobs.length)))); }
+const breathe = () => (boot.skip ? null : new Promise((r) => setTimeout(r, 30))); await breathe(); // let the loading screen draw between the heavy steps
+makeGunIcons(renderer); setDishRenderer(renderer);
 const lighting = createLighting(scene, renderer);
 const pipeline = createPipeline(renderer, { sun: lighting.sun, lighting });
-const world = buildWorld(scene);
+boot.progress(0.64); await breathe(); const world = buildWorld(scene);
 const spawn = heroSpawn(world);
 world.farLand = createFarLand(world.terrain, scene);
-const physics = createPhysics(world);
+boot.progress(0.78); await breathe(); const physics = createPhysics(world);
 const vehicles = createVehicles({ physics, scene, world });
 world.hero?.attach(physics.toggles); // 62's door colliders
 world.town?.attach(physics.toggles); // town shop doors
@@ -236,17 +243,19 @@ const powerAudio = createFarmAudio(audio,{machines:[{id:world.rural.power.id+'-h
 const shopLight = new THREE.PointLight('#ffd9a8', 0, 22, 1.6);
 shopLight.castShadow = false;
 scene.add(shopLight);
-const shopCentres = [world.town?.interiors.storeCentre && { ...world.town.interiors.storeCentre, h: 4.2, r: 30 }, world.town?.interiors.quickStopCentre && { ...world.town.interiors.quickStopCentre, h: 3.2, r: 14 }, ...world.rural.shops.map(s=>s.light)].filter(Boolean);
+const shopCentres = [world.town?.interiors.storeCentre && { ...world.town.interiors.storeCentre, h: 4.2, r: 30 }, world.town?.interiors.quickStopCentre && { ...world.town.interiors.quickStopCentre, h: 3.2, r: 14 }, ...world.rural.shops.map(s=>s.light), world.town?.interiors.gunShopCentre && { ...world.town.interiors.gunShopCentre, h: 3.0, r: 14 }, ...(world.town?.shops || []).filter((s) => s.centre && !s.farmId).map((s) => ({ ...s.centre, h: 3.0, r: 13 }))].filter(Boolean);
 const dayCycle = { on: params.has('cycle'), t: 0, period: 480 };
 // Barrel & Bolt: E at the counter opens the buy menu.
-const gunShop = createGunShopMenu({ arsenal: weapons.arsenal, wallet, input: controls.input, audio, hud: statusHud });
+const gunShop = createGunShopMenu({ arsenal: weapons.arsenal, wallet, input: controls.input, audio, hud: statusHud, combat, controls, scene, stage: world.town?.interiors.gunStage });
 if (world.town) world.town.hooks.openGunShop = () => gunShop.openMenu();
-const shopMenu = createShopMenu({ wallet, input: controls.input, audio, hud: statusHud, combat, character: controls.player.character });
+const shopMenu = createShopMenu({ wallet, input: controls.input, audio, hud: statusHud, combat, character: controls.player.character, controls, physics });
 if (world.town) world.town.hooks.openShop = (s) => shopMenu.openMenu(s);
 const music = createMusicPlayer({ master: audio });
 const musicUi = createMusicPlayerUi(music);
-const musicMenuOpen = () => mapUI.open || gunShop.open || shopMenu.open || controls.settings.open;
+const musicMenuOpen = () => mapUI.open || gunShop.open || shopMenu.open || controls.settings.open || story.phone.open || story.cam.on;
 createMusicKeys({ music, ui: musicUi, input: controls.input, menuOpen: musicMenuOpen });
+const story = createStory({ scene, camera, controls, physics, world, lighting, vehicles, wallet, audio, hud: statusHud, combat, melee, weapons, wanted, theft, takeAnything, shopMenu, gunShop, rigs, afloat, nav, particles, puffs, flight, peds, police, crimes, cutscene, pipeline, traffic, airport, mapUI, minimap, spawns });
+if (params.has('story')) story.start();
 renderer.info.autoReset = false; // main pass + viewmodel pass both count (mirrors render before the reset)
 const overlay = createOverlay(renderer, { visible: params.has('hud') });
 window.addEventListener('resize', () => {
@@ -256,18 +265,18 @@ window.addEventListener('resize', () => {
 });
 
 window.__gta = {
-  afloat, melee, rigs, takeAnything, VEHICLE_TYPES, pipeline, flight, army, puffs, airport, music, musicUi, farmMachinery, farmAudio, industryMachinery, powerAudio,
+  story, boot, homeSpawn: spawn, afloat, melee, rigs, takeAnything, VEHICLE_TYPES, pipeline, flight, army, puffs, airport, music, musicUi, farmMachinery, farmAudio, industryMachinery, powerAudio,
   ready: false, stats: () => overlay.stats(), world, scatterStats, scene, renderer, camera, controls, physics, RAPIER, vehicles, lighting, peds, traffic, mirrors, combat, breakables, wallet, particles, spawns, wanted, police, theft, minimap, cyclists, viewmodel, cutscene, weapons, copGuns, crimes, nav, mapUI, gunShop, shopMenu, landmarks, airport, jitter, speeding, limitHud, speedCams, trafficCops, pullOver, skyLife, ambience, shopLight, dayCycle,
   debug: createDebugApi({ world, vehicles, controls, camera, lighting }),
 };
 const timer = new THREE.Timer();
-let frames = 0;
+let frames = 0, idle = 0;
 warmScatter(scene); camera.updateMatrixWorld();
-await pipeline.warm(scene, camera);
+boot.progress(0.9); await breathe(); await pipeline.warm(scene, camera);
 renderer.setAnimationLoop(() => {
-  timer.update();
+  timer.update(); if (boot.open && frames > 4 && ++idle % 12) return; // behind the menu the game only ticks over
   const rdt = Math.min(timer.getDelta(), 0.1);
-  const paused = mapUI.open; // the full map pauses the world
+  const paused = mapUI.open || controls.settings.open || boot.open; // the map and the pause menu stop the world
   const dt = paused ? 0 : rdt * cutscene.timeScale * weapons.wheel.timeScale; // slow motion during the KO cutscene
   vehicles.setFocus(controls.focus());
   if (!paused) physics.step(dt);
@@ -275,7 +284,7 @@ renderer.setAnimationLoop(() => {
   vehicles.sync(physics.alpha);
   flight.sync(physics.alpha, dt);
   controls.update(dt);
-  cutscene.update(rdt);
+  cutscene.update(rdt); gunShop.update(rdt, camera); shopMenu.update(rdt, camera);
   traffic.update(dt, { player: controls.mode === 'walk' ? controls.player.position : null, night: lighting.dusk > 0.5, extra: [...police.movers(), ...cyclists.movers(), ...army.movers()] });
   { const ac = controls.mode === 'drive' ? controls.car : null; world.playerSiren = !!ac?.emergency?.on; for (const c of vehicles.cars) c.emergency?.update(dt); }
   crimes.update(dt);
@@ -295,7 +304,7 @@ renderer.setAnimationLoop(() => {
     // Warm light inside the nearest enterable shop (Terrace Central / Quick Stop) when close.
     const f = controls.focus(); let best = null, bd = 1e9;
     for (const c of shopCentres) { const d = Math.hypot(f.x - c.x, f.z - c.z); if (d < c.r && d < bd) { bd = d; best = c; } }
-    shopLight.intensity = best ? 2.2 : 0;
+    shopLight.intensity = best ? 5.5 : 0; lighting.indoors = !!best && bd < best.r - 5;
     if (best) shopLight.position.set(best.x, world.terrain.getHeight(best.x, best.z) + best.h, best.z);
   }
   if (controls.input.pressed('KeyN') && (controls.input.down('ShiftLeft') || controls.input.down('ShiftRight'))) { dayCycle.on = !dayCycle.on; statusHud.message(dayCycle.on ? 'Day/night cycle ON' : 'Day/night cycle off', 2); }
@@ -314,7 +323,7 @@ renderer.setAnimationLoop(() => {
   particles.update(dt);
   puffs.update(dt, camera, scene.fog, lighting.hemi);
   world.farLand.update(camera.position); world.water.update(camera.position, scene.fog.far); world.meadow.update(camera);
-  statusHud.update(dt, { health: combat.hp, carHealth: controls.mode === 'drive' && controls.car ? controls.car.health : null, cash: wallet.cash, stars: world.wanted?.stars || 0, searching: world.wanted?.searching || false });
+  statusHud.update(dt, { health: combat.hp, carHealth: controls.mode === 'drive' && controls.car ? controls.car.health : null, cash: wallet.cash, stars: world.wanted?.stars || 0, searching: world.wanted?.searching || false, armour: combat.armour, clock: story.st.on ? story.clock.text() : '' });
   { const mc = movingCars(), ctx = { focus: controls.focus(), player: controls.mode === 'walk' ? controls.player.position : null, cars: mc }; peds.update(dt, ctx); farmAnimals.update(dt, ctx); cyclists.update(dt, { focus: ctx.focus, cars: mc }); }
   const lit = controls.car && controls.car.lights ? controls.car : vehicles.cars.find((c) => c.lights) || null;
   headlights.update(dt, lit, lighting.dusk);
@@ -329,15 +338,19 @@ renderer.setAnimationLoop(() => {
   const musicDriving = controls.mode === 'drive' && !!controls.car && !controls.car.dead;
   music.update(rdt, musicDriving, cutscene.active);
   musicUi.update(rdt, musicDriving, controls.input.pointerLocked, controls.cameraMode === 'cinematic', cutscene.active, musicMenuOpen());
+  story.update(dt, rdt); // before the pictures are drawn, after everything moved
   controls.input.endFrame();
   updateVehicleView(scene, camera);
   updateScatter(scene, camera);
   updatePeopleView(camera);
+  story.pov(renderer);
   renderer.info.reset();
   pipeline.render(scene, camera, rdt);
-  viewmodel.render(renderer);
+  if (!story.cam.on) viewmodel.render(renderer);
+  story.after(renderer);
   if (jitter.enabled) jitter.record(camera, { dt: rdt, steps: physics.lastSteps, focus: controls.focus(), shake: Math.max(controls.chase.state.shake || 0, controls.cabin.state.shake || 0, controls.player.state.recoil || 0), tag: controls.cameraMode });
   overlay.update(dt, `${controls.debugText()}
 ${combat.lastDamageText()}`);
   if (++frames > 3) window.__gta.ready = true;
 });
+if (!boot.skip) startMenu({ boot, story, controls, wallet, renderer, ready: () => frames > 3 });

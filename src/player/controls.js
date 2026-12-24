@@ -15,6 +15,7 @@ import { createSettingsPanel } from '../ui/settingsPanel.js';
 import { createChaseCamera } from '../vehicles/chaseCamera.js';
 import { createCabinView } from '../camera/cabinView.js';
 import { createCinematic } from '../camera/cinematic.js';
+import { createMountedCamera, CAM_NAME } from '../camera/mountedCamera.js';
 import { FLIGHT } from '../flight/flightConfig.js';
 import { findExitSpot, carLocalToWorld } from '../vehicles/exitSpot.js';
 
@@ -27,9 +28,9 @@ export function createControls({ camera, dom, physics, scene, world, spawn, ligh
   const fly = createFlyCam(camera);
   const chase = createChaseCamera(camera, physics);
   const cabin = createCabinView(camera, mirrors);
-  const cinematic = createCinematic(camera, physics);
+  const cinematic = createCinematic(camera, physics), mounted = createMountedCamera(camera, physics);
   // Camera choice is remembered separately on foot and in a car. C cycles.
-  const FOOT_CAMS = ['third', 'first'], CAR_CAMS = ['chase', 'cabin', 'cinematic'];
+  const FOOT_CAMS = ['third', 'first'], CAR_CAMS = ['chase', 'cabin', 'cinematic', 'far', 'bonnet', 'bumper', 'wheel', 'top'], MOUNTS = ['bonnet', 'bumper', 'wheel', 'top'];
   let footCam = 'third', carCam = 'chase';
   const setNear = (n) => { if (camera.near !== n) { camera.near = n; camera.updateProjectionMatrix(); } };
   /** Apply the remembered camera for the current mode (call on any mode/camera change). */
@@ -40,14 +41,14 @@ export function createControls({ camera, dom, physics, scene, world, spawn, ligh
     if (inCar && carCam === 'cinematic') cinematic.enter(); else cinematic.exit();
     if (inCar && carCam !== 'cabin') player.character.setHeadVisible(true);
     if (mode !== 'walk') player.character.mesh.visible = !(inCar && (carCam === 'cabin' || car.cfg.inside)); // cabin: the driver's own neck sat right under the eye
-    setNear((mode === 'walk' && footCam === 'first') || (inCar && carCam === 'cabin') ? 0.05 : 0.25);
+    setNear((mode === 'walk' && footCam === 'first') || (inCar && carCam === 'cabin') ? 0.05 : inCar && MOUNTS.includes(carCam) ? 0.1 : 0.25); if (inCar) chase.state.far = carCam === 'far' ? 1.75 : 1;
     hud.setVisible(!!inCar && carCam !== 'cinematic');
   }
   const prompt = createPrompt();
   const interact = createInteractions(prompt);
   const hud = createHud();
   const panel = createControlsPanel();
-  const settings = createSettingsPanel(audio, pipeline);
+  const settings = createSettingsPanel(audio, pipeline, input);
   const ch = player.character;
 
   let mode = startMode;            // 'walk' | 'drive' | 'fly' | 'enter' | 'exit' | 'board' | 'pilot'
@@ -201,7 +202,7 @@ export function createControls({ camera, dom, physics, scene, world, spawn, ligh
     endPilot(pos, yaw) { ch.root.rotation.set(0, yaw, 0); player.teleport(pos, yaw); player.setEnabled(true); player.state.pull = null; mode = 'walk'; chase.restoreFov(); applyCam(); player.character.mesh.visible = footCam !== 'first'; panel.setPage('walk'); },
     /** Knock the camera about (blasts, crashes). */
     shake(a) { if (a <= 0) return; chase.shake(Math.min(1.5, a)); pilot?.shake(a); if (mode === 'walk') player.state.jolt = Math.max(player.state.jolt || 0, a); },
-    cabin, cinematic, hooks, registerTraffic, registerProp,
+    applyCam: () => applyCam(), /** Pick a vehicle camera by name. */ setCarCam(n) { if (!CAR_CAMS.includes(n)) return; carCam = n; applyCam(); if (mode === 'drive') { if (MOUNTS.includes(n)) mounted.enter(n, car); else if (n === 'chase' || n === 'far') { chase.reset(car); chase.seed(camera.position); } } }, CAR_CAMS, cabin, cinematic, hooks, registerTraffic, registerProp,
     /** Get into a car (used by carjacking). */
     enterCar(c) { beginEnter(c); },
     player, input, chase, panel, hud, interact, settings,
@@ -234,7 +235,7 @@ export function createControls({ camera, dom, physics, scene, world, spawn, ligh
         if (mode === 'walk') footCam = FOOT_CAMS[(FOOT_CAMS.indexOf(footCam) + 1) % FOOT_CAMS.length];
         else carCam = CAR_CAMS[(CAR_CAMS.indexOf(carCam) + 1) % CAR_CAMS.length];
         applyCam();
-        if (mode === 'drive' && carCam === 'chase') { chase.reset(car); chase.seed(camera.position); }
+        if (mode === 'drive') { flash(`Camera: ${CAM_NAME[carCam]}`); if (carCam === 'chase' || carCam === 'far') { chase.reset(car); chase.seed(camera.position); } else if (MOUNTS.includes(carCam)) mounted.enter(carCam, car); }
       }
       if (input.pressed('KeyM')) { flash(audio.toggleMute() ? 'Sound off' : 'Sound on'); settings.syncMute(); }
       if (input.pressed('Escape')) settings.toggle();
@@ -266,7 +267,7 @@ export function createControls({ camera, dom, physics, scene, world, spawn, ligh
         if (input.pressed('KeyR')) car.body.resetUpright(world.terrain.getHeight(car.position.x, car.position.z));
         if (carCam === 'cabin') cabin.update(dt, car, input, car.health ?? 100);
         else if (carCam === 'cinematic') { input.wheel(); cinematic.update(dt, car); } // cinematic ignores zoom
-        else chase.update(dt, car, input);
+        else if (MOUNTS.includes(carCam)) mounted.update(dt, car, input); else chase.update(dt, car, input);
         player.update(dt, input, camera, false, { steer: car.body.steer / (car.cfg.steer || 1), pose: car.cfg.pose, speed: car.body.state.speed });
         if (input.pressed('KeyF')) beginExit();
       } else if (mode === 'board') {
@@ -324,7 +325,7 @@ export function createControls({ camera, dom, physics, scene, world, spawn, ligh
           vehicles.setActive(car);
           if (lighting.dusk > 0.5) car.setLights(true);
           mode = 'drive';
-          applyCam();
+          applyCam(); if (MOUNTS.includes(carCam)) mounted.enter(carCam, car);
         }
       } else if (mode === 'exit') {
         trans.t += dt / (trans.dur || EXIT_T);

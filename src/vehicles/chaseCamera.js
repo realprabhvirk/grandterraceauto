@@ -20,7 +20,7 @@ export function createChaseCamera(camera, physics) {
     const cfg = car.cfg;
     outTarget.set(p.x, p.y + cfg.roof * 0.75, p.z);
     const speed = Math.abs(car.body.state.speed);
-    const dist = state.dist + (cfg.camera ?? (cfg.L - 4.5) * 0.6) + Math.min(2.2, speed * 0.05);
+    const dist = state.dist * (state.far || 1) + (cfg.camera ?? (cfg.L - 4.5) * 0.6) + Math.min(2.2, speed * 0.05);
     const cp = Math.cos(state.pitch), sp = Math.sin(state.pitch);
     dir.set(-Math.sin(yaw) * cp, sp, -Math.cos(yaw) * cp);
     let d = dist;

@@ -13,7 +13,7 @@ try {
   await page.waitForFunction(() => window.__gta?.ready, null, { timeout: 90000 });
   await page.evaluate(() => { window.wait = (ms) => new Promise((r) => setTimeout(r, ms)); window.key = (k, on) => __gta.controls.input.setVirtual(k, on); window.calm = () => { __gta.wanted.clear(true); __gta.police.reset(); __gta.army.standDown(); __gta.combat.setHp(100); }; });
   const shot = async (n) => { if (SHOT) { mkdirSync('shots/drive', { recursive: true }); await page.screenshot({ path: `shots/drive/${n}.jpg`, quality: 80, type: 'jpeg' }); } };
-  const types = await page.evaluate(() => [...Object.keys(__gta.VEHICLE_TYPES), 'sedan']);
+  const types = await page.evaluate(() => [...Object.entries(__gta.VEHICLE_TYPES).filter(([, c]) => !c.boat).map(([k]) => k), 'sedan']); // this course is a runway: boats are driven in watertest.mjs
   if (run('drive')) for (const type of types.filter((t) => !only || only.includes(t))) {
     const a = await page.evaluate(async (type) => {
       const g = __gta, cfg = g.VEHICLE_TYPES[type] || (await import('/src/vehicles/carTypes.js')).CAR_TYPES[type], x = 250, z = -705; calm(); g.debug.teleport(x + 8, z + 8, 0);

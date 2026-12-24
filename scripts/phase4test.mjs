@@ -104,7 +104,7 @@ try {
     await ev(() => window.__gta.debug.enter()); await wait(1500);
     const carSeq = [await cam()];
     for (let i = 0; i < 3; i++) { await ev(() => window.__gta.debug.tap('KeyC')); await wait(700); carSeq.push(await cam()); }
-    check('in car: chase -> cabin -> cinematic -> chase', carSeq.map((s) => s.m).join() === 'chase,cabin,cinematic,chase', carSeq.map((s) => s.m));
+    check('in car: C goes chase -> cabin -> cinematic -> far (then the mounted ones, see camtest)', carSeq.map((s) => s.m).join() === 'chase,cabin,cinematic,far', carSeq.map((s) => s.m)); await ev(() => window.__gta.controls.setCarCam('chase')); await wait(300);
     check('in car: camera never inside a collider', carSeq.every((s) => !s.inside), carSeq);
     await ev(() => window.__gta.debug.tap('KeyC')); await wait(500); // cabin
     await ev(() => { window.__gta.controls.input.setVirtual('KeyA', true); }); await wait(900);
@@ -254,7 +254,7 @@ try {
   if (run('minimap')) {
     await load();
     const mm = await ev(async () => {
-      const g = window.__gta, cv = [...document.querySelectorAll('canvas')].find((c) => c.width === 190);
+      const g = window.__gta, cv = document.querySelector('canvas[data-map="mini"]');
       await new Promise((r) => setTimeout(r, 400));
       const px = cv.getContext('2d').getImageData(95, 60, 1, 1).data;
       const v0 = g.minimap.visible;

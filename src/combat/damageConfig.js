@@ -4,6 +4,7 @@
 //   One damage event per collision: the peak impact speed over a short contact window, then a
 //   cooldown. Smoke (<50) / fire (<20) thresholds live in carDamage.js and are unchanged.
 export const DAMAGE = {
+  armour: { max: 100, price: 400, share: 0.85 }, // body armour from Barrel & Bolt takes this share of a hit while it lasts
   refSpeed: 25,        // m/s (90 km/h)
   refDamage: 10,       // health points at refSpeed
   minSpeed: 5,         // m/s - softer bumps do nothing

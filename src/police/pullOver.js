@@ -31,7 +31,7 @@ export function createPullOver({ scene, world, physics, controls, speeding, hud,
   // HUD: flashing PULL OVER + hint, issuing bar.
   const el = document.createElement('div');
   el.style.cssText = 'position:fixed;left:50%;top:84px;transform:translateX(-50%);text-align:center;pointer-events:none;z-index:12;display:none;font-family:system-ui,sans-serif';
-  el.innerHTML = '<div data-t style="font:900 30px system-ui,sans-serif;letter-spacing:.12em;text-shadow:0 2px 6px rgba(0,0,0,.6)">PULL OVER</div><div data-h style="color:#f6eedf;font-size:13px;text-shadow:0 1px 3px #000">stop your car</div><div data-b style="display:none;margin:6px auto 0;width:200px;height:8px;border-radius:4px;background:rgba(0,0,0,.45);overflow:hidden"><div data-f style="height:100%;width:0;background:#ffcf4a"></div></div>';
+  el.innerHTML = '<div data-t style="font:700 48px Bahnschrift Condensed,Bahnschrift,Arial Narrow,sans-serif;letter-spacing:.02em;text-shadow:0 2px 6px rgba(0,0,0,.6)">PULL OVER</div><div data-h style="color:#f6eedf;font-size:13px;text-shadow:0 1px 3px #000">stop your car</div><div data-b style="display:none;margin:6px auto 0;width:200px;height:8px;background:rgba(0,0,0,.45);overflow:hidden"><div data-f style="height:100%;width:0;background:#ffcf4a"></div></div>';
   document.body.appendChild(el);
   const elT = el.querySelector('[data-t]'), elH = el.querySelector('[data-h]'), elB = el.querySelector('[data-b]'), elF = el.querySelector('[data-f]');
 

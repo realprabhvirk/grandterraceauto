@@ -1,49 +1,26 @@
-// Controls help panel (bottom-left). Content switches between on-foot and driving.
-// Toggle with ? (or H on foot - H is the horn in a car). Auto-dims after a while.
-import { injectStyles } from './uiStyle.js';
+// What the keys do. A short list slides in the first time Harmz walks, drives or flies and then leaves the screen alone; ? (or H on
+// foot) brings it back, and the pause menu has every key (CONTROLS).
+import { injectStyles, UI } from './uiStyle.js';
 
-const k = (key) => `<span class="gta-key">${key}</span>`;
-const music = `${k('T')}music ${k('/')}play/pause ${k(', .')}tracks ${k('[ ]')}seek<br>
-    ${k('- =')}music volume ${k('\\')}shuffle ${k(';')}repeat`;
-const PAGES = {
-  walk: `<b>On foot</b><br>
-    ${k('WASD')}move ${k('Shift')}run ${k('Space')}jump ${k('Ctrl')}crouch<br>
-    ${k('left click')}punch (keep clicking for a combo) ${k('right click')}block<br>
-    Hold ${k('Q')}weapon wheel, tap to draw ${k('1-4')}guns ${k('R')}reload<br>
-    Hold ${k('G')}+${k('1-4')}wave, dance, sit, point<br>
-    ${k('F')}get in anything ${k('E')}doors ${k('C')}camera ${k('N')}day / night ${k('M')}mute<br>
-    ${k('F2')}debug fly cam ${k('F3')}stats ${k('F4')}colliders ${k('?')}hide<br>${music}`,
-  drive: `<b>Driving</b><br>
-    ${k('W')}accelerate ${k('S')}brake / reverse ${k('A D')}steer<br>
-    ${k('Space')}handbrake ${k('Shift')}boost ${k('H')}horn ${k('L')}lights<br>
-    ${k('B')}look behind ${k('R')}flip upright ${k('F')}get out ${k('C')}camera<br>
-    ${k('Y')}siren ${k('N')}day / night ${k('M')}mute ${k('?')}hide<br>
-    Helicopter: ${k('Space')}up ${k('Shift')}down ${k('Q E')}sideways &nbsp; Forklift: ${k('Q E')}lift<br>
-    Tank, jeep, helicopter: ${k('mouse')}aim ${k('left click')}fire ${k('right click')}second weapon<br>${music}`,
-  pilot: `<b>Flying</b><br>
-    ${k('W S')}power up / down, brake ${k('Shift')}afterburner (jet)<br>
-    ${k('mouse')}or ${k('← ↑ ↓ →')}steer: up lifts the nose ${k('A D')}roll ${k('Q E')}rudder<br>
-    ${k('G')}wheels ${k('I')}swap up / down ${k('C')}camera ${k('B')}look behind ${k('V')}look around<br>
-    ${k('F')}get out, or bail out in the air ${k('N')}day / night ${k('?')}hide<br>
-    Jet: ${k('left click')}cannon ${k('right click')}missile ${k('X')}flares`,
-  fly: `<b>Debug fly</b><br>
-    ${k('WASD')}fly ${k('Space/E')}up ${k('Ctrl/Q')}down ${k('Shift')}fast<br>
-    ${k('1-7')}camera presets ${k('F2')}back ${k('F4')}colliders<br>${music}`,
+export const CONTROLS = {
+  walk: ['On foot', [['W A S D', 'Move'], ['Shift', 'Run'], ['Space', 'Jump'], ['Ctrl', 'Crouch'], ['F', 'Get in anything'], ['E', 'Doors, counters, people'], ['P', 'Phone'], ['Left click', 'Punch or fire'], ['Right click', 'Block or aim'], ['Q', 'Hold for the weapon wheel, tap to draw'], ['1 - 4', 'Pick a gun'], ['R', 'Reload'], ['G + 1 - 4', 'Wave, dance, sit, point']], 8],
+  drive: ['Driving', [['W / S', 'Go, brake, reverse'], ['A / D', 'Steer'], ['Space', 'Handbrake, helicopter up'], ['Shift', 'Boost, helicopter down'], ['C', 'Camera'], ['F', 'Get out'], ['B', 'Look behind'], ['H', 'Horn'], ['L', 'Lights'], ['R', 'Flip upright'], ['Y', 'Siren'], ['Q / E', 'Forklift lift, helicopter sideways'], ['Mouse', 'Aim a turret'], ['Left / right click', 'Fire, second weapon']], 7],
+  pilot: ['Flying', [['W / S', 'Power'], ['Mouse or arrows', 'Nose and bank'], ['A / D', 'Roll'], ['Q / E', 'Rudder'], ['G', 'Wheels'], ['C', 'Camera'], ['F', 'Get out, bail out in the air'], ['Shift', 'Afterburner'], ['Left click', 'Cannon'], ['Right click', 'Missile'], ['X', 'Flares'], ['I', 'Swap up and down'], ['V', 'Look around']], 7],
+  fly: ['Free camera', [['W A S D', 'Fly'], ['Space / Ctrl', 'Up, down'], ['Shift', 'Fast'], ['1 - 7', 'Views'], ['F2', 'Back'], ['F4', 'Colliders']], 6],
+  any: ['Anywhere', [['Tab', 'Map'], ['Esc', 'Pause'], ['C', 'Camera'], ['N', 'Skip to evening or morning'], ['M', 'Mute'], ['T', 'Music player'], ['/', 'Play, pause'], [', .', 'Previous, next track'], ['[ ]', 'Seek'], ['- =', 'Music volume'], ['F3', 'Performance numbers'], ['?', 'Key list']], 4],
 };
+export const keyRows = (rows) => rows.map(([a, b]) => `<div style="display:grid;grid-template-columns:128px 1fr;gap:12px;align-items:center;min-height:27px"><span style="text-align:right"><span class="gta-key" style="margin:0">${a}</span></span><span>${b}</span></div>`).join('');
 
 export function createControlsPanel() {
-  injectStyles();
-  const el = document.createElement('div');
-  el.className = 'gta-panel gta-fade';
-  el.style.cssText += 'left:12px;bottom:12px;font-weight:500;font-size:12px;line-height:1.85';
-  document.body.appendChild(el);
-  let page = '', shown = true, timer = 0;
-  const render = () => { el.style.opacity = shown ? (timer > 14 ? '0.45' : '1') : '0'; };
+  injectStyles(); const el = document.createElement('div'); el.className = 'gta-panel gta-fade gta-hud'; el.style.cssText += 'right:18px;top:188px;width:304px;padding:12px 14px 12px 0;font-size:14px;opacity:0'; document.body.appendChild(el);
+  let page = '', shown = false, timer = 0, muted = false; const seen = new Set(), render = () => { el.style.opacity = shown && !muted ? '1' : '0'; el.style.transform = shown && !muted ? '' : 'translateX(14px)'; };
   return {
     el,
-    setPage(p) { if (p !== page) { page = p; el.innerHTML = PAGES[p] || ''; timer = 0; render(); } },
-    toggle() { shown = !shown; timer = 0; render(); },
-    hide() { shown = false; render(); },
-    update(dt) { if (shown && timer <= 14) { timer += dt; if (timer > 14) render(); } },
+    setPage(p) { if (p === page) return; page = p; const c = CONTROLS[p]; el.innerHTML = c ? `<div class="gta-d" style="font-size:22px;padding:0 0 6px 140px">${c[0]}</div>${keyRows(c[1].slice(0, c[2]))}<div style="padding:8px 0 0 140px;color:${UI.dim}">All keys: Esc, Controls</div>` : ''; if (c && !seen.has(p)) { seen.add(p); shown = true; timer = 0; } else if (timer < 1e8) shown = false; render(); },
+    toggle() { shown = !shown || muted; muted = false; timer = -1e9; if (!shown) timer = 0; render(); },
+    hide() { muted = true; shown = false; render(); },
+    /** The start menu lets the first list wait until the game is on screen. */
+    again() { timer = 0; shown = true; muted = false; render(); },
+    update(dt) { if (shown && timer > -1e8) { timer += dt; if (timer > 12) { shown = false; render(); } } },
   };
 }

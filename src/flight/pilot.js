@@ -110,8 +110,8 @@ export function createPilot({ camera, physics, world, scene, controls, sound, hu
       if (ground) { st.gear = 1; st.gearHand = false; }
       i.gear = st.gear;
       // The world is not endless: warn, then turn round.
-      const p = b.pos, e = Math.max(MAP.x0 - p.x, p.x - MAP.x1, MAP.z0 - p.z, p.z - MAP.z1); st.turned = false;
-      if (e > F.edgeTurn && !b.dead) { dir.set(MAP.cx - p.x, 0, MAP.cz - p.z).normalize(); dir.y = p.y < 120 ? 0.15 : 0; steer(b.quat, b.o, dir.normalize(), i, 0.8); st.turned = true; } else if (e > F.edgeWarn) { st.note = 'TURN BACK'; st.noteT = 0.3; }
+      const p = b.pos, abroad = world.farLand.inRegion(p.x, p.z), e = abroad ? world.abroadEdge?.(b) ?? 0 : world.leaveMap?.(b) ? 0 : Math.max(MAP.x0 - p.x, p.x - MAP.x1, MAP.z0 - p.z, p.z - MAP.z1); st.turned = false;
+      if (e > F.edgeTurn && !b.dead) { (abroad ? dir.set(world.abroadCentre.x - p.x, 0, world.abroadCentre.z - p.z) : dir.set(MAP.cx - p.x, 0, MAP.cz - p.z)).normalize(); dir.y = p.y < 120 ? 0.15 : 0; steer(b.quat, b.o, dir.normalize(), i, 0.8); st.turned = true; } else if (e > F.edgeWarn) { st.note = 'TURN BACK'; st.noteT = 0.3; }
       if (st.turned) { st.note = 'TURNING BACK'; st.noteT = 0.3; }
       if (p.y > F.ceiling && !b.dead) i.pitch = Math.min(i.pitch, -0.35);
       return i;

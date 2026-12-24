@@ -33,6 +33,22 @@ const PRESETS = {
   },
 };
 
+// The whole day (day clock, story/clock.js): hour -> what changes against the two hand-tuned presets above. The sun hands over to the
+// moon while both are dark. setDusk() still gives exactly afternoon (0) and dusk (1).
+const A = PRESETS.afternoon, D = PRESETS.dusk;
+const NIGHT = { ...D, sun: C('#8fa9dc'), sunI: 1.9, elev: 46, azim: 205, hemiSky: C('#5a74ac'), hemiGround: C('#2c3650'), hemiI: 1.15, envI: 1.7, fog: C('#22304e'), fogNear: 70, fogFar: 520, sunFog: 0.05, zenith: C('#0a1228'), mid: C('#172548'), horizon: C('#2c3f66'), ground: C('#232d40'), cloudLit: C('#41527a'), cloudDark: C('#121a2c'), night: 1, disc: 0.12 };
+const KEYS = [
+  [0, NIGHT], [4.6, { ...NIGHT, elev: 30, azim: 240 }], [5.3, { ...NIGHT, sunI: 0, elev: 20, azim: 246, horizon: C('#4a4a6a'), mid: C('#1c2748') }], [5.35, { ...D, sunI: 0, elev: 1, azim: 96, night: 0.9, disc: 0 }],
+  [6.2, { ...D, sun: C('#ffb489'), sunI: 1.9, elev: 5, azim: 100, night: 0.5, zenith: C('#4a6aa0'), mid: C('#c79a9a'), horizon: C('#ffc79a'), fog: C('#e2bfa8'), hemiSky: C('#a8b4d0'), cloudLit: C('#ffd2b0'), cloudDark: C('#8a86a0'), fogFar: 580 }],
+  [7.6, { ...A, sun: C('#ffe0b4'), sunI: 4.2, elev: 21, azim: 112, zenith: C('#3f7fc4'), mid: C('#8fbbe0'), horizon: C('#f0dfc4'), fog: C('#dcdccf') }],
+  [11, { ...A, sun: C('#fff1d8'), sunI: 5.4, elev: 56, azim: 150, zenith: C('#2f74c4'), mid: C('#79b2e2'), horizon: C('#cfe2ea'), fog: C('#cfdadb'), hemiI: 0.62, sunFog: 0.14 }],
+  [13.5, { ...A, sun: C('#fff1d8'), sunI: 5.5, elev: 60, azim: 200, zenith: C('#2f74c4'), mid: C('#79b2e2'), horizon: C('#cfe2ea'), fog: C('#cfdadb'), hemiI: 0.62, sunFog: 0.14 }],
+  [16, A], [18, { ...A, sun: C('#ffb06a'), sunI: 3.9, elev: 12, azim: 256, zenith: C('#3c6fae'), mid: C('#c2ae9e'), horizon: C('#ffc88e'), fog: C('#e8c8a2'), night: 0.15 }],
+  [19, D], [19.8, { ...D, sunI: 0, elev: 0.5, azim: 266, night: 1, disc: 0 }], [19.85, { ...NIGHT, sunI: 0, elev: 24, azim: 120, zenith: C('#101a38'), mid: C('#2a2f56'), horizon: C('#5a4668') }], [21, { ...NIGHT, elev: 34, azim: 150 }], [24, NIGHT],
+];
+/** How dark it is for lamps, windows and headlights: 0 day, 1 night. */
+export const duskAt = (h) => { const r = (a, b) => Math.min(1, Math.max(0, (h - a) / (b - a))); return h < 12 ? 1 - r(5.6, 6.6) : r(18, 19); };
+
 export function createLighting(scene, renderer) {
   const sun = new SunLight(0xffffff, 1);
   sun.castShadow = true;
@@ -49,20 +65,20 @@ export function createLighting(scene, renderer) {
   scene.fog = new THREE.Fog(0xffffff, 100, 500);
 
   const dome = createSky(), sky = dome.mesh, U = dome.uniforms;
-  const probes = createSkyProbes(renderer, dome);
+  const probes = createSkyProbes(renderer, dome), dayProbes = createSkyProbes(renderer, dome, 36); // one per 40 minutes, baked when first needed
   scene.add(sky);
 
   const tmp = new THREE.Color(), sunDir = new THREE.Vector3();
-  let dusk = 0, target = 0, probe = -1;
+  let api = null; const SHADE = new THREE.Color('#b9bfc4'); const setFog = () => { const k = api?.fogK ?? 1; scene.fog.far = fogFar * k * (1 + 0.95 * VIEW.air); scene.fog.near = 90 * k + 130 * VIEW.air; }; // every path to the haze goes through here
+  let dusk = 0, target = 0, probe = -1, hour = null, fogFar = 700, inside = 0; const skyC = new THREE.Color(), gndC = new THREE.Color(), ROOM = [new THREE.Color('#d9ccb8'), new THREE.Color('#a89880')]; let baseEnv = 1, baseHemi = 1;
 
   /** Everything that follows the clock, for blend f. */
-  function sample(f) {
-    const a = PRESETS.afternoon, b = PRESETS.dusk;
+  function sample(f, a = PRESETS.afternoon, b = PRESETS.dusk, dark = f) {
     const mix = (out, k) => out.copy(a[k]).lerp(b[k], f);
     const n = (k) => a[k] + (b[k] - a[k]) * f;
     mix(sun.color, 'sun'); sun.intensity = n('sunI');
     mix(hemi.color, 'hemiSky'); mix(hemi.groundColor, 'hemiGround'); hemi.intensity = n('hemiI');
-    mix(scene.fog.color, 'fog'); scene.fog.near = n('fogNear'); scene.fog.far = n('fogFar');
+    mix(scene.fog.color, 'fog'); 
     renderer.toneMappingExposure = n('exposure');
     const el = THREE.MathUtils.degToRad(n('elev')), az = THREE.MathUtils.degToRad(n('azim'));
     sunDir.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
@@ -75,9 +91,9 @@ export function createLighting(scene, renderer) {
     U.uDisc.value = n('disc');
     SURF.uSunDir.value.copy(sunDir);
     SURF.uSunFog.value.copy(tmp.copy(sun.color).multiplyScalar(n('sunFog')));
-    SURF.uRoomSky.value.copy(hemi.color).lerp(sun.color, 0.35).multiplyScalar(0.12 + 1.15 * (1 - f)); // rooms behind windows
-    SURF.uRoomLamp.value = Math.min(1, Math.max(0, (f - 0.25) / 0.5));
-    scene.environmentIntensity = n('envI');
+    SURF.uRoomSky.value.copy(hemi.color).lerp(sun.color, 0.35).multiplyScalar(0.12 + 1.15 * (1 - dark)); // rooms behind windows
+    SURF.uRoomLamp.value = Math.min(1, Math.max(0, (dark - 0.25) / 0.5)); fogFar = n('fogFar'); setFog();
+    scene.environmentIntensity = baseEnv = n('envI'); hemi.color.lerp(SHADE, 0.3); skyC.copy(hemi.color); gndC.copy(hemi.groundColor); baseHemi = hemi.intensity;
   }
   function apply(f) {
     const i = Math.round(f * probes.STEPS);
@@ -90,27 +106,40 @@ export function createLighting(scene, renderer) {
     sun.position.copy(sunDir).multiplyScalar(100);
     setGlow(f);
   }
+  /** Time of day in hours (0-24). */
+  function sampleHour(h) { let i = 1; while (i < KEYS.length - 1 && KEYS[i][0] < h) i++; const [h0, a] = KEYS[i - 1], [h1, b] = KEYS[i]; sample(Math.min(1, Math.max(0, (h - h0) / (h1 - h0))), a, b, duskAt(h)); }
+  function applyHour(h) {
+    const i = Math.round(h / 24 * dayProbes.STEPS) % dayProbes.STEPS; if (probe !== 100 + i) { if (!dayProbes.has(i)) { sampleHour(i / dayProbes.STEPS * 24); dayProbes.get(i); } probe = 100 + i; scene.environment = dayProbes.get(i); }
+    sampleHour(h); sun.position.copy(sunDir).multiplyScalar(100); dusk = target = duskAt(h); setGlow(dusk);
+  }
   apply(0);
 
-  return {
+  return (api = {
     sun, hemi, sky, skyUniforms: U,
     shadowRange: 150, // metres from the camera at street level (picture quality sets it)
     get environment() { return scene.environment; },
     get dusk() { return dusk; },
     get target() { return target; },
-    toggleDusk() { target = target > 0.5 ? 0 : 1; },
-    setDusk(f) { dusk = target = f; apply(f); },
+    /** Set by the day clock: N then skips to morning or night instead of holding one light. */
+    onToggle: null, indoors: false, fogK: 1, // fogK: how much clearer the air is somewhere else
+    get hour() { return hour; },
+    toggleDusk() { if (this.onToggle?.()) return; target = target > 0.5 ? 0 : 1; hour = null; },
+    /** Hold one light (tests, photographs): the day clock lets go. */
+    setDusk(f) { hour = null; dusk = target = f; apply(f); },
+    setHour(h) { hour = ((h % 24) + 24) % 24; applyHour(hour); },
     /** Ease the time of day; keep the sky centred on the camera and the shadow range right for its height. */
     update(dt, focus, cameraPos) {
-      if (Math.abs(target - dusk) > 1e-3) {
+      if (hour === null && Math.abs(target - dusk) > 1e-3) {
         dusk += Math.sign(target - dusk) * Math.min(Math.abs(target - dusk), dt * 0.5);
         apply(dusk);
       }
-      const base = PRESETS.afternoon.fogFar + (PRESETS.dusk.fogFar - PRESETS.afternoon.fogFar) * dusk; scene.fog.far = base * (1 + 0.95 * VIEW.air); scene.fog.near = 90 + 130 * VIEW.air;
+      // Indoors the blue of the sky does not come through the ceiling: neutral room light instead.
+      inside += ((this.indoors ? 1 : 0) - inside) * Math.min(1, dt * 4); hemi.color.copy(skyC).lerp(ROOM[0], inside * 0.9); hemi.groundColor.copy(gndC).lerp(ROOM[1], inside * 0.9); hemi.intensity = baseHemi + (2.1 - baseHemi) * inside; scene.environmentIntensity = baseEnv * (1 - 0.4 * inside);
+      setFog();
       const high = Math.max(0, cameraPos.y - focus.y - 14);
       sun.shadow.camera.far = Math.min(SHADOW_RANGE_MAX, this.shadowRange + high * 3);
       SURF.uTime.value = (SURF.uTime.value + dt) % 3600;
       sky.position.copy(cameraPos);
     },
-  };
+  });
 }

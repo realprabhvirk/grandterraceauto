@@ -41,14 +41,16 @@ export function createFarLand(terrain, parent) {
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('surf', new THREE.BufferAttribute(surf, 4)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
   const mesh = new THREE.Mesh(g, MAT.terrain); mesh.name = 'far-land'; parent.add(mesh);
   const sea = new THREE.Mesh(new THREE.PlaneGeometry(REACH * 2.4, REACH).rotateX(-Math.PI / 2).translate(815, WATER_Y - 0.02, MAP.z1 + REACH / 2), MAT.sea); sea.geometry.setAttribute('depth', new THREE.BufferAttribute(new Float32Array(sea.geometry.attributes.position.count).fill(12), 1)); sea.name = 'far-sea'; parent.add(sea);
+  const regions = []; // other countries, far outside (dubai/dubaiWorld.js): { has, groundAt, waterAt }
+  const region = (x, z) => { for (const r of regions) if (r.has(x, z)) return r; return null; };
   return {
-    mesh, sea, height,
-    groundAt: (x, z) => (outside(x, z) ? height(x, z) : null),
+    mesh, sea, height, hidden: false, addRegion(r) { regions.push(r); }, inRegion: (x, z) => !!region(x, z),
+    groundAt: (x, z) => (outside(x, z) ? region(x, z)?.groundAt(x, z) ?? height(x, z) : null),
     /** Water level at a point, or null over land. */
-    waterAt(x, z) { if (outside(x, z)) return seaAt(x, z) > 0.55 ? WATER_Y : null; return terrain.waterAt?.(x, z) ?? null; },
+    waterAt(x, z) { if (outside(x, z)) { const r = region(x, z); if (r) return r.waterAt(x, z); } if (outside(x, z)) return seaAt(x, z) > 0.55 ? WATER_Y : null; return terrain.waterAt?.(x, z) ?? null; },
     /** Nearest place inside the walls. */
     inside: (x, z) => ({ x: Math.min(MAP.x1 - 60, Math.max(MAP.x0 + 60, x)), z: Math.min(MAP.z1 - 60, Math.max(MAP.z0 + 60, z)) }),
     /** Only drawn when it can be seen. */
-    update(cam) { const d = Math.min(cam.x - MAP.x0, MAP.x1 - cam.x, cam.z - MAP.z0, MAP.z1 - cam.z), up = cam.y - terrain.getHeight(cam.x, cam.z); mesh.visible = sea.visible = d < 260 || up > 12; },
+    update(cam) { const d = Math.min(cam.x - MAP.x0, MAP.x1 - cam.x, cam.z - MAP.z0, MAP.z1 - cam.z), up = cam.y - terrain.getHeight(cam.x, cam.z); mesh.visible = sea.visible = !this.hidden && (d < 260 || up > 12); },
   };
 }

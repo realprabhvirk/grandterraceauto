@@ -1,0 +1,28 @@
+// The mission engine: a mission is a list of steps; each step has a line of text, maybe a place to reach, a clock, a run of checkpoints or
+// its own test. Beacons stand where to go and the route is drawn on both maps.
+import * as THREE from 'three';
+import { UI } from '../ui/uiStyle.js';
+export function createMissions({ scene, physics, world, nav, controls, stage, wallet, save, camera }) {
+  const done = save.get('missions', {}), defs = new Map(), st = { run: null, started: 0, passed: 0, failed: 0 }, tall = new THREE.CylinderGeometry(1, 1, 1, 40, 1, true).translate(0, 0.5, 0), hooks = { onPass: null, onStart: null, onFail: null };
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { c: { value: new THREE.Color(UI.hot) }, t: { value: 0 } }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform vec3 c; uniform float t; varying vec2 u; void main(){ float a = pow(1.0 - u.y, 2.2) * 0.62 + smoothstep(0.03, 0.0, u.y) * 0.8; a *= 0.88 + 0.12 * sin(u.x * 50.0 + t * 2.0); gl_FragColor = vec4(c * 1.5, a); }' }), beam = new THREE.Mesh(tall, mat), next = new THREE.Mesh(tall, mat); beam.visible = next.visible = false; beam.frustumCulled = next.frustumCulled = false; scene.add(beam, next); const mark = { kind: 'mission', x: 0, z: 0, label: 'Mission' };
+  function aim(p) { const i = world.places.indexOf(mark); if (!p) { beam.visible = next.visible = false; if (i >= 0) world.places.splice(i, 1); if (nav.waypoint?.label === mark.label) nav.clear(); return; } mark.x = p.x; mark.z = p.z; mark.label = p.label || 'Mission'; if (i < 0) world.places.push(mark); const f = controls.focus(); if (!p.noRoute) nav.set(p.x, p.z, mark.label, { x: f.x, z: f.z }); show(beam, p, p.r || 3); }
+  function show(m, p, r) { const y = p.y ?? Math.max(physics.groundAt(p.x, p.z), physics.waterAt?.(p.x, p.z) ?? -1e9); m.position.set(p.x, y, p.z); m.scale.set(r, r > 6 ? 16 : 7, r); m.visible = true; }
+  const val = (f, ...a) => (typeof f === 'function' ? f(...a) : f);
+  function enter(run) { const s = run.m.steps[run.i]; run.t = 0; run.cp = 0; run.points = null; run.clock = s.time != null ? val(s.time, run) : s.keepTime ? run.clock : null; s.enter?.(run); if (s.points) { run.points = val(s.points, run); aim({ ...run.points[0], r: s.r || 7, label: run.m.name, noRoute: s.noRoute }); } else aim(s.at ? { r: 3, label: run.m.name, ...val(s.at, run) } : null); stage.objective(val(s.text, run)); }
+  function finish(ok, why) { const run = st.run; if (!run) return; st.run = null; aim(null); stage.objective(''); stage.clock(null); run.m.end?.(run, ok); if (ok) { st.passed++; const again = done[run.m.id]; done[run.m.id] = (again || 0) + 1; const pay = again && run.m.repay != null ? run.m.repay : run.m.reward || 0; if (pay) wallet.add(pay); save.touch(); if (!run.m.quiet) stage.banner('Mission passed', `${run.m.name}${pay ? `   +$${pay.toLocaleString('en-AU')}` : ''}`); hooks.onPass?.(run.m, run); } else { st.failed++; if (why !== 'quit') stage.banner('Mission failed', why || '', { color: UI.bad, good: false }); hooks.onFail?.(run.m, why); } }
+  const api = {
+    st, done, defs, hooks, get active() { return st.run?.m.id || null; }, add(m) { defs.set(m.id, m); return m; }, isDone: (id) => !!done[id],
+    start(id) { const m = defs.get(id); if (!m || st.run?.m.id === id) return false; if (st.run) finish(false, 'quit'); st.run = { m, i: 0, t: 0, d: {}, clock: null }; st.started++; if (!m.quiet) stage.banner(m.name, m.tag || '', { sec: 2.6 }); enter(st.run); hooks.onStart?.(m); return true; },
+    quit() { finish(false, 'quit'); }, fail: (why) => finish(false, why), aim, next() { const r = st.run; if (!r) return; r.m.steps[r.i].leave?.(r); if (++r.i >= r.m.steps.length) finish(true); else enter(r); },
+    /** Tests: finish the running mission straight away. */
+    pass() { finish(true); },
+    update(dt, focus) {
+      mat.uniforms.t.value += dt; if (beam.visible) { const d = Math.hypot(beam.position.x - camera.position.x, beam.position.z - camera.position.z); beam.scale.y = (beam.scale.x > 6 ? 16 : 7) + Math.min(90, d * 0.14); } const run = st.run; if (!run || dt <= 0) return; const s = run.m.steps[run.i]; run.t += dt; stage.objective(val(s.text, run));
+      if (run.clock != null) { run.clock -= dt; stage.clock(Math.max(0, run.clock), run.clock < 15); if (run.clock <= 0) { finish(false, s.late || 'Out of time'); return; } } else stage.clock(null); if (run.m.lost?.(run)) { finish(false, run.m.lost(run)); return; }
+      if (run.points) { const p = run.points[run.cp]; if (Math.hypot(focus.x - p.x, focus.z - p.z) < (s.r || 7)) { run.cp++; s.each?.(run, run.cp, p); if (run.cp >= run.points.length) { api.next(); return; } aim({ ...run.points[run.cp], r: s.r || 7, label: run.m.name, noRoute: s.noRoute }); } const q = run.points[run.cp + 1]; if (q && s.noRoute) show(next, q, (s.r || 7) * 0.55); else next.visible = false; return; } next.visible = false;
+      if (s.follow) { const p = s.follow(run); if (p) { beam.position.set(p.x, p.y, p.z); mark.x = p.x; mark.z = p.z; } } const r = s.until ? s.until(run, dt) : null; if (st.run !== run) return; if (typeof r === 'string') { finish(false, r); return; } if (r === true) { api.next(); return; }
+      if (!s.until && s.at) { const p = val(s.at, run); if (Math.hypot(focus.x - p.x, focus.z - p.z) < (p.r || 3) + (s.slack || 0.6) && (!s.need || s.need(run))) api.next(); } else if (!s.until && !s.at && s.wait != null && run.t > s.wait) api.next();
+    },
+  };
+  return api;
+}

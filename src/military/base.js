@@ -134,6 +134,6 @@ export function buildBase({ parent, terrain }) {
     site: { id: 'garrison', label: C.label, group, features, runway: R, gates: C.gates, booms, shelters, pads: pads.map(([x, z]) => ({ x, z, y: y + 0.1 })), vehicles, soldiers, range },
     areas: [{ ...S, color: '#8b8a62' }, { x0: R.x0, x1: R.x1, z0: R.z - R.halfW, z1: R.z + R.halfW, color: '#5b5a5c' }, { x0: A.x0, x1: A.x1, z0: -687.5, z1: -585, color: '#8d8a82' }],
     chunks: [{ group, x: (S.x0 + S.x1) / 2, z: (S.z0 + S.z1) / 2, r: 560 }], colliders, surfaces, updaters: [update],
-    places: [{ kind: 'army', x: C.gates[0].x + 2, z: C.gates[0].z, label: C.label }, { kind: 'airport', x: -600, z: -640, label: 'Garrison airfield' }],
+    places: [{ kind: 'army', x: C.gates[0].x + 2, z: C.gates[0].z, label: C.label }, { kind: 'army', x: -600, z: -640, label: 'Garrison airfield' }],
   };
 }

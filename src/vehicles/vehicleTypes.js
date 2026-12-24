@@ -35,6 +35,13 @@ export const VEHICLE_TYPES = {
   heli: { ...heavy, body: 'heli', label: 'Helicopter', parts: { body: 'heli', glass: 'heli.glass' }, noWheels: true, L: 11, W: 2.4, wheelBase: 3, track: 2, wheelR: 0.3, frontOverhang: 2.4, clearance: 0.5, belt: 1.7, roof: 2.9, cabin: [-1, 3], roofSpan: [-1, 2.5], seat: [-0.5, 1.45, 1.75], mass: 4200, top: 62, climb: 13, armour: 0.8, army: true, air: true, rig: 'heli', contact: false, steer: 1, camera: 5 },
   bike: { ...heavy, body: 'bike', label: 'Bicycle', parts: { body: 'bike' }, noWheels: true, L: 1.75, W: 0.5, wheelBase: 1.05, track: 0.3, wheelR: 0.34, frontOverhang: 0.35, clearance: 0.2, belt: 0.8, roof: 1.5, cabin: [-0.4, 0.4], roofSpan: [-0.3, 0.3], seat: [0, HIP_HEIGHT, -0.16], mass: 90, top: 13, pose: 'cycle', open: true, contact: [-0.12, 0.5], steer: 0.6, camera: -2.2 },
 };
+VEHICLE_TYPES.charter = { ...VEHICLE_TYPES.heli, label: 'Charter helicopter', army: false, colours: { base: '#f3efe6', tail: '#c79a3a' }, armour: 1 };
+/** Dubai's cars: low, mid-engined, quick. */
+const fast = (id, label, o) => ({ label, parts: { body: id, glass: `${id}.glass`, head: `${id}.head`, tail: `${id}.tail` }, L: 4.6, W: 2.0, wheelR: 0.35, wheelW: 0.28, track: 1.66, clearance: 0.13, wheelStyle: 'sport', mass: 1420, drive: 'rear', brake: 62, steer: 0.52, stiffness: 46, compression: 3.4, relaxation: 4.2, rest: 0.18, travel: 0.12, grip: 3.1, inside: false, colours: { pane: '#0c1319' }, ...o });
+Object.assign(VEHICLE_TYPES, {
+  supercar: fast('car.super', 'Vento supercar', { wheelBase: 2.65, frontOverhang: 0.955, belt: 0.74, roof: 1.27, cabin: [-1.12, 1.36], roofSpan: [-0.12, 0.42], seat: [-0.36, 0.17, -0.24], engine: 9400, top: 74 }),
+  hypercar: fast('car.hyper', 'Aria hypercar', { wheelBase: 2.72, frontOverhang: 0.94, belt: 0.78, roof: 1.29, cabin: [-1.75, 1.18], roofSpan: [-0.42, 0.3], seat: [-0.36, 0.18, -0.26], engine: 11200, top: 84 }),
+});
 const boat = (parts, L, W, o) => ({ ...heavy, body: 'boat', boat: true, parts, noWheels: true, contact: false, L, W, wheelBase: L * 0.5, track: W * 0.7, wheelR: 0.3, frontOverhang: L * 0.25, cabin: [-1, 1], roofSpan: [-1, 1], steer: 1, open: true, ...o });
 Object.assign(VEHICLE_TYPES, {
   tinny: boat({ body: 'boat.tinny' }, 4.2, 1.7, { label: 'Tinny', clearance: -0.15, belt: 0.5, roof: 0.9, draft: 0.25, seat: [-0.15, 0.52, -1.42], mass: 260, top: 11, accel: 3.4, turn: 1.25 }),
