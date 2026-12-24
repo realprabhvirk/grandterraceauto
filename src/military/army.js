@@ -133,7 +133,7 @@ export function createArmy(ctx) {
   }
 
   // --- The parked fighters ------------------------------------------------------------------------------------
-  const parked = site.shelters.map((s) => ({ ...s, m: null, body: null, t: 0 }));
+  const parked = [...site.shelters, ...C.outside.map(([x, z, yaw], k) => ({ x, z, yaw, y: site.shelters[0].y, i: site.shelters.length + k }))].map((s) => ({ ...s, m: null, body: null, t: 0 }));
   function fill(p) {
     const m = (p.m = jetModel(C.jet)); if (!m.group.parent) scene.add(m.group); m.group.position.set(p.x, p.y, p.z); m.group.rotation.set(0, p.yaw, 0); m.gear.scale.y = 1; m.gear.visible = true; for (const l of [m.navL, m.navR, m.strobe, m.beacon]) l.visible = false; for (const g of m.glows) { g.material.opacity = 0; if (g.userData.flame) g.userData.flame.visible = false; }
     p.body = W.createRigidBody(RAPIER.RigidBodyDesc.fixed().setTranslation(p.x, p.y, p.z).setRotation(_q.setFromAxisAngle(Y, p.yaw))); for (const [hx, hy, hz, y, z] of [[0.95, 0.8, 6.4, 1.95, 0.6], [4.8, 0.16, 1.9, 2.0, -1.9]]) physics.tag?.(W.createCollider(RAPIER.ColliderDesc.cuboid(hx, hy, hz).setTranslation(0, y, z).setCollisionGroups(G_PARK), p.body), 'garrison', `jet-${p.i}`);

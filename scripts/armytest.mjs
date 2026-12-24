@@ -42,7 +42,7 @@ try {
 
   if (run('base')) {
     const b = await E(() => { const s = __gta.world.garrison, A = __gta.army; return { units: A.units.list.length, jets: A.parked.filter((p) => p.m).length, helis: A.helis.list.length, soldiers: A.troops.list.length, kinds: [...new Set(s.features.map((f) => f.kind))].length }; });
-    ok(b.units >= 20 && b.jets === 4 && b.helis === 2 && b.soldiers > 25 && b.kinds > 15, 'the garrison is staffed and equipped', b);
+    ok(b.units >= 20 && b.jets === 8 && b.helis === 2 && b.soldiers > 25 && b.kinds > 15, 'the garrison is staffed and equipped', b);
     const w = await E(() => { const T = __gta.world.terrain, bad = []; for (const u of __gta.army.units.list) if (Math.abs(u.pos.y + 4.4) > 0.4) bad.push([u.kind, +u.pos.y.toFixed(1)]); for (const o of __gta.army.troops.list) if (!o.sp.up && Math.abs(o.pos.y - T.getHeight(o.pos.x, o.pos.z)) > 0.1) bad.push(['soldier', o.id]); return bad; }); ok(!w.length, 'everything stands on the ground', w);
     const g = await E(async () => { const c = __gta.controls, p = c.player, b = __gta.world.garrison.booms[0]; p.teleport({ x: -474, y: -4.3, z: -252 }, -Math.PI / 2); await T.wait(0.3); const shut = b.open; await T.wait(1.8); return { shut: +shut.toFixed(2), open: +b.open.toFixed(2) }; }); ok(g.open > 0.8, 'the boom lifts for you', g);
     const s = await E(async () => { const A = __gta.army; __gta.controls.player.teleport({ x: -575, y: -4.3, z: -215 }, -Math.PI / 2); await T.wait(1); return { near: A.troops.list.filter((o) => o.ch.root.visible).length, stars: __gta.wanted.stars, level: A.st.level }; }); ok(s.near > 8 && s.level === 0 && s.stars === 0, 'soldiers on duty leave a visitor alone', s); await snap('a1-parade');

@@ -3,7 +3,7 @@
 // Damage is measured, not scripted: whatever touched something, and how much speed that cost, decides which wing, tail
 // or gear leg is lost, and when nothing useful is left.
 import * as THREE from 'three';
-import { FLY, FLIGHT as F } from './flightConfig.js';
+import { FLY, EASY, FLIGHT as F } from './flightConfig.js';
 import { flightStep } from './flightModel.js';
 import { G_AIR, groups, GROUP } from '../physics/physicsWorld.js';
 import { setLod } from '../art/assets.js';
@@ -11,7 +11,7 @@ import { MAT } from '../art/materials.js';
 
 const RAY = groups(GROUP.AIR, GROUP.STATIC | GROUP.CAR), SOLVE = groups(GROUP.AIR, GROUP.STATIC | GROUP.CAR | GROUP.AIR), G = 9.81; // people never stop an aeroplane
 const PARTS = ['fus', 'wingL', 'wingR', 'tail'];
-const NEUTRAL = { pitch: 0, roll: 0, yaw: 0, power: 0, boost: false, airbrake: false, brake: 1, gear: 1, steer: 0, reverse: false };
+const NEUTRAL = { pitch: 0, roll: 0, yaw: 0, power: 0, boost: false, airbrake: false, brake: 1, gear: 1, steer: 0, reverse: false, nimble: false, light: false };
 const rotF = (q, o) => o.set(0, 0, 1).applyQuaternion(q);
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _n = new THREE.Vector3(), _f = new THREE.Vector3(), _l = new THREE.Vector3(), _u = new THREE.Vector3(), _p = new THREE.Vector3();
 
@@ -84,7 +84,7 @@ export class AircraftBody {
     this.gearWant = c.gearFixed ? 1 : i.gear; this.gear += Math.max(-dt / F.gearTime, Math.min(dt / F.gearTime, this.gearWant - this.gear));
     this.wheels = 0;
     const w2 = (2 * Math.PI * F.springHz) ** 2, sag = G / w2, damp = 2 * F.dampingRatio * Math.sqrt(w2), M = c.mass;
-    this.steer += (Math.max(-1, Math.min(1, i.steer || 0)) * F.steer / (1 + Math.abs(o.speed) / F.steerV) - this.steer) * Math.min(1, dt * 6);
+    this.steer += (Math.max(-1, Math.min(1, i.steer || 0)) * (i.nimble ? EASY.steer / (1 + (o.speed / EASY.steerV) ** 2) : F.steer / (1 + Math.abs(o.speed) / F.steerV)) - this.steer) * Math.min(1, dt * 6);
     if (this.gear > 0.92 && !this.gearGone) for (let k = 0; k < 3; k++) {
       const [x, z, share] = c.wheels[k], m = share * M;
       _v.set(x, F.travel, z).applyQuaternion(_q).add(_p); _u.set(0, 1, 0).applyQuaternion(_q);
@@ -135,7 +135,7 @@ export class AircraftBody {
     });
     if (!part) return;
     this.contact = true; this.lastDv = dv; this.lastTag = tag;
-    const slide = Math.hypot(v.x, v.z);
+    const slide = Math.hypot(v.x, v.z); if (this.input.nimble && this.wasWheels && dv < EASY.bump) { this.stun = 0.15; return; } // taxiing bumps are free
     if (slide > 5) { this.hp -= slide * F.scrape * dt * 2; this.scrapeT -= dt; if (this.scrapeT <= 0 && this.hitAt) { this.scrapeT = 0.07; this.env.onScrape?.(this, this.hitAt, tag); } }
     if (dv > F.hitMin) {
       this.stun = Math.min(1.6, dv * 0.12);

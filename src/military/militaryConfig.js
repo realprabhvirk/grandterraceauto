@@ -13,6 +13,8 @@ export const ARMY = {
   runway: { x0: -1435, x1: -495, z: -710, halfW: 22.5 },
   gates: [{ x: -482.5, z: -252, w: 11 }, { x: -482.5, z: -655, w: 11 }, { x: -1360, z: 62.5, w: 11 }],
   shelters: [-572.5, -597.5, -622.5, -647.5], shelterZ: -597, // open north, towards the runway
+  /** More fighters in the open, ready to go: [x, z, yaw]. Two on the apron, two at the edge of the runway, already turned towards it. */
+  outside: [[-585, -674, -Math.PI * 0.8], [-610, -674, -Math.PI * 0.8], [-655, -676, -Math.PI * 0.8], [-680, -676, -Math.PI * 0.8]],
   respawnJet: 45,       // s before an empty shelter is filled again (only while nobody is near)
 
   // --- What shoots -------------------------------------------------------------------------------------

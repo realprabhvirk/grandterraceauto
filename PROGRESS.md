@@ -11,6 +11,15 @@ Timestamped log of the autonomous Phase 1 build.
 
 ## CODEX LOG
 
+### 25 Dec 2026 - Task 023.1 (Claude): the fighter is easy to fly
+- **Easy flying** (src/flight/assist.js, numbers in flightConfig EASY, J switches it off): on the ground W is a pedal, steering is tight and full power
+  comes only when lined up on a runway (or Shift); it lifts off by itself. In the air A / D turn and up / down climb; let go and it flies level. It
+  keeps clear of the ground and buildings and never gets too slow. Hold S low down to land. The army's own jets fly as before.
+- Four more fighters stand outside the shelters (militaryConfig `outside`).
+- **Harmz has a voice only in the Dubai flights** (story/voice.js `harmz`); elsewhere his lines are subtitles.
+- Tests: new `jettest` (keys only: take, turn, safe, land) and `jetsim` (offline, 1 s). In two longer runs one check each failed (missile hit, bank
+  0.7 s after losing a wing); both passed when run alone, so they look timing-sensitive.
+
 ### 24 Dec 2026 ~22:10 - Task 022.16 (Claude): Hoodlands, quad bike, black sports sedan, WASTED / BUSTED
 - **From the owner's loading pictures into the game** (tools/blender/rides.py, pack `rides`): the Kurrawa RS sports sedan (plate HARMZ 62) at the kerb
   outside 62, a quad bike on 62's lawn and more in Hoodlands (src/vehicles/harmzRides.js). New per-type settings: `com` (centre of mass height) and

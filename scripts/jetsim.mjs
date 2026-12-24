@@ -1,0 +1,26 @@
+// The fighter's easy flying as pure maths, no game and no browser (1 s): .\dev.cmd node scripts/jetsim.mjs [v]
+import * as THREE from 'three';
+globalThis.localStorage = { getItem: () => null, setItem() {} };
+const { FLY, FLIGHT: F, EASY } = await import('../src/flight/flightConfig.js'), { flightStep } = await import('../src/flight/flightModel.js'), { createAssist } = await import('../src/flight/assist.js');
+const verbose = process.argv.includes('v'), c = FLY.fighter, dt = 1 / 60;
+const physics = { RAPIER: { Ray: class {} }, world: { castRayAndGetNormal: () => null }, waterAt: () => null }, ground = (x) => (x > 2000 && x < 2600 ? 60 : 0), world = { farLand: { groundAt: () => null }, terrain: { getHeight: ground } };
+export function fly({ v = 110, y = 150, x = 0, yaw = Math.PI / 2, secs = 6, power = 0.6, keys = () => ({}) }) {
+  const A = createAssist({ physics, world }), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw), pos = new THREE.Vector3(x, y, 0), vel = new THREE.Vector3(Math.sin(yaw) * v, 0, Math.cos(yaw) * v), w = new THREE.Vector3(), f = new THREE.Vector3(), o = { t: 0, pitchAng: 0, bank: 0, speed: v }, i = { pitch: 0, roll: 0, yaw: 0, power, boost: false, airbrake: false, brake: 0, gear: 0, steer: 0, light: true }, s = { q, v: vel }, d = { wingL: false, wingR: false, tail: false, engine: 1 }, log = []; let spool = power, gear = 0, k = { turn: 0, climb: 0 };
+  const b = { cfg: c, o, pos, vel, quat: q, agl: y, gear: 0, get speed() { return o.speed; }, yaw() { f.set(0, 0, 1).applyQuaternion(q); return Math.atan2(f.x, f.z); } }; A.begin(b); A.st.flew = true; let turned = 0, last = yaw, minV = 1e9, low = 1e9, bankMax = 0, down = null;
+  for (let n = 0; n < secs * 60; n++) {
+    const t = n * dt, want = keys(t, b); for (const a of ['turn', 'climb']) k[a] += ((want[a] || 0) - k[a]) * Math.min(1, dt * F.stick); const key = { go: false, slow: false, boost: false, steer: 0, ...want, turn: Math.abs(k.turn) < 0.015 ? 0 : k.turn, climb: Math.abs(k.climb) < 0.015 ? 0 : k.climb }; if (key.go) power = Math.min(1, power + F.throttleRate * dt); if (key.slow) power = Math.max(0, power - F.throttleRate * dt);
+    A.air(b, i, key, power, dt); if (key.slow && b.agl < F.gearDownAlt && vel.y < 0.5 && o.speed < c.vr * 1.7 && power < 0.7) gear = 1; else if (key.go) gear = 0; b.gear += Math.max(-dt / F.gearTime, Math.min(dt / F.gearTime, gear - b.gear)); i.gear = b.gear;
+    spool += (i.power - spool) * Math.min(1, dt * F.spool); o.t += dt; const pw = i.power; i.power = spool; flightStep(s, i, c, d, 0, o); i.power = pw; vel.x += o.ax * dt; vel.y += o.ay * dt; vel.z += o.az * dt; const g = Math.min(1, F.damp * o.grip * dt), slow = 1 - 0.25 * dt; w.set(w.x * slow + (o.wx - w.x) * g, w.y * slow + (o.wy - w.y) * g, w.z * slow + (o.wz - w.z) * g); const a = w.length() * dt; if (a > 1e-9) q.premultiply(new THREE.Quaternion().setFromAxisAngle(w.clone().normalize(), a)).normalize(); pos.addScaledVector(vel, dt); b.agl = Math.max(0, pos.y - ground(pos.x));
+    const yy = b.yaw(); turned += Math.atan2(Math.sin(yy - last), Math.cos(yy - last)); last = yy; minV = Math.min(minV, vel.length()); low = Math.min(low, b.agl); bankMax = Math.max(bankMax, Math.abs(o.bank)); if (verbose && n % 30 === 0) log.push([t.toFixed(1), 'y', pos.y.toFixed(0), '|v|', vel.length().toFixed(0), 'vf', o.speed.toFixed(0), 'vy', vel.y.toFixed(1), 'bank', o.bank.toFixed(2), 'pitch', o.pitchAng.toFixed(2), 'turned', turned.toFixed(2), 'load', o.load.toFixed(1), 'pw', i.power.toFixed(2)].join(' '));
+    if (b.agl < 0.05) { down = { t: +t.toFixed(1), vy: +vel.y.toFixed(1), v: +vel.length().toFixed(0), x: Math.round(pos.x), z: Math.round(pos.z), gear: +b.gear.toFixed(1), bank: +o.bank.toFixed(2) }; break; }
+  }
+  if (verbose) console.log(log.join('\n')); return { turned: +turned.toFixed(2), minV: +minV.toFixed(0), v: +vel.length().toFixed(0), y: +pos.y.toFixed(0), low: +low.toFixed(0), bankMax: +bankMax.toFixed(2), bank: +o.bank.toFixed(2), pitch: +o.pitchAng.toFixed(2), down };
+}
+let bad = 0; const check = (n, ok, r) => { if (!ok) bad++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${n}  ${JSON.stringify(r)}`); }; let r;
+r = fly({ secs: 12 }); check('hands off: level', Math.abs(r.y - 150) < 6 && Math.abs(r.turned) < 0.02 && Math.abs(r.bank) < 0.03, r);
+r = fly({ secs: 7, keys: (t) => ({ turn: t < 4 ? 1 : 0 }) }); check('4 s of D: a brisk level turn that keeps its speed', r.turned < -1.6 && r.minV > 85 && Math.abs(r.y - 150) < 45 && Math.abs(r.bank) < 0.06, r);
+r = fly({ secs: 8, keys: (t) => ({ climb: t < 2.5 ? 1 : 0, go: true }) }); check('2.5 s of up: a climb that eases off', r.y > 230 && r.minV > 70 && Math.abs(r.turned) < 0.1, r);
+r = fly({ secs: 10, y: 120, keys: () => ({ climb: -1 }) }); check('holding it down: stays off the ground', r.low > 8 && !r.down, r);
+r = fly({ secs: 24, y: 40, x: 500, keys: () => ({}) }); check('flies over a 60 m step', !r.down && r.low > 5 && Math.abs(r.turned) < 0.1, r);
+r = fly({ secs: 45, y: 70, v: 95, keys: () => ({ slow: true }) }); check('holding S: a gentle, straight landing', r.down && r.down.vy > -4 && Math.abs(r.down.bank) < 0.1 && Math.abs(r.turned) < 0.05 && r.down.gear > 0.9 && r.minV > c.vs, r);
+void EASY; console.log(bad ? `${bad} FAILED` : 'PASS jetsim'); process.exit(bad ? 1 : 0);

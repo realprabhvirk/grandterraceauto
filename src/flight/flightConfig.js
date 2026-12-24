@@ -27,12 +27,20 @@ export const FLY = {
     door: [3.6, 0, 12.0], seat: [0.5, 2.9, 15.6], eye: [0, 4.5, 16.6], pilot: false, cam: 43, sound: 'jet',
   },
   fighter: {
-    label: 'Kestrel fighter', class: 'fighter', vs: 40, vr: 50, vmax: 175, boost: 240, accel: 15, idle: 0.02, pitch: 1.6, roll: 3.4, yaw: 0.5, g: 8, level: 0.12, mass: 12000, hp: 160,
+    label: 'Kestrel fighter', class: 'fighter', easy: true, vs: 40, vr: 50, vmax: 175, boost: 240, accel: 15, idle: 0.02, pitch: 1.6, roll: 3.4, yaw: 0.5, g: 8, level: 0.12, mass: 12000, hp: 160,
     r: 0.85, yC: 1.95, wheels: [[0, 4.7, 0.2], [1.35, -1.0, 0.4], [-1.35, -1.0, 0.4]], brake: 11,
     fus: [0, 1.95, 1.2, 0.95, 0.62, 6.6], tailBoom: [0, 1.95, -5.4, 0.95, 0.5, 1.6], wing: { x: 1.15, y: 1.98, z: -1.9, span: 4.9, hy: 0.09, hz: 2.0, lift: 0.1 }, tail: { z: -4.9, y: 2.7, hx: 3.0 },
     door: [2.2, 0, 4.0], seat: [0, 1.55, 3.55], eye: [0, 2.62, 3.72], pilot: true, cam: 17, sound: 'fighter',
     guns: [[0.75, 2.2, 3.4]], rails: [[4.75, 1.9, -1.9], [-4.75, 1.9, -1.9], [3.3, 1.62, -1.7], [-3.3, 1.62, -1.7], [2.2, 1.62, -1.5], [-2.2, 1.62, -1.5]],
   },
+};
+
+/** Easy flying (assist.js). taxi / cruise m/s, lead = how far ahead of the nose it aims (rad), settle = rad/s back to level, ahead = [s, m of room]. */
+export const EASY = {
+  taxi: 13, lined: 0.42, cruise: 115, lead: 0.15, steep: 1.05, dodge: 0.7, settle: 0.3, climbOut: 0.24, alpha: 0, trim: 0.13, landAlt: 90, see: 2.6, ahead: [[0.7, 14], [1.6, 22], [3, 28]],
+  align: 5, g: 16,             // how closely the path follows the nose (1/s), and the most it may pull
+  steer: 0.95, steerV: 7,      // nose wheel: angle at a standstill, speed where it has halved
+  bump: 14,                    // m/s: rolling into something slower than this costs nothing
 };
 
 export const FLIGHT = {

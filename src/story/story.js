@@ -36,7 +36,7 @@ export function createStory(g) {
   let flex; const cam = createPhoneCamera({ camera, controls, physics, input, audio, hud, subjects, seenOf: (k) => flex.seen(k) });
   flex = createFlex({ save, clock, dubai: inDubai, notify: (t) => { if (!phone.open || phone.st.app !== 'flex') phone.showToast('Flex', t, flex.d.posts[0]?.img, '#b3264f'); else phone.render(); } });
   const yahu = createYahu({ save, phone, journal, pigeons, clock, controls, melee, weapons, world, missions }), jobs = addJobs({ missions, world, controls, stage, phone, people, pigeons, wallet, nav, physics, clock, save, weapons }), apps = addApps({ phone, cam, flex, missions, pigeons, save, wallet, stage, clock, controls, journal, dubai: inDubai, onClaude: () => later(5, () => api.onClaude()) });
-  const voice = createVoice({ audio }), barks = createBarks({ stage, controls, wanted, melee, combat, shopMenu, clock, pigeons, busy: () => busy() || phone.open });
+  const voice = createVoice({ audio, harmz: () => !!api.trip?.cinema.active }), barks = createBarks({ stage, controls, wanted, melee, combat, shopMenu, clock, pigeons, busy: () => busy() || phone.open });
   stage.voice = voice; stage.onSpeak = (who, sec) => { const c = who === 'Harmz' ? controls.player.character : people.list.find((p) => p.id === { Sunny: 'sunny', 'SL Cleaner': 'cleaner' }[who])?.ch; c?.talk(sec); };
   world.spyBirds = pigeons; Object.defineProperty(world, 'peaceful', { configurable: true, get: () => inDubai() || cam.on }); apps.pin = (x, z, label) => nav.set(x, z, label, controls.focus());
   const timers = [], later = (s, f) => timers.push({ s, f }), F = st.flags, once = (k, f) => { if (F[k]) return; F[k] = 1; save.touch(); f(); };

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { FLIGHT as F } from './flightConfig.js';
 import { steer } from './steer.js';
+import { createAssist } from './assist.js';
 import { HIP_HEIGHT } from '../player/character.js';
 import { RADIUS, HALF } from '../player/thirdPerson.js';
 import { MAP } from '../world/terrain.js';
@@ -14,9 +15,9 @@ const clamp = (x, a = -1, b = 1) => Math.max(a, Math.min(b, x)), ease = (t) => t
 const Y = new THREE.Vector3(0, 1, 0), BACK = new THREE.Quaternion().setFromAxisAngle(Y, Math.PI);
 
 export function createPilot({ camera, physics, world, scene, controls, sound, hud, combat }) {
-  const { RAPIER } = physics, W = physics.world, ch = controls.player.character, screen = createFlightHud(camera);
+  const { RAPIER } = physics, W = physics.world, ch = controls.player.character, screen = createFlightHud(camera), assist = createAssist({ physics, world });
   const st = { b: null, t: 0, cam: 'chase', invert: false, keyR: 0, keyP: 0, keyY: 0, mx: 0, my: 0, power: 0, gear: 1, gearHand: false, shake: 0, note: '', noteT: 0, lookX: 0, lookY: 0, bail: 0, turned: false, dying: 0 };
-  const i = { pitch: 0, roll: 0, yaw: 0, power: 0, boost: false, airbrake: false, brake: 0, gear: 1, steer: 0, reverse: false };
+  const i = { pitch: 0, roll: 0, yaw: 0, power: 0, boost: false, airbrake: false, brake: 0, gear: 1, steer: 0, reverse: false, nimble: false, light: false };
   const from = new THREE.Vector3(), door = new THREE.Vector3(), camP = new THREE.Vector3(), camT = new THREE.Vector3(), want = new THREE.Vector3(), aim = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), f = new THREE.Vector3(), v = new THREE.Vector3(), camQ = new THREE.Quaternion(), flyP = new THREE.Vector3(), dir = new THREE.Vector3();
   let hooks = { extra: null }; // weapons and radar add to the HUD here
 
@@ -70,7 +71,7 @@ export function createPilot({ camera, physics, world, scene, controls, sound, hu
   function out(pos, yaw) { const b = st.b; st.b = null; if (ch.root.parent !== scene) scene.add(ch.root); ch.root.visible = true; b.pilot = false; camera.up.copy(Y); screen.hide(); controls.endPilot(pos, yaw); return b; }
 
   return {
-    st, input: i, CAMS,
+    st, input: i, CAMS, assist,
     get b() { return st.b; },
     get cam() { return st.cam; },
     set extra(fn) { hooks.extra = fn; },
@@ -80,7 +81,7 @@ export function createPilot({ camera, physics, world, scene, controls, sound, hu
     begin(b) {
       Object.assign(st, { b, t: 0, power: b.power, gear: b.gearWant, gearHand: false, keyR: 0, keyP: 0, keyY: 0, mx: 0, my: 0, bail: 0, dying: 0, flyT: 0, lookX: 0, lookY: 0 });
       from.copy(controls.player.position); b.pilot = true; camQ.copy(b.quat); camP.copy(camera.position); camera.getWorldDirection(camT).multiplyScalar(8).add(camera.position); st.camP0 = camP.clone(); st.camT0 = camT.clone();
-      controls.beginPilot();
+      assist.begin(b); controls.beginPilot();
     },
     board(dt) {
       const b = st.b, c = b.cfg; st.t += dt / F.boardTime; const t = Math.min(1, st.t); b.point(...c.door, door); door.y = world.terrain.driveHeight?.(door.x, door.z, b.pos.y) ?? from.y;
@@ -91,7 +92,7 @@ export function createPilot({ camera, physics, world, scene, controls, sound, hu
       b.m.group.add(ch.root); ch.root.position.set(c.seat[0], c.seat[1] - HIP_HEIGHT, c.seat[2]); ch.root.rotation.set(0, 0, 0); return true;
     },
     /** First frame at the controls. */
-    seated() { showPilot(); st.gear = 1; },
+    seated() { showPilot(); st.gear = 1; if (assist.active(st.b)) this.say('W TO ROLL, A AND D TO STEER, LINE UP ON THE RUNWAY', 6); },
     cycle() { st.cam = CAMS[(CAMS.indexOf(st.cam) + 1) % CAMS.length]; st.flyT = 0; showPilot(); },
 
     /** Stick and throttle for one physics step. */
@@ -105,6 +106,10 @@ export function createPilot({ camera, physics, world, scene, controls, sound, hu
       const dead = (x) => (Math.abs(x) < 0.015 ? 0 : x);
       i.roll = dead(clamp(st.keyR + st.mx)); i.pitch = dead(clamp(st.keyP + st.my * flip)); i.yaw = dead(st.keyY); i.steer = clamp(st.keyR + st.keyY + st.mx);
       i.power = b.dead ? 0 : st.power; i.boost = !!boost && c.boost && st.power > 0.9; const s = D('KeyS'); i.airbrake = !!s && st.power < 0.02 && !ground; i.brake = s && b.speed > 0.5 ? 1 : 0; i.reverse = !!s && ground && st.power < 0.02 && b.speed < 0.6;
+      i.nimble = i.light = false; if (assist.active(b) && !b.dead) {
+        const keys = { go: !!D('KeyW'), slow: !!s, boost: !!boost, steer: clamp(st.keyR + st.keyY), turn: clamp(i.roll + i.yaw * 0.6), climb: i.pitch }, was = assist.st.flew;
+        if (ground) st.power = assist.ground(b, i, keys, st.power); else assist.air(b, i, keys, st.power, dt); if (!was && assist.st.flew) this.say('LET GO AND IT FLIES LEVEL. HOLD S LOW DOWN TO LAND', 6);
+      }
       // Gear looks after itself until you touch G.
       if (!st.gearHand) { if (b.agl > F.gearUpAlt && b.vel.y > 1 && st.power > 0.5) st.gear = 0; else if (b.agl < F.gearDownAlt && b.vel.y < 0.5 && b.speed < c.vr * 1.7 && st.power < 0.7) st.gear = 1; }
       if (ground) { st.gear = 1; st.gearHand = false; }
@@ -126,6 +131,7 @@ export function createPilot({ camera, physics, world, scene, controls, sound, hu
       }
       if (input.down('KeyV')) { st.lookX = clamp(st.lookX - m.x * 0.004, -2.8, 2.8); st.lookY = clamp(st.lookY - m.y * 0.003, -1.2, 1.2); } else { const k = Math.exp(-dt * 6); st.lookX = Math.abs(st.lookX) < 0.01 ? 0 : st.lookX * k; st.lookY = Math.abs(st.lookY) < 0.01 ? 0 : st.lookY * k; st.mx = clamp(st.mx + m.x * F.mouse); st.my = clamp(st.my - m.y * F.mouse); }
       if (input.pressed('KeyG') && !b.cfg.gearFixed && !b.wheels) { st.gear = st.gear ? 0 : 1; st.gearHand = true; }
+      if (b.cfg.easy && input.pressed('KeyJ')) { this.say(assist.toggle() ? 'EASY FLYING ON' : 'EASY FLYING OFF', 2); assist.begin(b); }
       if (input.pressed('KeyI')) { st.invert = !st.invert; this.say(st.invert ? 'UP AND DOWN SWAPPED' : 'UP AND DOWN NORMAL', 1.6); }
       ch.animate({ dt, speed: 0, grounded: true, crouch: false, action: 'seated', steer: -i.roll * 0.4 });
       view(dt, input); st.noteT -= dt; if (st.noteT <= 0) st.note = '';
