@@ -182,7 +182,7 @@ export function buildTown(scene, { network, layout, plan, terrain, wattleSite })
   if (da.quickStop) out.places.push({ kind: 'store', x: da.quickStop.x, z: da.quickStop.z, label: 'Quick Stop' });
   if (gs) out.targets.push({ id: 'gunShopCounter', key: 'E', range: 2.0, position: () => gs, label: 'Press E to shop (Barrel & Bolt)', action: () => out.hooks.openGunShop?.() });
   // Phase 6 kit shops: E at the counter opens the shared buy menu (main.js wires hooks.openShop).
-  for (const s of kit.shops) out.targets.push({ id: `${s.id}-counter`, key: 'E', range: 2.0, position: () => s.counter, label: `Press E to shop (${s.label})`, action: () => out.hooks.openShop?.(s) });
+  for (const s of kit.shops) if (s.kind === 'bank') out.targets.push({ id: `${s.id}-counter`, key: 'E', range: 2.0, position: () => s.counter, label: 'Press E to ask for your balance', action: () => out.hooks.bankTeller?.(s) }); else out.targets.push({ id: `${s.id}-counter`, key: 'E', range: 2.0, position: () => s.counter, label: `Press E to shop (${s.label})`, action: () => out.hooks.openShop?.(s) });
   out.targets.push({ id: 'quickStopCounter', key: 'E', range: 2.0, position: () => q, label: 'Press E to buy a snack ($20)', action: () => out.hooks.buySnack?.() });
   return out;
 }

@@ -2,14 +2,14 @@
 // shop has nothing left until the next day.
 export const ROB = {
   reach: 6.5, facing: 0.86, time: 5, slack: 1.6,       // m from the keeper; how straight you have to aim (cosine); s to empty the till; s you may look away
-  take: { food: [90, 190], chemist: [180, 340], clothes: [160, 320], store: [220, 420] }, // $ by kind of shop
+  take: { food: [90, 190], chemist: [180, 340], clothes: [160, 320], store: [220, 420], bank: [900, 1500] }, // $ by kind of shop
   stars: 2, attempt: 1, alarm: 11,                       // stars for the money, for only trying; s the bell rings
   lines: ['Take it! Take all of it!', 'Okay, okay! Easy!', 'I just work here, man!', 'Please, the till is open!'], broke: 'You already took everything!',
 };
 
 export function createRobbery({ world, controls, weapons, wanted, wallet, hud, audio, clock, subtitles = null }) {
   const st = { shop: null, k: 0, away: 0, robbed: new Map(), count: 0, last: null, bell: 0 }, _d = { x: 0, z: 0 }; let ring = null;
-  const now = () => clock.day * 24 + clock.hour, kindOf = (s) => (/chemist/.test(s.kind) ? 'chemist' : /fashion|clothes|barber|shoes/.test(s.kind) ? 'clothes' : /mart|store/.test(s.kind) ? 'store' : 'food');
+  const now = () => clock.day * 24 + clock.hour, kindOf = (s) => (s.kind === 'bank' ? 'bank' : /chemist/.test(s.kind) ? 'chemist' : /fashion|clothes|barber|shoes/.test(s.kind) ? 'clothes' : /mart|store/.test(s.kind) ? 'store' : 'food');
   function bell(on) {
     const ctx = audio.ctx, m = audio.master; if (!ctx || !m) return; if (!on) { ring?.stop(); ring = null; return; } if (ring) return;
     const o = ctx.createOscillator(), lfo = ctx.createOscillator(), lg = ctx.createGain(), g = ctx.createGain(), f = ctx.createBiquadFilter(); o.type = 'square'; o.frequency.value = 2350; lfo.type = 'square'; lfo.frequency.value = 17; lg.gain.value = 0.018; g.gain.value = 0.02; f.type = 'bandpass'; f.frequency.value = 2600; f.Q.value = 2.5; lfo.connect(lg); lg.connect(g.gain); o.connect(f); f.connect(g); g.connect(m); o.start(); lfo.start(); ring = { stop() { o.stop(); lfo.stop(); } };
@@ -22,8 +22,8 @@ export function createRobbery({ world, controls, weapons, wanted, wallet, hud, a
   }
   const say = (t) => (subtitles ? subtitles('Shopkeeper', t) : hud.note?.(t, 2.2));
   function finish(money) {
-    const s = st.shop; if (!s) return; wanted.raiseTo(money ? ROB.stars : ROB.attempt, 'robbery'); st.bell = ROB.alarm; bell(true);
-    if (money) { const [a, b] = ROB.take[kindOf(s)], n = Math.round((a + Math.random() * (b - a)) / 5) * 5; wallet.add(n); st.robbed.set(s.id, now() + 24); st.count++; st.last = { shop: s.id, money: n }; hud.message(`$${n} from the till`, 3, '#7fce86'); }
+    const s = st.shop; if (!s) return; wanted.raiseTo(money ? ROB.stars + (s.kind === 'bank' ? 1 : 0) : ROB.attempt, 'robbery'); st.bell = ROB.alarm; bell(true);
+    if (money) { const [a, b] = ROB.take[kindOf(s)], n = Math.round((a + Math.random() * (b - a)) / 5) * 5; wallet.add(n); st.robbed.set(s.id, now() + 24); st.count++; st.last = { shop: s.id, money: n }; hud.message(`$${n.toLocaleString('en-AU')} from the till`, 3, '#7fce86'); }
     s.scaredT = ROB.alarm; st.shop = null; st.k = 0;
   }
   return {

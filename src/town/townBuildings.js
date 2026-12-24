@@ -15,7 +15,7 @@ export const SHOPS = [
   // North side of Terrace Pde (face +z), then south side (face -z), west -> east.
   { kind: 'cafe', name: 'BEAN THERE CAFE', kit: true }, { kind: 'bakery', name: 'GOLDEN CRUST BAKERY', kit: true }, { kind: 'chemist', name: 'PARADE CHEMIST', kit: true },
   { kind: 'barber', name: 'SHARP CUTS BARBER', kit: true }, { kind: 'guns', name: 'BARREL & BOLT', interior: true }, // Phase 5: enterable gun shop (townInteriors.js)
-  { kind: 'electronics', name: 'VOLT ELECTRONICS' }, { kind: 'fashion', name: 'THREADS FASHION', kit: true }, { kind: 'bank', name: 'TERRACE SAVINGS BANK' },
+  { kind: 'electronics', name: 'VOLT ELECTRONICS' }, { kind: 'fashion', name: 'THREADS FASHION', kit: true }, { kind: 'bank', name: 'TERRACE SAVINGS BANK', kit: true },
   { kind: 'takeaway', name: 'WOK & ROLL TAKEAWAY', kit: true }, { kind: 'bottle', name: 'CORNER BOTTLE SHOP', kit: true },
 ];
 export const SHOP_X = [435.6, 452.8, 470, 487.2, 504.4];

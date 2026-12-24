@@ -11,6 +11,11 @@ export function createVoice({ audio, harmz = () => true }) {
       const k = voiceKey(who, text), e = list?.[k]; if (!e || (who === 'Harmz' && !harmz())) return null; st.played++; st.last = k; st.until = performance.now() + e[1] * 1000; api.stop(true); if (!audio.ctx || !audio.master) return e[1]; const id = (st.id = {});
       load(k).then((b) => { if (!b || st.id !== id) return; const s = audio.ctx.createBufferSource(), g = audio.ctx.createGain(); s.buffer = b; g.gain.value = 1.9; s.connect(g); g.connect(audio.master); s.start(); st.src = s; }); return e[1];
     },
+    /** Somebody in the street: a second channel, so it never cuts a line of the story off. gain 0..1 by distance, pan -1 (left) .. 1. */
+    around(who, text, gain, pan = 0) {
+      const k = voiceKey(who, text), e = list?.[k]; if (!e) return null; st.street = k; if (!audio.ctx || !audio.master) return e[1];
+      load(k).then((b) => { if (!b) return; const c = audio.ctx, s = c.createBufferSource(), g = c.createGain(), n = c.createStereoPanner(); s.buffer = b; g.gain.value = 1.7 * gain; n.pan.value = pan; s.connect(g); g.connect(n); n.connect(audio.master); s.start(); }); return e[1];
+    },
     stop(next = false) { st.id = null; try { st.src?.stop(); } catch { /* already over */ } st.src = null; if (!next) st.until = 0; },
   };
   return api;

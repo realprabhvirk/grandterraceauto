@@ -75,7 +75,7 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
       idx = r.int(1, Math.max(1, line.length - 2));
       p = line[idx];
     }
-    const ch = createCharacter(UNIFORM.has(spec.role) ? roleOutfit(spec.role, r) : randomOutfit(r), { name: `ped-${i}`, idlePhase: spec.spot?.idlePhase });
+    const outfit = UNIFORM.has(spec.role) ? roleOutfit(spec.role, r) : randomOutfit(r), ch = createCharacter(outfit, { name: `ped-${i}`, idlePhase: spec.spot?.idlePhase });
     ch.root.updateMatrixWorld = updateVisibleMatrices;
     const scale = r.range(0.92, 1.08);
     ch.root.scale.setScalar(scale);
@@ -90,7 +90,7 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
       pos: new THREE.Vector3(p.x, p.y, p.z), yaw: spec.spot ? spec.spot.yaw : 0,
       speed: jog ? r.range(4.6, 5.3) : r.range(1.05, 1.45), cur: 0,
       state: spec.spot ? 'home' : 'walk', timer: jog ? 1e9 : r.range(4, 12), action: null,
-      detour: null, dodge: null, waved: 0, animAcc: 0, frame: i, hp: 100, cower: 0, gone: false,
+      detour: null, dodge: null, waved: 0, animAcc: 0, hair: outfit.hairStyle, frame: i, hp: 100, cower: 0, gone: false,
       rng: r.fork(i + 1),
     };
     if (spec.role === 'farmer') {

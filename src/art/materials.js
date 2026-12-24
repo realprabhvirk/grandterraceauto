@@ -78,6 +78,12 @@ MAT.pool = new THREE.MeshBasicMaterial({
 MAT.heroGlass = MAT.glass.clone();
 MAT.interiorLamp = new THREE.MeshStandardMaterial({ color: '#f3e6c8', emissive: new THREE.Color('#ffd9a0'), emissiveIntensity: 0 });
 MAT.innerPane = new THREE.MeshBasicMaterial({ color: '#cfe0ea' });
+/** What the windows of 62 look out on: sky, a cloud or two, trees and a hedge, soft as through net curtains. Only made in a browser. */
+if (globalThis.document?.createElement) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256; const g = c.getContext('2d'), sky = g.createLinearGradient(0, 0, 0, 200); sky.addColorStop(0, '#9fc9ec'); sky.addColorStop(1, '#f4f6ee'); g.fillStyle = sky; g.fillRect(0, 0, 512, 256); g.filter = 'blur(5px)';
+  const blob = (col, y, r, n, seed) => { g.fillStyle = col; for (let i = 0; i < n; i++) { const a = Math.sin(i * 12.9 + seed) * 43758.5, b = a - Math.floor(a); g.beginPath(); g.ellipse((i + b) / n * 540 - 14, y + b * r * 0.7, r * (0.7 + b * 0.6), r * (0.55 + b * 0.4), 0, 0, 7); g.fill(); } };
+  blob('rgba(255,255,255,.75)', 52, 26, 7, 1); blob('#8fb07a', 176, 34, 11, 2); blob('#5f8d4c', 204, 30, 15, 3); blob('#47733c', 236, 26, 22, 4); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; MAT.innerPane.map = t;
+}
 
 /** 0 = afternoon, 1 = dusk/night. Drives window, lamp and street-light glow. */
 export function setGlow(dusk) {

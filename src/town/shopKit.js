@@ -33,11 +33,11 @@ export const MENUS = {
   boutique: tees.map(([label, c]) => ({ label: label.replace('tee', 'polo'), price: 60, outfit: { shirt: c } })),
   barber: hair.map(([label, c]) => ({ label: `Beard trim + tint: ${label}`, price: 25, outfit: { hair: c } })),
 };
-const STYLE = { chemist: 'chemist', fashion: 'clothes', boutique: 'clothes', barber: 'barber', mart: 'mart', bottle: 'mart' };
-export const MAP_KIND = (kind) => (kind === 'chemist' ? 'chemist' : STYLE[kind] === 'clothes' || kind === 'barber' ? 'clothes' : 'food');
+const STYLE = { chemist: 'chemist', fashion: 'clothes', boutique: 'clothes', barber: 'barber', mart: 'mart', bottle: 'mart', bank: 'bank' };
+export const MAP_KIND = (kind) => (kind === 'bank' ? 'bank' : kind === 'chemist' ? 'chemist' : STYLE[kind] === 'clothes' || kind === 'barber' ? 'clothes' : 'food');
 
 /** Terrace Pde shops (index into townBuildings.SHOPS) that become enterable. */
-export const PDE_KIT = { 0: 'cafe', 1: 'bakery', 2: 'chemist', 3: 'barber', 6: 'fashion', 8: 'takeaway', 9: 'bottle' };
+export const PDE_KIT = { 0: 'cafe', 1: 'bakery', 2: 'chemist', 3: 'barber', 6: 'fashion', 7: 'bank', 8: 'takeaway', 9: 'bottle' };
 const DOWNTOWN_KIT = [
   { i: 3, j: 0, kind: 'noodle', name: 'NOODLE BAR', bg: '#1a1a1e', fg: '#4fe0ff' },
   { i: 3, j: 1, kind: 'diner', name: 'DINER 24H', bg: '#1a1a1e', fg: '#ffd84f' },
@@ -108,7 +108,7 @@ export function buildKitShops({ parent, rng, spots }) {
     out.targets.push(door.target);
     const c = F.toW(1.2, cz + 0.75), dp = F.toW(0, 1.5), centre = F.toW(0, -d / 2);
     const label = s.name.replace(/\b\w+/g, (t) => t[0] + t.slice(1).toLowerCase());
-    const shop = { id: s.id, name: s.name, label, kind: s.kind, menu: MENUS[s.kind], counter: { x: c.x, y: F.y, z: c.z }, door: dp, centre, inside: insideChunk.group, keeper };
+    const shop = { id: s.id, name: s.name, label, kind: s.kind, menu: MENUS[s.kind], counter: { x: c.x, y: F.y, z: c.z }, door: dp, centre, inside: insideChunk.group, keeper, F };
     out.shops.push(shop);
     out.places.push({ kind: MAP_KIND(s.kind), x: dp.x, z: dp.z, label });
     out.updaters.push((dtt, { focus }) => {

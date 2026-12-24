@@ -56,7 +56,7 @@ put('pavers', T.paving, H.pavers, '#cfc6b4', '#d4cbbb');
 put('paintedmetal', T.line, T.yellow);
 
 // --- Walls and roofs ------------------------------------------------------------------------------
-put('render', P.walls, T.shopWalls, H.render, H.renderBox, H.letterbox, H.letterboxCap, H.soffit, T.hospital, T.canopy, I.wall, I.wallWarm, I.ceiling, I.garageWall,
+put('render', P.walls, T.shopWalls, H.render, H.renderBox, H.letterbox, H.letterboxCap, H.soffit, T.hospital, T.canopy, I.garageWall,
   '#d8d2c6', '#e6e2da', '#efe9dd', '#f1efe9', '#cfb48e', '#e6dccb', '#d8c49a', '#efe6d2', '#e8e4dc', '#d2bd92', '#e6dcc4', '#f2ead8', '#e8e2d4');
 put('panel', T.office, P.industry.wall, '#b9c0c6', '#cfc6b6', '#9fa9b0', '#c4cbc4', '#d9d4c8');
 put('weatherboard', H.cladding);
@@ -75,7 +75,7 @@ put('glass', P.house.glass, '#5a7183', '#3f5a6e', '#4a6478', '#36505f', '#58707e
 put('floortile', I.tile, I.wetTile, I.bath, '#cdbfa8', '#bdb6aa');
 put('carpet', I.carpet, I.rug, I.rug2);
 put('fabric', I.sofa, I.cushion, I.linen, I.duvet, '#8a2a2a', '#3d4f63');
-put('plain', I.benchtop, I.wardrobe, H.pot, I.pot);
+put('plain', I.wall, I.wallWarm, I.ceiling, I.benchtop, I.wardrobe, H.pot, I.pot);
 
 // --- Living things --------------------------------------------------------------------------------
 put('foliage', P.tree.leaves, H.gumLeaf, H.cordyline, H.grass, H.flowers, I.plant, '#7a2532', '#5f8a45', '#6f9a52', '#5f8a4a', '#4f8a3e', '#5f9a48', '#6a8f3e');

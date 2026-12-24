@@ -8,7 +8,7 @@ import { G_STATIC } from '../physics/physicsWorld.js';
 
 export const RESPRAY = { places: [{ x: 312.6, z: -207.5, yaw: 1.5708 }, { x: 987.4, z: -402.5, yaw: -1.5708 }], price: 250, bay: [2.1, -4.6, 3.4], slow: 1.4, see: 60, door: 1.0, work: 2.6, lift: 3.72, again: 6 }; // bay: half width, from, to (m along the building)
 
-export function createRespray({ scene, physics, world, controls, wanted, police, wallet, hud, audio, combat }) {
+export function createRespray({ scene, physics, world, controls, wanted, police, wallet, hud, audio, combat, tuning = null }) {
   const st = { phase: 'open', t: 0, wait: 0, done: 0, last: null }, W = physics.world, R = physics.RAPIER, shops = RESPRAY.places.map((p) => {
     const y = p.y ?? world.terrain.getHeight(p.x, p.z), c = Math.cos(p.yaw), s = Math.sin(p.yaw), door = new THREE.Mesh(modelGeometry('ex.spray.door'), MAT.solid), at = (u, v) => ({ x: p.x + c * u + s * v, z: p.z - s * u + c * v });
     const d = at(0, 5.86); door.position.set(d.x, y + 0.03 + RESPRAY.lift, d.z); door.rotation.y = p.yaw; door.castShadow = true; door.name = 'respray-door'; scene.add(door);
@@ -28,7 +28,7 @@ export function createRespray({ scene, physics, world, controls, wanted, police,
       if (st.phase === 'open') {
         const c = controls.mode === 'drive' ? controls.car : null; if (!c || c.cfg.air || c.cfg.boat || c.cfg.machine || !c.repaint) return; const p = c.position, q = shops.find((o) => Math.abs(o.x - p.x) < 9 && Math.abs(o.z - p.z) < 9); if (!q) { st.inside = false; return; }
         const [u, v] = local(q, p), [w, a, b] = RESPRAY.bay; if (Math.abs(u) > w || v < a || v > b) { st.inside = false; return; } if (st.inside || Math.abs(c.body.state.speed) > RESPRAY.slow) return; st.inside = true;
-        if (chased()) { hud.message('Lose the police first', 2.6, '#e5533d'); return; } if (wallet.cash < cost()) { hud.message(`A respray is $${RESPRAY.price}`, 2.6, '#e5533d'); return; } if (st.wait > 0) return;
+        if (tuning && !wanted.stars && tuning.openMenu(c, q)) return; if (chased()) { hud.message('Lose the police first', 2.6, '#e5533d'); return; } if (wallet.cash < cost()) { hud.message(`A respray is $${RESPRAY.price}`, 2.6, '#e5533d'); return; } if (st.wait > 0) return;
         shop = q; car = c; st.phase = 'closing'; st.t = 0; audio.snap?.(); return;
       }
       st.t += dt; if (car && controls.car === car) car.body.body.setLinvel({ x: 0, y: car.body.body.linvel().y, z: 0 }, true); // the handbrake is on while they work

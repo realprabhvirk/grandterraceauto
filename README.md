@@ -68,6 +68,8 @@ inspired by Woodlands Estate, Waterford QLD, built around the hero house
   - **Weather**: seeded forecast with clouds, rain and thunderstorms; wet roads mirror the city and have less grip.
   - **Crime**: hold up shops (aim at the keeper), lose the police at **Spray N Pray**; from three stars a police helicopter hunts you.
   - **Taxis**: **B** whistles for one, set a waypoint on the map, **E** gets in and skips the ride, **F** gets out.
+  - **The Parade job**: rob the Terrace Savings Bank (Missions on the phone, after SL Cleaner has paid).
+  - **Tuning**: drive into Spray N Pray with no stars.
   - **Sniper rifle** (5) and **rocket launcher** (6) from Barrel & Bolt. Test: `guntest`.
   - **Phone > Calls**: a mechanic brings your car, a lawyer drops the charges, ammunition by courier.
   - **Cash van** ($ on the map), **police chases** passing by, **basketball** in the Hoodlands (E, then hold and release the left button).

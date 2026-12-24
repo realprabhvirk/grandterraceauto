@@ -31,7 +31,7 @@ function setCarLod(v, lod) {
   if (v.lod === lod) return;
   v.lod = lod;
   for (const m of [v.paint, v.glass, ...v.lamps, v.rev]) setLod(m.geometry, lod);
-  v.glass.material = lod ? CAR_MAT.glassFar : CAR_MAT.glass;
+  v.glass.material = v.glass.userData.tint || (lod ? CAR_MAT.glassFar : CAR_MAT.glass);
 }
 
 /** Register a parked prop car (hidden once stolen: p.hidden). */

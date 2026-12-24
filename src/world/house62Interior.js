@@ -157,13 +157,23 @@ export function buildInterior(windows) {
   ]) out.colliders.push({ x0: b[0], x1: b[1], z0: b[2], z1: b[3], y0: b[4], y1: b[5] });
 
   // --- Inner "view out" panes on the lining behind every window ------------------------------
-  for (const wdw of windows) {
+  windows.forEach((wdw, k) => {
     const t = 0.225; // just proud of the lining, or the two flicker
     const g = wdw.face === 'z' ? new THREE.PlaneGeometry(wdw.w, wdw.h).rotateY(Math.PI).translate(wdw.x, wdw.y, wdw.z - t)
       : wdw.face === '-z' ? new THREE.PlaneGeometry(wdw.w, wdw.h).translate(wdw.x, wdw.y, wdw.z + t)
       : wdw.face === 'x' ? new THREE.PlaneGeometry(wdw.w, wdw.h).rotateY(-Math.PI / 2).translate(wdw.x - t, wdw.y, wdw.z)
       : new THREE.PlaneGeometry(wdw.w, wdw.h).rotateY(Math.PI / 2).translate(wdw.x + t, wdw.y, wdw.z);
-    panes.push(g);
+    const uv = g.attributes.uv, u0 = (k * 0.37) % 0.6, wide = Math.min(0.4, wdw.w * 0.16); for (let i = 0; i < uv.count; i++) uv.setXY(i, u0 + uv.getX(i) * wide, 0.12 + uv.getY(i) * 0.8); // every window looks out on another bit of garden
+    panes.push(g); dress(wdw, t);
+  });
+  /** Frame, sill, glazing bars and, in the rooms people sit and sleep in, curtains on a rod. */
+  function dress({ x, y, z, w, h, face }, t) {
+    const side = face.endsWith('x'), s = face.startsWith('-') ? 1 : -1, at = side ? x + s * t : z + s * t, c = side ? z : x; // s: which way is into the room
+    const box = (bw, bh, bd, u, y0, d, col) => solid.push(side ? boxB(bd, bh, bw, at + s * d, y0, c + u, col, { jitter: 0.015 }) : boxB(bw, bh, bd, c + u, y0, at + s * d, col, { jitter: 0.015 }));
+    const W0 = '#f4f1ea@paintedmetal', lo = y - h / 2, up = y > INTERIOR.upperY; for (const e of [-1, 1]) { box(0.07, h + 0.14, 0.05, e * (w / 2 + 0.035), lo - 0.07, 0.02, W0); box(w, 0.07, 0.05, 0, e < 0 ? lo - 0.07 : lo + h, 0.02, W0); }
+    box(w + 0.24, 0.035, 0.09, 0, lo - 0.1, 0.035, W0); if (w > 0.85) for (let n = 1, m = Math.max(2, Math.round(w / 0.8)); n < m; n++) box(0.035, h, 0.03, -w / 2 + n * w / m, lo, 0.012, W0); if (h > 1) box(w, 0.035, 0.03, 0, lo + h * 0.62, 0.012, W0);
+    const soft = up ? !(x > 4.2 && z < -2) : x < 0.5 && z > -2.6; if (!soft || w < 0.7) return; const top = lo + h + 0.2, foot = Math.max((up ? INTERIOR.upperY : INTERIOR.floorY) + 0.04, lo - 0.55), tone = up ? (x < -3 ? '#4d7480@fabric' : '#c9784f@fabric') : '#e4d8c2@fabric';
+    box(w + 0.7, 0.03, 0.03, 0, top, 0.13, '#2c2d30@paintedmetal'); for (const e of [-1, 1]) for (let n = 0; n < 6; n++) box(0.062, top - foot, 0.05, e * (w / 2 + 0.24 - n * 0.056), foot, 0.11 + (n % 2) * 0.035, tone);
   }
 
   const group = new THREE.Group();
@@ -193,14 +203,14 @@ function paintPlane(g, color) {
   return geo;
 }
 function mergePlain(list) {
-  const pos = [], nrm = [];
+  const pos = [], nrm = [], uv = [];
   for (const g0 of list) {
     const g = g0.index ? g0.toNonIndexed() : g0;
     pos.push(...g.attributes.position.array);
-    nrm.push(...g.attributes.normal.array);
+    nrm.push(...g.attributes.normal.array); uv.push(...g.attributes.uv.array);
   }
   const out = new THREE.BufferGeometry();
   out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  out.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3));
+  out.setAttribute('normal', new THREE.Float32BufferAttribute(nrm, 3)); out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   return out;
 }

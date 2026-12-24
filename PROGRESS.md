@@ -11,6 +11,22 @@ Timestamped log of the autonomous Phase 1 build.
 
 ## CODEX LOG
 
+### 25 Dec 2026 - Task 023.17 (Claude): the bank and its heist, car tuning, area names
+- **Terrace Savings Bank** is open (town/fitOut.js kind 'bank', models bank.* in shops.py): tellers behind glass, queue ropes, desks, a round vault
+  door. E at the counter tells you your balance; holding it up pays $900 to $1,500 and three stars.
+- **Mission "The Parade job"** (story/bankJob.js): tills, a charge on the vault, a bag to fill, four stars to lose, money to the Hoodlands. $12,000.
+  Being arrested or knocked out ends it. Played from start to finish by `storytest bank`.
+- **Tuning** (vehicles/tuning.js): drive into Spray N Pray without stars: repairs, 12 colours, engine, brakes, tyres, armour, rims, tint, spoiler,
+  neon. Looks can be tried for free. What is done to the car at 62 is kept. With stars it stays the quick respray. Test: `crimetest tune spray`.
+- **Screen**: the part of town comes up bottom right when you enter it, cash changes show in green or red beside the cash (ui/placeHud.js).
+- The gun counter uses the shop's own light now; a new light made every shader compile again the first time.
+
+### 25 Dec 2026 - Task 023.16 (Claude): people who talk, a homelier house 62
+- **Street voices** (npc/chatter.js): 45 lines in five voices, by occasion: bumped into, a gun in the face, a near miss, a nice car, a punch, panic,
+  small talk. Heard from where the person stands, never over a story line, nobody repeats themselves. Test: `crimetest chatter`.
+- **House 62**: smooth painted walls and ceilings (they used outdoor render), warm carpet upstairs, windows with frames, sills, bars, curtains and a
+  soft view of the garden.
+
 ### 25 Dec 2026 - Task 023.15 (Claude): sniper rifle, rocket launcher, phone calls, cash van, police chases, basketball
 - **Sniper rifle** (5, $3,500): hold the right button for the scope (ui/scope.js), wheel zooms 3.3x to 10x, it sways, crouch steadies it, bolt between
   shots, 700 m. **Rocket launcher** (6, $9,000): rockets fly (weapons/rockets.js), same blast as tank shells. Models in guns.py, sold at Barrel & Bolt.

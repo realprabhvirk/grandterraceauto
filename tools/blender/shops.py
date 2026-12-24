@@ -141,6 +141,67 @@ def counter(L, coffee=True):
     [P.lathe([(.022, 0), (.036, .05), (.034, .05), (0, .01)], (-.28 + (k % 6) * .10, .522, -.10 + (k // 6) * .10), CER_, S(L, 14, 8, 5), m=M) for k in range(12)] if L < 2 else None
     P.lathe([(.045, 0), (.05, .01), (.05, .12), (.042, .13)], (-.45, 1.05, .25), GLASS, S(L, 18, 9, 6)); P.cyl(.043, .043, .04, (-.45, 1.056, .25), BRASS, S(L, 14, 8, 5)); return P
 CER_ = '#f4f1ea@carpaint'
+# ---- the bank ---------------------------------------------------------------------------------------
+MAR, NAV, BRS, VLT = '#e9e3d6@floortile', '#1f2d44@paintedmetal', '#c79a4a@steel', '#8a9098@steel'
+def bank_counter(L):
+    """5.4 m teller counter: marble front with brass lines, three glass windows with slots, a screen behind each."""
+    P = Part(); b = lambda v: BV(L, v); bx(P, -2.7, 2.7, 0, 1.02, -.42, .40, MAR); bx(P, -2.72, 2.72, 0, .12, -.42, .42, NAV); bx(P, -2.76, 2.76, 1.02, 1.08, -.48, .50, NAV, b(.012)); bx(P, -2.70, 2.70, .90, .93, .40, .412, BRS)
+    for k in range(4): x = -2.7 + 1.8 * k; bx(P, x - .05, x + .05, 1.08, 2.25, -.05, .05, BRS, b(.012))
+    bx(P, -2.75, 2.75, 2.25, 2.42, -.07, .07, NAV, b(.012))
+    for k in range(3):
+        x = -1.8 + 1.8 * k; bx(P, x - .84, x + .84, 1.26, 2.24, -.008, .008, '#cfe0e2@glass'); bx(P, x - .84, x + .84, 1.24, 1.27, -.02, .02, BRS); bx(P, x - .22, x + .22, 1.082, 1.09, -.10, .22, STEEL)
+        M = move(x + .45, 1.08, -.30); P.box((.42, .27, .03), (0, .24, 0), INK, b(.008), m=M); P.box((.38, .23, .003), (0, .24, -.017), '#3f7f8f@plain', m=M); P.box((.06, .10, .05), (0, .05, 0), INK, m=M); V, F = letters('123'[k], .16); q = Part(); q.add([(a, c, 0) for a, c in V], F, '#f3ecdc@plain!', False); P.merge(q, move(x, 2.275, .073))
+    return P
+def bank_vault(L):
+    """Steel front of the vault, 5 m wide, 3.6 high, with a round opening of 1.9 m; origin on the floor in the middle of the opening."""
+    P = Part(); b = lambda v: BV(L, v); R, cy, n = .95, 1.12, S(L, 40, 24, 14); w0, w1, h = -2.5, 2.5, 3.62
+    ring = [(R * math.cos(2 * math.pi * k / n), cy + R * math.sin(2 * math.pi * k / n)) for k in range(n)]
+    def edge(a):
+        c, s = math.cos(a), math.sin(a); t = min((w1 / c if c > 1e-6 else w0 / c if c < -1e-6 else 1e9), ((h - cy) / s if s > 1e-6 else -cy / s if s < -1e-6 else 1e9)); return (c * t, cy + s * t)
+    for z, up in ((.06, True), (-.24, False)):
+        V, F = [], []
+        for k in range(n): a = 2 * math.pi * k / n; V += [(ring[k][0], ring[k][1], z), (*edge(a), z)]
+        for k in range(n): i, j = 2 * k, 2 * ((k + 1) % n); f = [(i, i + 1, j + 1), (i, j + 1, j)]; F += f if up else [q[::-1] for q in f]
+        P.add(V, F, '#6f767e@panel', False)
+    for x in (w0, w1):
+        s = 1 if x > 0 else -1; bx(P, min(x, x - s * .62), max(x, x - s * .62), 0, .62, -.23, .058, '#6f767e@panel'); bx(P, min(x, x - s * .95), max(x, x - s * .95), h - .95, h, -.23, .058, '#6f767e@panel') # the corners the rays miss
+    P.lathe([(R, -.24), (R, .10), (R + .07, .12), (R + .20, .12), (R + .24, .06)], (0, cy, 0), VLT, n, 'z', False)
+    for k in range(S(L, 20, 12, 0)): a = 2 * math.pi * k / S(L, 20, 12, 1); P.cyl(.022, .022, .03, ((R + .135) * math.cos(a), cy + (R + .135) * math.sin(a), .13), BRS, 8, 'z')
+    for y in (.4, 3.2): bx(P, w0, w1, y, y + .05, .06, .075, BRS)
+    V, F = letters('VAULT', .34); q = Part(); q.add([(a, c, 0) for a, c in V], F, '#d9b45a@plain!', False); P.merge(q, move(0, 2.62, .066)); return P
+def bank_door(L):
+    """The round door; origin at its hinge (left edge), door to +x, in the vault front's plane."""
+    P = Part(); n = S(L, 40, 24, 14); c = (.98, 1.12, 0); P.lathe([(0, .20), (.66, .20), (.70, .16), (.93, .16), (.94, .04), (.94, -.10), (.86, -.16), (0, -.16)], c, VLT, n, 'z', False); P.lathe([(.66, .205), (.74, .19), (.74, .165)], c, BRS, n, 'z', False)
+    for k in range(S(L, 12, 8, 6)): a = 2 * math.pi * k / S(L, 12, 8, 6); P.cyl(.035, .035, .10, (c[0] + .90 * math.cos(a), c[1] + .90 * math.sin(a), -.06), BRS, S(L, 12, 8, 5), 'z')
+    P.cyl(.07, .07, .12, (c[0], c[1], .25), INK, S(L, 20, 12, 8), 'z')
+    P.tube([(c[0] + .30 * math.cos(2 * math.pi * k / n), c[1] + .30 * math.sin(2 * math.pi * k / n), .32) for k in range(n)], .022, STEEL, S(L, 10, 6, 4), closed=True)
+    for k in range(5): a = 2 * math.pi * k / 5 + .3; bar(P, (c[0], c[1], .30), (c[0] + .30 * math.cos(a), c[1] + .30 * math.sin(a), .32), .016, STEEL, S(L, 8, 6, 4))
+    for y in (.72, 1.52): P.cyl(.07, .07, .26, (0, y, .10), INK, S(L, 14, 8, 6)); bx(P, 0, .30, y - .06, y + .06, .08, .18, INK, BV(L, .01))
+    P.box((.20, .28, .04), (c[0] + .52, c[1] + .36, .215), INK, BV(L, .01)); [P.cyl(.018, .018, .012, (c[0] + .46 + (k % 3) * .06, c[1] + .44 - (k // 3) * .07, .24), '#d9d4c8@plain', 8, 'z') for k in range(9)] if L == 0 else None
+    return P
+def bank_rope(L):
+    """Two brass posts and a sagging red rope, 1.7 m."""
+    P = Part()
+    for x in (-.85, .85): P.lathe([(0, 0), (.15, 0), (.155, .015), (.06, .035), (.022, .06), (.020, .90), (.038, .93), (.040, .98), (0, 1.02)], (x, 0, 0), BRS, S(L, 20, 10, 6), 'y', False)
+    P.tube([(-.85 + 1.7 * k / 8, .90 - .16 * math.sin(math.pi * k / 8), 0) for k in range(9)], .018, '#8f1f24@fabric', S(L, 8, 6, 4)); return P
+def bank_desk(L):
+    """Adviser's desk: timber top, navy front, screen, lamp, papers, his chair and two for customers."""
+    P = Part(); b = lambda v: BV(L, v); bx(P, -.95, .95, .72, .77, -.42, .42, WAL, b(.012)); bx(P, -.90, .90, .08, .72, .30, .34, NAV); [bx(P, s * .90 - .02, s * .90 + .02, 0, .72, -.38, .34, WAL) for s in (-1, 1)]
+    P.box((.52, .32, .03), (-.35, 1.02, -.10), INK, b(.008), rot=turn(math.pi + .35).to_3x3()); P.box((.10, .14, .06), (-.35, .84, -.10), INK); P.box((.30, .004, .21), (.25, .774, .05), '#f4f1ea@plain', rot=turn(.2).to_3x3()); P.lathe([(.07, .77), (.07, .785), (.012, .79), (.012, 1.02), (.10, 1.02), (.05, 1.14), (0, 1.14)], (.72, 0, -.15), BRS, S(L, 18, 10, 6), 'y', False)
+    for x, z, r in ((0, -.95, 0), (-.45, 1.0, math.pi), (.45, 1.0, math.pi)):
+        M = Matrix.Translation((x, 0, z)) @ turn(r); P.box((.52, .09, .50), (0, .45, 0), '#8f1f24@fabric' if r else INK, b(.03), m=M); P.box((.50, .52, .07), (0, .78, -.24), '#8f1f24@fabric' if r else INK, b(.03), m=M); [bar(P, tuple(M @ Vector((a, .42, c))), tuple(M @ Vector((a * 1.1, 0, c * 1.1))), .016, INK, S(L, 6, 5, 4)) for a in (-.2, .2) for c in (-.2, .2)]
+    return P
+def bank_cash(L):
+    """Inside the vault: shelves of deposit boxes and a trolley stacked with notes."""
+    P = Part(); b = lambda v: BV(L, v); bx(P, -1.5, 1.5, 0, 2.4, -.36, -.06, '#5f666e@paintedmetal'); nx, ny = S(L, 10, 10, 5), S(L, 8, 8, 4)
+    for i in range(nx):
+        for j in range(ny): x = -1.5 + 3 * (i + .5) / nx; y = 2.4 * (j + .5) / ny; bx(P, x - 1.42 / nx, x + 1.42 / nx, y - 1.12 / ny, y + 1.12 / ny, -.06, -.045, VLT); P.cyl(.014, .014, .02, (x, y, -.04), BRS, 6, 'z') if L == 0 else None
+    M = move(0, 0, .72); bx(P, -.62, .62, .38, .43, -.36, .36, STEEL, b(.01), m=M); [P.cyl(.05, .05, .04, (x, .05, z), INK, S(L, 12, 8, 5), 'x', m=M) for x in (-.5, .5) for z in (-.28, .28)]; [bx(P, x - .015, x + .015, .05, .95, z - .015, z + .015, STEEL, m=M) for x in (-.58, .58) for z in (-.32, .32)]
+    for i in range(6):
+        for j in range(3):
+            for k in range(3 if (i + j) % 3 else 2): x, z, y = -.47 + i * .19, -.22 + j * .22, .43 + k * .075; bx(P, x - .082, x + .082, y, y + .07, z - .095, z + .095, '#5f8a5c@plain', b(.004), m=M); bx(P, x - .084, x + .084, y - .001, y + .072, z - .022, z + .022, '#e9e3d6@plain', m=M) if L < 2 else None
+    return P
+def bank_column(L): P = Part(); P.lathe([(.36, 0), (.36, .14), (.30, .18), (.26, .24), (.24, .34), (.225, 3.2), (.25, 3.3), (.32, 3.42), (.34, 3.6), (0, 3.6)], (0, 0, 0), MAR, S(L, 28, 16, 9), 'y', False); return P
 def pastry(L):
     """Glass case with cakes and rolls."""
     P = Part(); q = random.Random(3); bx(P, -1.0, 1.0, 0, .55, -.40, .40, OAK, BV(L, .012)); bx(P, -1.0, 1.0, 0, .09, -.38, .42, INK); bx(P, -1.0, 1.0, .55, .58, -.40, .40, CER_)
@@ -268,6 +329,7 @@ def boards(L):
         for a, b in ((-1, cut), (cut, 1)): P.add([(x + .003, 0, a + .002), (x + .003, 0, b - .002), (x + 1 / 6 - .003, 0, b - .002), (x + 1 / 6 - .003, 0, a + .002)], [(0, 1, 2, 3)], q.choice(('fa', 'fb', 'fa')) + '@timber', False)
     return P
 RM = dict(ao=.85, ao_dist=.7, rays=16, ground=0); NO = {}
+for _n, _f in (('counter', bank_counter), ('vault', bank_vault), ('door', bank_door), ('rope', bank_rope), ('desk', bank_desk), ('cash', bank_cash), ('column', bank_column)): put('bank.' + _n, _f)
 put('shop.guns', split(guns_room, False), RM); put('shop.guns.glass', split(guns_room, True), NO); put('shop.guns.lamps', guns_lamps, NO); put('shop.counter', counter); put('shop.counter.plain', lambda L: counter(L, False)); put('shop.wall', wallp, NO); [put(f'shop.art{k}', lambda L, k=k: art(L, k), NO) for k in range(3)]; put('shop.plant', plant); put('shop.tiles', tiles, NO); put('shop.boards', boards, NO); put('shop.booth', booth); put('shop.pastry', split(pastry, False)); put('shop.pastry.glass', split(pastry, True), NO); put('shop.table', table); put('shop.board', board, NO); put('shop.pendant', pendant, NO); put('shop.pendant.lamps', pendant_lamp, NO)
 put('shop.shelf', shelf); put('shop.shelf.chem', lambda L: shelf(L, True)); put('shop.fridge', split(fridge, False)); put('shop.fridge.glass', split(fridge, True), NO); put('shop.fridge.lamps', fridge_lamp, NO); put('shop.rail', rail); put('shop.rail.b', lambda L: rail(L, 1)); put('shop.mannequin', mannequin); put('shop.mannequin.b', lambda L: mannequin(L, '#d8a33a', '#2f4f7c')); put('shop.cube', cube); put('shop.patkas', patkas); put('shop.mirror', mirror); put('shop.barber', barber); put('shop.station', station); put('shop.station.lamps', station_lamp, NO)
 pk.save()
