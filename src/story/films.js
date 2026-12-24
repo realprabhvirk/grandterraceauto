@@ -4,9 +4,11 @@ import { modelGeometry } from '../art/assets.js';
 import { MAT } from '../art/materials.js';
 import { groups, GROUP } from '../physics/physicsWorld.js';
 import { BANK } from '../town/fitOut.js';
+import { UI, esc } from '../ui/uiStyle.js';
+import { lettering, logoSvg } from '../ui/logo.js';
 
 const STATIC_ONLY = groups(GROUP.PLAYER, GROUP.STATIC);
-export function createFilms({ scene, cinema, controls, people, physics, world, vehicles, jobs, pigeons, rides, machines, audio }) {
+export function createFilms({ scene, cinema, controls, people, physics, world, vehicles, jobs, pigeons, rides, machines, audio, clock }) {
   const q = new URLSearchParams(location.search), off = q.has('cam') && !q.has('films'), P = controls.player, lerp = (a, b, k) => a + (b - a) * k, a = new THREE.Vector3(), d = new THREE.Vector3(), look = new THREE.Vector3();
   const clear = (from, to) => { d.subVectors(to, from); const l = d.length(); d.divideScalar(l); return !physics.world.castRay(new physics.RAPIER.Ray(from, d), l - 0.4, true, undefined, STATIC_ONLY); };
   /** The compass direction with the best view of a point, starting from `yaw`. */
@@ -34,9 +36,25 @@ export function createFilms({ scene, cinema, controls, people, physics, world, v
     },
     dubai: () => [harmz(), place('Airport', { r0: 120, r1: 80, h0: 40, h1: 22, up: 6 }), person('sunny')],
   };
+  // ---- the opening of a new story: one day in Terrace in six shots, with the cast ------------------------------------------------
+  const card = document.createElement('div'); card.style.cssText = `position:fixed;left:7vw;bottom:16vh;z-index:14;pointer-events:none;opacity:0;transform:translateX(-22px);transition:opacity .5s,transform .7s cubic-bezier(.2,.8,.2,1);font:600 22px ${UI.body};color:${UI.paper};text-shadow:0 2px 6px rgba(0,0,0,.8)`; document.body.appendChild(card);
+  const title = document.createElement('div'); title.style.cssText = 'position:fixed;left:27%;top:50%;width:min(34vw,460px);transform:translate(-50%,-50%) scale(1.08);z-index:14;pointer-events:none;opacity:0;transition:opacity .9s,transform 3s ease-out'; document.body.appendChild(title);
+  let live = 0; const showCard = (c) => { const id = ++live; if (!c) { card.style.opacity = '0'; card.style.transform = 'translateX(-22px)'; return; } card.innerHTML = `${lettering(c[0], { height: 78 }) || esc(c[0])}<div style="margin:2px 0 0 10px">${esc(c[1])}</div>`; setTimeout(() => { if (id !== live) return; card.style.opacity = '1'; card.style.transform = 'none'; }, 420); };
+  const fly = (dur, fov, hour, from, to, l0, l1, c) => ({ dur, fov, enter() { clock.set(hour); const mid = { x: (from[0] + to[0]) / 2, y: 0, z: (from[2] + to[2]) / 2 }; controls.focus = () => mid; showCard(c); }, leave() { showCard(null); }, cam(k, t, cm) { const x = lerp(from[0], to[0], k), z = lerp(from[2], to[2], k); cm.position.set(x, above(x, lerp(from[1], to[1], k), z), z); cm.lookAt(lerp(l0[0], l1[0], k), lerp(l0[1], l1[1], k), lerp(l0[2], l1[2], k)); } });
+  function intro() {
+    const h0 = clock.hour, focus = controls.focus, home = orbit(5.4, 38, him, { r0: 15, r1: 3.1, h0: 8, h1: 1.5, up: 1.35, yaw: P.state.yaw + 0.5, turn: -0.7 }), e = home.enter;
+    return { h0, focus, shots: [
+      fly(4.6, 46, 6.3, [690, 13, 152], [768, 8, 134], [830, 10, 20], [822, 13, 0], ['Harmz', 'has a patka and a plan']), fly(4.4, 50, 9.2, [704, 44, 34], [700, 26, -66], [700, 6, -150], [702, 9, -214], ['SL Cleaner', 'owes thirty-four dollars']),
+      fly(4.4, 42, 12.6, [396, 0.4, -84], [456, -1.8, -82.5], [510, -1.4, -80], [530, -0.8, -79], ['Big Yahu', 'sees everything, understands little']), fly(4.4, 44, 17.9, [329, 2.2, 37], [337, -0.6, 45], [342, 0.2, 60], [343, 0.4, 62], ['Sunny', 'knows somebody in Dubai']),
+      fly(4.6, 48, 20.6, [745, 2.6, 46], [745, 12, 58], [745, 12, -20], [745, 22, -40], ['Terrace Police', 'would like a word']),
+      { ...home, enter() { clock.set(h0); controls.focus = focus; e(); title.innerHTML = logoSvg(); const id = ++live; setTimeout(() => { if (id !== live) return; title.style.opacity = '1'; title.style.transform = 'translate(-50%,-50%)'; }, 1900); }, leave() { title.style.opacity = '0'; title.style.transform = 'translate(-50%,-50%) scale(1.08)'; } },
+    ] };
+  }
   /** A drum hit on every cut. */
   function hit(i) { const c = audio.ctx, m = audio.master; if (!c || !m) return; const t = c.currentTime + 0.12, o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(i ? 74 : 98, t); o.frequency.exponentialRampToValueAtTime(34, t + 0.5); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.6, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.1); o.connect(g); g.connect(m); o.start(t); o.stop(t + 1.2); }
   return {
+    /** The title sequence, then done(). False when films are off. */
+    intro(done) { if (off || cinema.active) return false; const I = intro(); I.shots.forEach((s, i) => { const e = s.enter; s.enter = () => { e?.(); hit(i); }; }); cinema.play(I.shots, () => { controls.focus = I.focus; clock.set(I.h0); showCard(null); title.style.opacity = '0'; done?.(); }); return true; },
     LIST, get off() { return off; },
     /** Show the opening of a job, then call go(). False when there is none (or in tests). */
     open(m, go) { if (off || !LIST[m.id] || cinema.active) return false; const list = LIST[m.id]().filter(Boolean); list.forEach((s, i) => { const e = s.enter; s.enter = () => { e?.(); hit(i); }; }); cinema.play(list, go); return true; },

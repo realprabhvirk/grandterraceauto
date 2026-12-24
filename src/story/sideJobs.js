@@ -7,8 +7,8 @@ export const SIDE = {
   police: { pay: [320, 520] },
 };
 
-export function createSideJobs({ world, controls, peds, traffic, wallet, hud, wanted, missions, chases, audio, stage }) {
-  const C = SIDE, st = { kind: null, n: 0, earned: 0, again: 0, ped: null, list: [], to: null, idle: 0, last: null }, dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), pick = (a) => a[Math.floor(Math.random() * a.length)], me = () => controls.car?.position || controls.player.position;
+export function createSideJobs({ world, controls, peds, traffic, wallet, hud, wanted, missions, chases, audio, stage, save }) {
+  const C = SIDE, career = save.get('career', { side: 0, jobs: 0 }), st = { kind: null, n: 0, earned: 0, again: 0, ped: null, list: [], to: null, idle: 0, last: null }, dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), pick = (a) => a[Math.floor(Math.random() * a.length)], me = () => controls.car?.position || controls.player.position;
   const kindOf = (c) => (!c || c.dead ? null : c.taxi ? 'taxi' : c.emergency?.kind === 'ambulance' ? 'ambulance' : c.emergency?.kind === 'police' ? 'police' : null), driving = () => (controls.mode === 'drive' ? controls.car : null), stopped = () => Math.abs(driving()?.body.state.speed ?? 9) < C.stop;
   const road = []; for (const l of traffic.graph.lanes) if (l.town && !l.slow && !l.road?.highway) for (let i = 1; i < l.pts.length; i += 5) road.push(l.pts[i]);
   const roadBy = (p) => { let b = null, bd = 1e9; for (const q of road) { const d = (q.x - p.x) ** 2 + (q.z - p.z) ** 2; if (d < bd) { bd = d; b = q; } } return { x: b.x, z: b.z, d: Math.sqrt(bd) }; };
@@ -20,7 +20,7 @@ export function createSideJobs({ world, controls, peds, traffic, wallet, hud, wa
   const keep = (o) => { if (o && !o.in) { const q = o.q, p = me(); q.state = 'pause'; q.timer = 1e9; q.action = o.action; q.yaw = Math.atan2(p.x - q.pos.x, p.z - q.pos.z); } }, lift = (o) => { o.in = true; peds.sendAway(o.q); audio.snap?.(); };
   const lost = (r) => { const c = driving(); if (!c || c !== r.d.car) return r.t > 0.6 ? 'quit' : null; if (c.dead) return 'It is a wreck'; if (st.list.some((o) => !o.in && ['dead', 'down', 'fight'].includes(o.q.state))) return 'You were supposed to help'; return null; };
   const clear = () => { st.list.forEach((o) => free(o)); st.list = []; }, begin = (id) => { missions.start(id, true); if (missions.st.run) missions.st.run.d.car = driving(); }, time = (m, pace, spare) => Math.round(m / pace + spare);
-  const paid = (n, text) => { wallet.add(n); st.earned += n; st.n++; hud.message(text, 2.6, '#7fce86'); st.last = { kind: st.kind, n }; st.again = C.pause; }, over = (run, ok) => { clear(); if (!ok) { const n = st.n, e = st.earned; st.again = 0; if (n) hud.note?.(`${n} done, $${e.toLocaleString('en-AU')} earned`, 4); st.kind = null; st.n = st.earned = 0; } };
+  const paid = (n, text) => { wallet.add(n); st.earned += n; st.n++; career.side += n; career.jobs++; save.touch(); hud.message(text, 2.6, '#7fce86'); st.last = { kind: st.kind, n }; st.again = C.pause; }, over = (run, ok) => { clear(); if (!ok) { const n = st.n, e = st.earned; st.again = 0; if (n) hud.note?.(`${n} done, $${e.toLocaleString('en-AU')} earned`, 4); st.kind = null; st.n = st.earned = 0; } };
 
   missions.add({ id: 'side-taxi', quiet: true, name: 'Taxi', reward: 0, end: over, lost, steps: [
     { text: 'Pick up the *fare*', enter: () => { const o = somebody(me(), C.fare.near, 'wave'); if (o) st.list = [o]; }, at: () => ({ ...(st.list[0]?.road || me()), r: C.reach, label: 'Fare' }), until: (r) => { const o = st.list[0]; if (!o) return 'Nobody needs a taxi here'; keep(o); if (dist(me(), o.q.pos) < C.reach + 2 && stopped()) { lift(o); return true; } return r.t > 150 ? 'They took another one' : null; } },
@@ -42,7 +42,7 @@ export function createSideJobs({ world, controls, peds, traffic, wallet, hud, wa
   controls.interact.register({ id: 'side-job', key: 'E', range: 3, inCar: true, enabled: () => { const c = driving(); return !!kindOf(c) && !missions.active && !world.racing && !wanted.stars && st.again <= 0 && Math.abs(c.body.state.speed) < 3 && me().x < 4000; }, position: () => { const p = me(); return { x: p.x + 2.6, y: p.y, z: p.z }; }, label: () => `Press E to ${NAME[kindOf(driving())]}`, action: () => { st.kind = kindOf(driving()); st.n = st.earned = 0; begin(`side-${st.kind}`); } });
 
   return {
-    st, SIDE, spots, kindOf,
+    st, career, SIDE, spots, kindOf,
     update(dt) { if (st.again > 0 && dt > 0 && (st.again -= dt) <= 0) { st.again = 0; if (st.kind && kindOf(driving()) === st.kind && !missions.active && !wanted.stars) begin(`side-${st.kind}`); else if (st.kind) over(null, false); } void stage; },
   };
 }

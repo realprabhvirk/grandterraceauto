@@ -11,6 +11,14 @@ Timestamped log of the autonomous Phase 1 build.
 
 ## CODEX LOG
 
+### 25 Dec 2026 - Task 023.20 (Claude): a title sequence, films for the heist, golden patkas, career statistics
+- **Opening** (story/films.js intro): a new story starts with six shots over one day, dawn at the beach to neon downtown and home to 62, with the cast
+  and the logo. Space skips; Pause > Game > "Watch the opening" shows it again.
+- **The heist** opens with its own film (the bank, a dolly through the hall to the vault, the car, Harmz); posters in the bank's windows.
+- **Golden patkas** (story/patkas.js): ten hidden around the map, they hum when you are near. $500 each, $10,000 and a golden patka to wear for all.
+- What Harmz bought to wear is kept between sessions now. Pause > Stats knows races, businesses, side jobs, baskets and patkas.
+- The kit shops' sign sheet had 16 rows and would have dropped signs silently; it has 24 now and says so when it is full.
+
 ### 25 Dec 2026 - Task 023.19 (Claude): clothes, tyres you can shoot out, a monkey test
 - **Clothes** (tools/blender/people.py tops suit, hoodie, jacket, dress): three out of five office workers wear a suit and tie, walkers wear hoodies,
   zip jackets and summer dresses whose skirts follow the legs. Picked by hash, so nobody else changed. People who sit keep trousers or shorts.

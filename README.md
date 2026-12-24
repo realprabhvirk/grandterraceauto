@@ -68,6 +68,7 @@ inspired by Woodlands Estate, Waterford QLD, built around the hero house
   - **Weather**: seeded forecast with clouds, rain and thunderstorms; wet roads mirror the city and have less grip.
   - **Crime**: hold up shops (aim at the keeper), lose the police at **Spray N Pray**; from three stars a police helicopter hunts you.
   - **Taxis**: **B** whistles for one, set a waypoint on the map, **E** gets in and skips the ride, **F** gets out.
+  - **Golden patkas**: ten are hidden around Terrace; listen for the hum.
   - **Side jobs**: press **E** at a standstill in a taxi, an ambulance or a patrol car.
   - **The Parade job**: rob the Terrace Savings Bank (Missions on the phone, after SL Cleaner has paid).
   - **Tuning**: drive into Spray N Pray with no stars.

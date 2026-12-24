@@ -897,7 +897,7 @@ try {
       const P = g.peds.peds, asleep = P.filter((p) => !p.ch.root.visible).length;
       // Warm light inside Terrace Central only.
       d.teleport(553, -104, Math.PI); await wait(400); const inStore = g.shopLight.intensity;
-      d.teleport(470, -60, 0); await wait(400); const outside = g.shopLight.intensity;
+      d.teleport(470, -38, 0); /* the park: (470, -60) is inside the bank since it opened */ await wait(400); const outside = g.shopLight.intensity;
       // Automatic day/night cycle.
       g.dayCycle.on = true; g.dayCycle.t = g.dayCycle.period / 2 - 0.05; await wait(400);
       const cycDusk = g.lighting.dusk; g.dayCycle.on = false; g.lighting.setDusk(0);
