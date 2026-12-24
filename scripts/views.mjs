@@ -10,10 +10,11 @@ mkdirSync(dir, { recursive: true });
 // name: [x, y above ground, z, target x, target y above ground, target z, dusk]
 const VIEWS = {
   hero: 'hero-34', heroFront: 'hero-front', street: 'street', overview: 'overview', cars: 'cars', heroCar: 'hero-car',
-  town: [440, 5, -96, 480, 2, -84], townStreet: [470, 1.8, -88, 520, 2.5, -87], plaza: [745, 6, -92, 790, 8, -60],
+  town: [462, 4, -84, 500, 2.5, -90], townStreet: [470, 1.8, -88, 520, 2.5, -87], plaza: [745, 6, -92, 790, 8, -60],
   beach: [800, 5, 60, 830, 0, 110], northgate: [470, 5, -300, 520, 2, -320], industrial: [835, 7, -300, 880, 3, -330],
   airport: [520, 9, -545, 560, 3, -600], farm: [-980, 6, 180, -1010, 1, 215], power: [-335, 12, -480, -335, 8, -560],
-  heroNight: 'hero-34-dusk', townNight: [440, 5, -96, 480, 2, -84, 1], plazaNight: [745, 6, -92, 790, 8, -60, 1],
+  carpark: [470, 3, -330, 470, 1, -300], station: [386, 2.4, -92, 397, 1, -106], parade: [640, 1.7, -79, 600, 1.5, -80],
+  heroNight: 'hero-34-dusk', townNight: [462, 4, -84, 500, 2.5, -90, 1], plazaNight: [745, 6, -92, 790, 8, -60, 1],
 };
 const names = only.length ? only : Object.keys(VIEWS);
 const cost = process.env.VIEWS_COST === '1';

@@ -6,6 +6,7 @@
 // resolved by the police manager), so a cop can never pin the player's car.
 import * as THREE from 'three';
 import { TrafficCar } from '../traffic/trafficCar.js';
+import { bandMesh, lightBarMesh, lampGeometry, lampSpot, LIVERY } from '../vehicles/carModels.js';
 import { groups, GROUP } from '../physics/physicsWorld.js';
 
 /** Police body: solid for the walker / NPCs, but no rigid contact with cars (see policeManager). */
@@ -24,13 +25,10 @@ export class PoliceCar extends TrafficCar {
     this.route = [];
     this.flash = 0;
     const c = this.cfg;
-    const bar = new THREE.Group();
-    this.lampL = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.1, 0.18), RED);
-    this.lampR = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.1, 0.18), BLUE);
-    this.lampL.position.set(0.24, 0, 0); this.lampR.position.set(-0.24, 0, 0);
-    bar.add(this.lampL, this.lampR);
-    bar.position.set(0, c.roof + 0.06, (c.roofSpan[0] + c.roofSpan[1]) / 2);
-    this.model.add(bar);
+    this.lampL = new THREE.Mesh(lampGeometry(), RED);
+    this.lampR = new THREE.Mesh(this.lampL.geometry, BLUE);
+    this.lampL.position.set(...lampSpot(c, 1)); this.lampR.position.set(...lampSpot(c, -1));
+    this.model.add(bandMesh(this.type, LIVERY.police), lightBarMesh(c), this.lampL, this.lampR);
     this.physics = opts.physics;
     this.chaseYaw = 0;
     this.body.collider(0).setCollisionGroups(G_POLICE);

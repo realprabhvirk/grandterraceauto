@@ -8,12 +8,15 @@
 // (the regular police response handles you).
 import * as THREE from 'three';
 import { RADAR_SPOTS, resolveSpot } from '../city/cameraPlan.js';
-import { buildCarGeometry } from '../vehicles/carModels.js';
+import { buildCarGeometry, bandMesh, lightBarMesh, lampGeometry, lampSpot, LIVERY } from '../vehicles/carModels.js';
+import { CAR_MAT } from '../vehicles/carMaterials.js';
+import { createWheelInstances, setWheelStyle, wheelStyle } from '../vehicles/wheels.js';
+import { registerCar } from '../vehicles/vehicleView.js';
 import { CAR_TYPES } from '../vehicles/carTypes.js';
 import { createCharacter } from '../player/character.js';
 import { roleOutfit } from '../npc/outfits.js';
 import { MAT } from '../art/materials.js';
-import { paint, merge } from '../utils/geom.js';
+import { paint } from '../utils/geom.js';
 import { groups, GROUP } from '../physics/physicsWorld.js';
 import { makeRng } from '../utils/rng.js';
 
@@ -25,8 +28,8 @@ export function createTrafficCops({ scene, world, physics, traffic, speeding }) 
   const posts = [];
   const cosHalf = Math.cos((RADAR.cone / 2) * Math.PI / 180);
   const cfg = CAR_TYPES.sedan;
-  const g = buildCarGeometry('sedan', cfg, '#f1f1ec');
-  const carGeo = merge([g.paint.clone(), paint(new THREE.BoxGeometry(1.1, 0.12, 0.3).translate(0, cfg.roof + 0.06, -0.1), '#2a2a2e', 0.02), paint(new THREE.BoxGeometry(cfg.W + 0.02, 0.12, cfg.L * 0.7).translate(0, cfg.belt - 0.15, 0), '#2d4f7c', 0.02)]);
+  const wheels = createWheelInstances(RADAR_SPOTS.length * 4).mesh; wheels.name = 'radar-wheels'; scene.add(wheels);
+  const lampGeo = lampGeometry();
   const RED = new THREE.MeshBasicMaterial({ color: '#ff2a2a' }), BLUE = new THREE.MeshBasicMaterial({ color: '#2a6bff' }), OFF = new THREE.MeshBasicMaterial({ color: '#2a2a2e' });
   for (const spot of RADAR_SPOTS) {
     const s = resolveSpot(world.network.allRoads, spot, 4.5);
@@ -34,13 +37,19 @@ export function createTrafficCops({ scene, world, physics, traffic, speeding }) 
     const y = world.terrain.driveHeight ? world.terrain.driveHeight(s.x, s.z, 50) : world.terrain.getHeight(s.x, s.z);
     // Patrol car parked along the verge (nose with the traffic), officer beside it facing traffic.
     const carG = new THREE.Group();
-    const mesh = new THREE.Mesh(carGeo, MAT.solid); mesh.castShadow = true; carG.add(mesh);
-    const glass = new THREE.Mesh(g.glass, MAT.glass); carG.add(glass);
-    const lamps = [new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.1, 0.24), OFF), new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.1, 0.24), OFF)];
-    lamps[0].position.set(0.25, cfg.roof + 0.17, -0.1); lamps[1].position.set(-0.25, cfg.roof + 0.17, -0.1); carG.add(...lamps);
+    const g = buildCarGeometry('sedan', cfg, '#f1f1ec'), part = (geo, mat, shadow = false) => { const m = new THREE.Mesh(geo, mat); m.castShadow = shadow; m.receiveShadow = true; carG.add(m); return m; };
+    registerCar({ group: carG, paint: part(g.paint, MAT.solid, true), glass: part(g.glass, CAR_MAT.glass), lamps: [part(g.head, CAR_MAT.headOff), part(g.tail, CAR_MAT.tailOff)], rev: part(g.reverse, CAR_MAT.revOff) });
+    const lamps = [1, -1].map((side) => { const m = new THREE.Mesh(lampGeo, OFF); m.position.set(...lampSpot(cfg, side)); return m; });
+    carG.add(bandMesh('sedan', LIVERY.police), lightBarMesh(cfg), ...lamps);
     const carX = s.x - s.tx * 4 - s.tz * 0.0, carZ = s.z - s.tz * 4;
-    carG.position.set(carX, y + 0.15, carZ); carG.rotation.y = Math.atan2(s.tx, s.tz);
+    carG.position.set(carX, y + 0.05, carZ); carG.rotation.y = Math.atan2(s.tx, s.tz);
     scene.add(carG);
+    carG.updateMatrixWorld(true);
+    const w0 = posts.length * 4, showWheels = (on) => {
+      [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(([sx, sz], k) => wheels.setMatrixAt(w0 + k, on ? new THREE.Matrix4().compose(new THREE.Vector3(sx * cfg.track / 2, cfg.wheelR, sz * cfg.wheelBase / 2), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), sx < 0 ? Math.PI : 0), new THREE.Vector3(cfg.wheelW, cfg.wheelR, cfg.wheelR)).premultiply(carG.matrixWorld) : new THREE.Matrix4().makeScale(0, 0, 0)));
+      wheels.instanceMatrix.needsUpdate = true;
+    };
+    setWheelStyle(wheels, w0, wheelStyle('sedan')); showWheels(true);
     const col = physics.world.createCollider(physics.RAPIER.ColliderDesc.cuboid(cfg.W / 2, 0.7, cfg.L / 2).setTranslation(carX, y + 0.85, carZ).setRotation({ x: 0, y: Math.sin(carG.rotation.y / 2), z: 0, w: Math.cos(carG.rotation.y / 2) }));
     physics.tag?.(col, 'traffic cop', spot.id);
     const ch = createCharacter(roleOutfit('cop', rng.fork(posts.length + 3)), { name: `radar-${spot.id}` });
@@ -51,8 +60,8 @@ export function createTrafficCops({ scene, world, physics, traffic, speeding }) 
     ch.bones.rElbow.add(gun);
     const post = { id: spot.id, x: s.x, y, z: s.z, yaw: s.yaw, ch, lamps, flashT: 0, catches: 0, carG, col, away: false };
     post.catcher = { id: spot.id, kind: 'post', pose: { x: carX, y, z: carZ, yaw: carG.rotation.y },
-      hide() { post.away = true; carG.visible = false; col.setEnabled(false); ch.root.visible = false; },
-      restore() { post.away = false; carG.visible = true; col.setEnabled(true); ch.root.visible = true; } };
+      hide() { post.away = true; carG.visible = false; showWheels(false); col.setEnabled(false); ch.root.visible = false; },
+      restore() { post.away = false; carG.visible = true; showWheels(true); col.setEnabled(true); ch.root.visible = true; } };
     posts.push(post);
     world.places?.push({ kind: 'radar', x: s.x, z: s.z, label: 'Radar cop' });
   }

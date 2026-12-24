@@ -2,7 +2,9 @@
 import * as THREE from 'three';
 import { MAT } from '../art/materials.js';
 import { CAR_MAT } from './carMaterials.js';
-import { buildCarGeometry } from './carModels.js';
+import { buildCarGeometry, spoilerMesh } from './carModels.js';
+import { setWheelStyle, wheelStyle } from './wheels.js';
+import { registerCar } from './vehicleView.js';
 import { VehicleBody } from './vehicleBody.js';
 
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
@@ -22,7 +24,8 @@ export class Car {
     this.body = new VehicleBody(physics, spawn.cfg, spawn, opts);
     this.wheels = wheels;
 
-    const g = buildCarGeometry(spawn.type, spawn.cfg, spawn.paint, { hero: this.hero });
+    const g = buildCarGeometry(spawn.type, spawn.cfg, spawn.paint);
+    setWheelStyle(wheels.mesh, wheels.offset, wheelStyle(spawn.type, this.hero));
     this.group = new THREE.Group();
     this.group.name = `car-${spawn.type}`;
     // The body origin sits below the ground by the suspension sag, and physics wheels are
@@ -42,6 +45,8 @@ export class Car {
     this.headMesh = mk(g.head, CAR_MAT.headOff, false);
     this.tailMesh = mk(g.tail, CAR_MAT.tailOff, false);
     this.revMesh = mk(g.reverse, CAR_MAT.revOff, false);
+    if (this.hero) this.model.add(this.spoiler = spoilerMesh(spawn.cfg, spawn.paint));
+    registerCar({ group: this.group, paint: this.paintMesh, glass: this.glassMesh, lamps: [this.headMesh, this.tailMesh], rev: this.revMesh });
 
     // Headlight wash: a soft additive patch on the road ahead (a cone read as a ghost disc
     // from behind). The real lighting comes from the single headlight SpotLight rig.

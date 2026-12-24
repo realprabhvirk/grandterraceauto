@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { MAT } from '../art/materials.js';
 import { CAR_MAT } from '../vehicles/carMaterials.js';
 import { buildCarGeometry } from '../vehicles/carModels.js';
+import { setWheelStyle, wheelStyle } from '../vehicles/wheels.js';
+import { registerCar } from '../vehicles/vehicleView.js';
 import { G_CAR } from '../physics/physicsWorld.js';
 import { sampleLane } from './laneGraph.js';
 
@@ -36,10 +38,12 @@ export class TrafficCar {
     const mk = (geo, mat, shadow = true) => { const m = new THREE.Mesh(geo, mat); m.castShadow = shadow; m.receiveShadow = true; this.model.add(m); return m; };
     this.paintMesh = mk(g.paint, MAT.solid);
     this.health = 100;
-    mk(g.glass, CAR_MAT.glass, false);
+    const glassMesh = mk(g.glass, CAR_MAT.glass, false);
     this.headMesh = mk(g.head, CAR_MAT.headOff, false);
     this.tailMesh = mk(g.tail, CAR_MAT.tailOff, false);
-    mk(g.reverse, CAR_MAT.revOff, false);
+    const rev = mk(g.reverse, CAR_MAT.revOff, false);
+    setWheelStyle(wheels, wheelOffset, wheelStyle(type));
+    registerCar({ group: this.group, paint: this.paintMesh, glass: glassMesh, lamps: [this.headMesh, this.tailMesh], rev });
     const wash = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 11).rotateX(-Math.PI / 2).translate(0, 0.08, g.anchors.headZ + 6.2), CAR_MAT.beam);
     wash.visible = false;
     this.model.add(wash);

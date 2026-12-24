@@ -8,3 +8,4 @@ Car Music/
 docs/coverage-current.*
 
 scripts/_probe.mjs
+__pycache__/

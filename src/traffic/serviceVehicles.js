@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { CAR_TYPES } from '../vehicles/carTypes.js';
 import { TrafficCar } from './trafficCar.js';
+import { bandMesh, taxiSign, LIVERY } from '../vehicles/carModels.js';
 import { T } from '../town/townPlan.js';
 
 export const SERVICE_TYPES = {
@@ -15,6 +16,7 @@ export const SERVICE_TYPES = {
 };
 export const SERVICE = { buses: 2, taxis: 3, vans: 2, dwell: 6, busCruise: 38 / 3.6 };
 export const SERVICE_COUNT = SERVICE.buses + SERVICE.taxis + SERVICE.vans;
+const TAXI = new THREE.MeshStandardMaterial({ color: '#fff4c8', emissive: '#ffe08a', emissiveIntensity: 0.6, roughness: 0.4 });
 const PDE = T.Z[1], ESP = T.Z[2], XW = T.X[0], XE = T.X[T.X.length - 1];
 /** Eastbound Terrace Pde stops (north kerb, keep left). */
 export const BUS_STOPS = [372, 462, 655, 925].map((x) => ({ x, z: PDE - T.lane }));
@@ -66,7 +68,7 @@ export function addServiceVehicles({ cars, graph, physics, scene, wheels, world,
       }
       return Infinity;
     };
-    b.model.add(new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.35, 0.05).translate(0, SERVICE_TYPES.bus.roof - 0.35, SERVICE_TYPES.bus.L / 2 - SERVICE_TYPES.bus.frontOverhang + 2.21), new THREE.MeshBasicMaterial({ color: '#ffb11f', toneMapped: false }))); // destination board
+    b.model.add(new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.2, 0.02).translate(0, 2.68, SERVICE_TYPES.bus.wheelBase / 2 + SERVICE_TYPES.bus.frontOverhang + 0.03), new THREE.MeshBasicMaterial({ color: '#ffb11f', toneMapped: false })), bandMesh('bus', { band: '#f4f1e8', band2: '#f2c41a' })); // destination board + stripes
     out.buses.push(b);
   });
   // Taxis + vans: spread over the town grid lanes.
@@ -74,13 +76,13 @@ export function addServiceVehicles({ cars, graph, physics, scene, wheels, world,
   for (let k = 0; k < SERVICE.taxis; k++) {
     const lane = town[(k * 11 + 3) % town.length];
     const t = make(`taxi-${k}`, 'sedan', CAR_TYPES.sedan, '#f2c41a', lane, lane.len * 0.5, rng.range(32, 42) / 3.6);
-    t.model.add(new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.22, 0.28).translate(0, CAR_TYPES.sedan.roof + 0.11, -0.2), new THREE.MeshLambertMaterial({ color: '#fff4c8', emissive: '#ffe08a', emissiveIntensity: 0.4 })));
+    t.model.add(taxiSign(CAR_TYPES.sedan, TAXI), bandMesh('sedan', LIVERY.taxi));
     out.taxis.push(t);
   }
   for (let k = 0; k < SERVICE.vans; k++) {
     const lane = town[(k * 17 + 8) % town.length];
     const v = make(`van-${k}`, 'van', SERVICE_TYPES.van, '#eeeeea', lane, lane.len * 0.6, rng.range(30, 38) / 3.6);
-    v.model.add(new THREE.Mesh(new THREE.BoxGeometry(SERVICE_TYPES.van.W + 0.02, 0.32, 2.6).translate(0, 1.45, -1.0), new THREE.MeshLambertMaterial({ color: k ? '#c8322a' : '#2f6b5a' }))); // livery band
+    v.model.add(bandMesh('van', { band: k ? '#c8322a' : '#2f6b5a', band2: '#f2c41a' })); // livery stripes
     out.vans.push(v);
   }
   return out;

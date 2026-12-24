@@ -5,7 +5,7 @@
 //   ?hud           show the F3 overlay on load.   ?shot  hide the controls panel.
 import * as THREE from 'three';
 import RAPIER from '@dimforge/rapier3d-compat';
-import { loadSurfaces } from './art/assets.js';
+import { loadSurfaces, loadPack } from './art/assets.js';
 import { createPipeline } from './render/pipeline.js';
 import { createLighting } from './world/lighting.js';
 import { createOverlay } from './utils/overlay.js';
@@ -47,6 +47,7 @@ import { createViewmodel } from './weapons/viewmodel.js';
 import { createJitterMonitor } from './utils/jitterMonitor.js';
 import { createCutscene } from './camera/cutscene.js';
 import { addEmergencyKit } from './vehicles/emergency.js';
+import { updateVehicleView } from './vehicles/vehicleView.js';
 import { hideProp } from './town/townKit.js';
 import { createPlayerWeapons } from './weapons/playerWeapons.js';
 import { createCopGuns } from './police/copGuns.js';
@@ -82,7 +83,7 @@ document.getElementById('app').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.25, 2000);
 
-await loadSurfaces(renderer);
+await Promise.all([loadSurfaces(renderer), loadPack('cars')]);
 const lighting = createLighting(scene, renderer);
 const pipeline = createPipeline(renderer, { sun: lighting.sun, lighting });
 const world = buildWorld(scene);
@@ -299,6 +300,7 @@ renderer.setAnimationLoop(() => {
   music.update(rdt, musicDriving, cutscene.active);
   musicUi.update(rdt, musicDriving, controls.input.pointerLocked, controls.cameraMode === 'cinematic', cutscene.active, musicMenuOpen());
   controls.input.endFrame();
+  updateVehicleView(scene, camera);
   renderer.info.reset();
   pipeline.render(scene, camera, rdt);
   viewmodel.render(renderer);

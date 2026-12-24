@@ -122,6 +122,8 @@ function patch(shader) {
     .replace('#include <common>', VERT_PARS)
     .replace('#include <begin_vertex>', VERT_BEGIN)
     .replace('#include <project_vertex>', VERT_WORLD);
+  // Instanced models with a paint mask (surf.w): the instance colour only tints painted panels.
+  if (shader.defines?.TINT_MASK !== undefined || this.defines?.TINT_MASK !== undefined) shader.vertexShader = shader.vertexShader.replace('#include <color_vertex>', THREE.ShaderChunk.color_vertex.replace(/instanceColor(\.\w+)?/g, 'mix( vec3( 1.0 ), instanceColor.rgb, step( 0.5, surf.w ) )'));
   shader.fragmentShader = shader.fragmentShader
     .replace('#include <common>', FRAG_PARS)
     .replace('#include <map_fragment>', FRAG_MAP)

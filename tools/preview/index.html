@@ -1,0 +1,36 @@
+<!doctype html><meta charset="utf-8"><title>Model viewer</title><link rel="icon" href="/favicon.svg">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#222}canvas{display:block}</style>
+<script type="module">
+// Studio view of Blender models through the game's own material, light and post pipeline.
+// ?pack=cars&show=<json> where show = [{ parts:[[modelId, material?], ...], colours:{}, x, z, yaw, lod }]
+import * as THREE from 'three';
+import { loadSurfaces, loadPack, modelGeometry, setLod } from '/src/art/assets.js';
+import { createLighting } from '/src/world/lighting.js';
+import { createPipeline } from '/src/render/pipeline.js';
+import { MAT } from '/src/art/materials.js';
+import { CAR_MAT } from '/src/vehicles/carMaterials.js';
+import { paint } from '/src/utils/geom.js';
+const q = new URLSearchParams(location.search), renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.NeutralToneMapping;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(+(q.get('fov') || 35), innerWidth / innerHeight, 0.05, 2000);
+await loadSurfaces(renderer);
+for (const p of (q.get('pack') || 'cars').split(',')) await loadPack(p);
+const lighting = createLighting(scene, renderer), pipe = createPipeline(renderer, { sun: lighting.sun, lighting });
+if (q.has('dusk')) lighting.setDusk(1);
+const floor = new THREE.Mesh(paint(new THREE.PlaneGeometry(80, 80).rotateX(-Math.PI / 2), q.get('floor') || '#6e6c6b@asphalt', 0), MAT.solid); floor.receiveShadow = true; scene.add(floor);
+const mats = { solid: MAT.solid, glass: CAR_MAT.glass, head: CAR_MAT.headOff, headOn: CAR_MAT.headOn, tail: CAR_MAT.tailOff, tailOn: CAR_MAT.tailBrake, rev: CAR_MAT.revOff };
+for (const s of JSON.parse(q.get('show') || '[]')) {
+  const g = new THREE.Group();
+  for (const [id, mat = 'solid', p = [0, 0, 0], sc = [1, 1, 1], ry = 0] of s.parts) {
+    const geo = modelGeometry(id, s.colours || {}); setLod(geo, s.lod || 0);
+    const m = new THREE.Mesh(geo, mats[mat]); m.castShadow = mat === 'solid' && !q.has('noshadow'); m.receiveShadow = true; m.position.set(...p); m.scale.set(...sc); m.rotation.y = ry; g.add(m);
+  }
+  g.position.set(s.x || 0, s.y || 0, s.z || 0); g.rotation.y = s.yaw || 0; scene.add(g);
+}
+const cam = JSON.parse(q.get('cam') || '[4.5,1.6,5,0,0.6,0]');
+window.view = (c) => { camera.position.set(c[0], c[1], c[2]); camera.lookAt(c[3], c[4], c[5]); };
+view(cam);
+let n = 0;
+renderer.setAnimationLoop(() => { lighting.update(0, camera.position, camera.position); pipe.render(scene, camera, 0); if (++n > 5) window.ready = true; });
+</script>

@@ -37,6 +37,8 @@ MAT.skinned = MAT.solid.clone();
 MAT.instanced = MAT.solid.clone();
 MAT.instancedColor = MAT.solid.clone();
 MAT.instancedGlass = MAT.glass.clone();
+// Instanced models whose instance colour only tints painted panels (surf.w mask).
+MAT.instancedPaint = new SurfaceMaterial({ defines: { STANDARD: '', TINT_MASK: '' } });
 // The first-person pass has its own fog/light state; sharing its cache with the world thrashes it.
 MAT.viewSolid = MAT.solid.clone();
 // Ground: grass blended into soil or sand by per-vertex weights (terrain.js).

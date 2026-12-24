@@ -1,0 +1,563 @@
+{
+ "cars": {
+  "hatch": {
+   "label": "Hatchback",
+   "L": 3.95,
+   "W": 1.74,
+   "wheelBase": 2.5,
+   "track": 1.5,
+   "wheelR": 0.31,
+   "wheelW": 0.2,
+   "frontOverhang": 0.78,
+   "clearance": 0.17,
+   "belt": 0.92,
+   "roof": 1.47,
+   "cabin": [
+    -1.55,
+    0.72
+   ],
+   "roofSpan": [
+    -1.35,
+    0.05
+   ],
+   "seat": [
+    -0.36,
+    0.38,
+    -0.1
+   ],
+   "mass": 1050,
+   "engine": 3500,
+   "drive": "front",
+   "brake": 34,
+   "steer": 0.62,
+   "top": 41,
+   "stiffness": 34,
+   "compression": 2.6,
+   "relaxation": 3.4,
+   "rest": 0.26,
+   "travel": 0.2,
+   "grip": 2.4
+  },
+  "sedan": {
+   "label": "Sedan",
+   "L": 4.7,
+   "W": 1.82,
+   "wheelBase": 2.8,
+   "track": 1.56,
+   "wheelR": 0.33,
+   "wheelW": 0.22,
+   "frontOverhang": 0.92,
+   "clearance": 0.16,
+   "belt": 0.9,
+   "roof": 1.43,
+   "cabin": [
+    -1.05,
+    0.95
+   ],
+   "roofSpan": [
+    -0.75,
+    0.28
+   ],
+   "seat": [
+    -0.38,
+    0.36,
+    0.02
+   ],
+   "mass": 1350,
+   "engine": 4700,
+   "drive": "rear",
+   "brake": 40,
+   "steer": 0.58,
+   "top": 46,
+   "stiffness": 32,
+   "compression": 2.6,
+   "relaxation": 3.3,
+   "rest": 0.25,
+   "travel": 0.2,
+   "grip": 2.5
+  },
+  "ute": {
+   "label": "Ute",
+   "L": 5.1,
+   "W": 1.86,
+   "wheelBase": 3.05,
+   "track": 1.58,
+   "wheelR": 0.36,
+   "wheelW": 0.24,
+   "frontOverhang": 0.95,
+   "clearance": 0.24,
+   "belt": 1.02,
+   "roof": 1.7,
+   "cabin": [
+    -0.35,
+    1.05
+   ],
+   "roofSpan": [
+    -0.3,
+    0.42
+   ],
+   "seat": [
+    -0.38,
+    0.47,
+    0.3
+   ],
+   "tray": [
+    -2.1,
+    -0.45
+   ],
+   "mass": 1650,
+   "engine": 5400,
+   "drive": "rear",
+   "brake": 60,
+   "steer": 0.55,
+   "top": 42,
+   "stiffness": 30,
+   "compression": 2.5,
+   "relaxation": 3.1,
+   "rest": 0.3,
+   "travel": 0.24,
+   "grip": 2.4
+  },
+  "suv": {
+   "label": "4WD",
+   "L": 4.75,
+   "W": 1.92,
+   "wheelBase": 2.82,
+   "track": 1.62,
+   "wheelR": 0.38,
+   "wheelW": 0.26,
+   "frontOverhang": 0.88,
+   "clearance": 0.27,
+   "belt": 1.08,
+   "roof": 1.84,
+   "cabin": [
+    -1.75,
+    0.82
+   ],
+   "roofSpan": [
+    -1.68,
+    0.2
+   ],
+   "seat": [
+    -0.4,
+    0.56,
+    0.05
+   ],
+   "mass": 1850,
+   "engine": 4100,
+   "drive": "all",
+   "brake": 52,
+   "steer": 0.56,
+   "top": 40,
+   "stiffness": 28,
+   "compression": 2.4,
+   "relaxation": 3,
+   "rest": 0.32,
+   "travel": 0.26,
+   "grip": 2.5
+  },
+  "van": {
+   "label": "Van",
+   "L": 5.3,
+   "W": 2,
+   "wheelBase": 3.3,
+   "track": 1.72,
+   "wheelR": 0.36,
+   "wheelW": 0.24,
+   "frontOverhang": 0.9,
+   "clearance": 0.2,
+   "belt": 1,
+   "roof": 2.35,
+   "cabin": [
+    -2.55,
+    1.45
+   ],
+   "roofSpan": [
+    -2.55,
+    0.95
+   ],
+   "seat": [
+    -0.38,
+    0.36,
+    0.02
+   ],
+   "mass": 1350,
+   "engine": 4700,
+   "drive": "rear",
+   "brake": 40,
+   "steer": 0.58,
+   "top": 46,
+   "stiffness": 32,
+   "compression": 2.6,
+   "relaxation": 3.3,
+   "rest": 0.25,
+   "travel": 0.2,
+   "grip": 2.5
+  },
+  "bus": {
+   "label": "Bus",
+   "L": 11,
+   "W": 2.5,
+   "wheelBase": 6.2,
+   "track": 2.1,
+   "wheelR": 0.5,
+   "wheelW": 0.3,
+   "frontOverhang": 2.2,
+   "clearance": 0.3,
+   "belt": 1.25,
+   "roof": 3.1,
+   "cabin": [
+    -5.25,
+    5.35
+   ],
+   "roofSpan": [
+    -5.3,
+    5.25
+   ],
+   "seat": [
+    -0.38,
+    0.36,
+    0.02
+   ],
+   "mass": 1350,
+   "engine": 4700,
+   "drive": "rear",
+   "brake": 40,
+   "steer": 0.58,
+   "top": 46,
+   "stiffness": 32,
+   "compression": 2.6,
+   "relaxation": 3.3,
+   "rest": 0.25,
+   "travel": 0.2,
+   "grip": 2.5
+  }
+ },
+ "palette": {
+  "sky": {
+   "zenith": "#5288bf",
+   "mid": "#98bdd8",
+   "horizon": "#f0d3ab",
+   "groundLit": "#8f8560",
+   "cloudLit": "#fff6e6",
+   "cloudDark": "#a9b4c4",
+   "duskGroundLit": "#4a3a38",
+   "duskCloudLit": "#e88a66",
+   "duskCloudDark": "#3e4468",
+   "duskZenith": "#1c2a52",
+   "duskMid": "#56608f",
+   "duskHorizon": "#ee9059"
+  },
+  "fog": "#cfccc2",
+  "fogDusk": "#8f6d6c",
+  "light": {
+   "sun": "#ffd9a8",
+   "sunDusk": "#ff9a5a",
+   "hemiSky": "#c7d9e8",
+   "hemiGround": "#7b6448",
+   "hemiSkyDusk": "#7f8bb4",
+   "hemiGroundDusk": "#5e4638"
+  },
+  "ground": {
+   "grass": "#82975a",
+   "grassDry": "#a5a067",
+   "grassDark": "#677f4a",
+   "bush": "#56693f",
+   "lawn": "#86a258",
+   "verge": "#8ca15f",
+   "soil": "#8a6a48",
+   "bank": "#97875a",
+   "mulch": "#5b4232"
+  },
+  "industry": {
+   "concrete": "#b9b2a1",
+   "steel": "#7b8582",
+   "copper": "#a77b59",
+   "wall": "#b4c1bb"
+  },
+  "road": {
+   "asphalt": "#6e6c6b",
+   "asphaltPatch": "#646261",
+   "curb": "#e6dfd0",
+   "footpath": "#c8bda8",
+   "driveway": "#cfc4b0",
+   "signBlade": "#2f5d4a",
+   "signText": "#f4f1e8",
+   "signPole": "#8d8f8a"
+  },
+  "town": {
+   "paving": "#cbbfa9",
+   "pavingEdge": "#b7aa93",
+   "line": "#ece8dc",
+   "yellow": "#e2c25a",
+   "carpark": "#656361",
+   "shopWalls": [
+    "#e9dcc4",
+    "#d9c3a0",
+    "#c9d3c4",
+    "#e7cfc0",
+    "#d4c9b8",
+    "#bfc9cf",
+    "#efe6d2"
+   ],
+   "awnings": [
+    "#b8483a",
+    "#2f6b5a",
+    "#d29a3c",
+    "#3d5f8a",
+    "#7a4a6a",
+    "#4f7a3a",
+    "#c0703a"
+   ],
+   "brick": "#9a5a44",
+   "brickDark": "#7e4636",
+   "police": "#2d5aa0",
+   "policeLight": "#dfe6ef",
+   "hospital": "#f1efe9",
+   "hBlue": "#2f6fc0",
+   "concrete": "#bdb6aa",
+   "roofFlat": "#8d8a84",
+   "office": [
+    "#c9c4b8",
+    "#b8bfc4",
+    "#d6cbb6",
+    "#a9b2a8"
+   ],
+   "fuelRed": "#c4473a",
+   "canopy": "#f0ede6",
+   "grassPark": "#7da35a",
+   "water": "#5f8fa8",
+   "gravel": "#d6c9ae",
+   "wood": "#8a6446",
+   "play": [
+    "#d8553e",
+    "#3f7fc0",
+    "#e2b33a",
+    "#4f9a55"
+   ]
+  },
+  "walls": [
+   "#efe3cc",
+   "#e3cfae",
+   "#d8c2a2",
+   "#c9d0bb",
+   "#bfcbcd",
+   "#e9d6c3",
+   "#d7b79a",
+   "#f2ece0"
+  ],
+  "roofs": [
+   "#40444a",
+   "#a9573b",
+   "#5c6772",
+   "#6d4b3b",
+   "#d9d8cf",
+   "#7a3f31",
+   "#4f5a52"
+  ],
+  "trims": [
+   "#f4efe4",
+   "#4a4541",
+   "#6b5a4a"
+  ],
+  "house": {
+   "frame": "#3a3a3c",
+   "frameLight": "#efe9dd",
+   "glass": "#4d6577",
+   "glow": "#ffc47a",
+   "door": "#6b4a34",
+   "garage": "#d9d4c8",
+   "garageDark": "#a8a296",
+   "base": "#8d7f70",
+   "lamp": "#ffe2a8"
+  },
+  "tree": {
+   "trunk": "#6b5140",
+   "trunkPale": "#b7a58e",
+   "leaves": [
+    "#5b7f3c",
+    "#6f8f43",
+    "#4c6e3b",
+    "#879a5a",
+    "#7a9a62"
+   ]
+  },
+  "hero": {
+   "render": "#ede5d3",
+   "cladding": "#e9e2cf",
+   "claddingLine": "#cfc6b1",
+   "renderBox": "#cdc2ae",
+   "base": "#d6ccb9",
+   "trim": "#2e2f31",
+   "roof": "#3e4145",
+   "caps": "#33363a",
+   "fascia": "#2f3134",
+   "soffit": "#f1ece2",
+   "door": "#3a3b3e",
+   "garage": "#4a4b4f",
+   "garageLine": "#3b3c40",
+   "driveway": "#877d73",
+   "pavers": "#c9c1b1",
+   "shutter": "#efe9dd",
+   "letterbox": "#cbc7be",
+   "letterboxCap": "#b7b2a8",
+   "telecom": "#4e7a52",
+   "pit": "#a9a49a",
+   "lawn": "#79a64a",
+   "lawnStripe": "#71a046",
+   "joint": "#6f675e",
+   "mulch": "#5a4130",
+   "edging": "#b8afa0",
+   "cordyline": "#9e2f3a",
+   "grass": "#7c9a55",
+   "flowers": [
+    "#e7a1b0",
+    "#f3d27a",
+    "#d9694f",
+    "#f6efe3"
+   ],
+   "fence": "#8a6b50",
+   "fencePost": "#6f543e",
+   "pot": "#b0603d",
+   "gumTrunk": "#c9bda8",
+   "gumLeaf": [
+    "#4d6b3a",
+    "#5b7a43",
+    "#44603a"
+   ],
+   "antenna": "#9a9d9f",
+   "binBody": "#3d5e45",
+   "binLidRed": "#b8443a",
+   "binLidYellow": "#e0b03c",
+   "clothesline": "#b9bcbc",
+   "numerals": "#2f2d2c",
+   "plate": "#f2ede2"
+  },
+  "cars": {
+   "paints": [
+    "#c4473a",
+    "#2f5d8c",
+    "#ece7dc",
+    "#3a3e44",
+    "#c99a2e",
+    "#5f7f5a",
+    "#8fa9bb",
+    "#b4b7b2"
+   ],
+   "hero": "#1f6e73",
+   "trim": "#2a2b2e",
+   "chrome": "#c8ccc9",
+   "glass": "#2b3a46",
+   "glassLight": "#5a6f7d",
+   "tyre": "#232325",
+   "rim": "#b9bdbb",
+   "rimHero": "#d8d4c8",
+   "hub": "#6d7174",
+   "head": "#dfe6ea",
+   "headGlow": "#fff0c8",
+   "tail": "#8a2420",
+   "tailGlow": "#ff3a26",
+   "reverse": "#dcdcd6",
+   "plate": "#f2efe6",
+   "beam": "#ffe9b8"
+  },
+  "interior": {
+   "wall": "#efe9dc",
+   "wallWarm": "#e8dcc6",
+   "garageWall": "#cfccc4",
+   "ceiling": "#f6f3ec",
+   "timber": "#b08560",
+   "tile": "#ddd6c8",
+   "carpet": "#a9aea9",
+   "garageFloor": "#9e9b93",
+   "wetTile": "#d3dcdf",
+   "stair": "#9a7350",
+   "rail": "#3a3b3e",
+   "sofa": "#5d6f7a",
+   "cushion": "#d8b25a",
+   "rug": "#b0614a",
+   "rug2": "#6f8a8c",
+   "timberDark": "#6d4a33",
+   "cabinet": "#f2eee6",
+   "benchtop": "#3a3b3e",
+   "appliance": "#d9d9d6",
+   "steel": "#a4a8aa",
+   "tv": "#1d1e20",
+   "linen": "#ede8de",
+   "duvet": [
+    "#7f97a8",
+    "#c48b6b",
+    "#8aa47a"
+   ],
+   "wardrobe": "#e7e1d4",
+   "bath": "#f4f4f1",
+   "mirror": "#b9cbd3",
+   "plant": "#5b7f3c",
+   "pot": "#b0603d",
+   "lampShade": "#f3e6c8",
+   "paneDay": "#cfe0ea",
+   "paneNight": "#1c2433"
+  },
+  "npc": {
+   "shirts": [
+    "#3f7a8c",
+    "#e8d6b0",
+    "#b5493a",
+    "#6d8a4a",
+    "#f0ece2",
+    "#d99a3c",
+    "#7a5a8c",
+    "#2f4a6a",
+    "#c46f8a"
+   ],
+   "bottoms": [
+    "#3d4f63",
+    "#5a4a3c",
+    "#2e2f33",
+    "#8a8070",
+    "#4a5d3f",
+    "#c9b99a"
+   ],
+   "skins": [
+    "#f1c9a5",
+    "#d9a47e",
+    "#b87a55",
+    "#8d5a3b",
+    "#e6b590",
+    "#6e4630"
+   ],
+   "hairs": [
+    "#2b211b",
+    "#5a3a24",
+    "#a8743f",
+    "#d8c28c",
+    "#6b6b6b",
+    "#1f1a17"
+   ],
+   "shoes": [
+    "#e9e4da",
+    "#2f2f33",
+    "#7a5a3c",
+    "#c9d2d8"
+   ],
+   "caps": [
+    "#2f4a6a",
+    "#b5493a",
+    "#e8d6b0"
+   ]
+  },
+  "player": {
+   "shirt": "#d86c3d",
+   "shirtTrim": "#f2e6cf",
+   "shorts": "#3d4f63",
+   "belt": "#4a3a2e",
+   "skin": "#d9a47e",
+   "skinShade": "#c8916c",
+   "hair": "#3b2a20",
+   "eyes": "#2b2420",
+   "socks": "#efe9de",
+   "shoes": "#e9e4da",
+   "soles": "#6d655c"
+  }
+ }
+}

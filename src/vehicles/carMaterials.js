@@ -21,15 +21,18 @@ function washTexture() {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
-const lens = (color, emissive, intensity) => new THREE.MeshLambertMaterial({
-  color, emissive: new THREE.Color(emissive), emissiveIntensity: intensity, flatShading: true,
+const lens = (color, emissive, intensity, o = {}) => new THREE.MeshStandardMaterial({
+  color, emissive: new THREE.Color(emissive), emissiveIntensity: intensity, roughness: 0.12, metalness: 0, envMapIntensity: 1.3, ...o,
 });
+// Unlit headlamps and reversing lamps are clear covers, so the bowls behind them show.
+const CLEAR = { transparent: true, opacity: 0.38, depthWrite: false };
 
 export const CAR_MAT = {
-  glass: new THREE.MeshLambertMaterial({ color: C.glassLight, transparent: true, opacity: 0.3, flatShading: true, depthWrite: false }),
-  headOff: lens(C.head, C.headGlow, 0.0),
+  glass: new THREE.MeshStandardMaterial({ color: C.glassTint, roughness: 0.04, metalness: 0, envMapIntensity: 1.7, transparent: true, opacity: 0.46, depthWrite: false }),
+  glassFar: new THREE.MeshStandardMaterial({ color: C.glassTint, roughness: 0.06, metalness: 0, envMapIntensity: 1.3 }), // distant cars have no cabin
+  headOff: lens(C.head, C.headGlow, 0.0, CLEAR),
   headOn: lens(C.head, C.headGlow, 2.4),
-  tailOff: lens(C.tail, C.tailGlow, 0.0),
+  tailOff: lens(C.tail, C.tailGlow, 0.03),
   tailRun: lens(C.tail, C.tailGlow, 0.7),
   tailBrake: lens(C.tail, C.tailGlow, 2.6),
   revOff: lens(C.reverse, '#ffffff', 0.0),
