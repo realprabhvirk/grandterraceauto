@@ -146,7 +146,7 @@ export const PALETTE = {
     glassTint: '#1b2529', glassLight: '#5a6f7d',  // lighter tint so the driver reads from the chase camera
     tyre: '#232325',
     rim: '#b9bdbb',
-    rimHero: '#d8d4c8',
+    rimFarm: '#d8b04a', rimHero: '#d8d4c8',
     hub: '#6d7174',
     head: '#dfe6ea',
     headGlow: '#fff0c8',
@@ -158,6 +158,7 @@ export const PALETTE = {
   },
 
   // Street furniture and printed road signs.
+  animals: { cowPatch: '#4a3226', cowCream: '#f2ecdf', sheepFace: '#3a302a', wool: '#efe8d8', kelpie: '#5b3a26', kelpieTan: '#b98a55' },
   street: {
     townPole: '#7d807c',
     letterboxes: ['#3f6e7a', '#9c5b43', '#5a5c60', '#3d4f45', '#b9b3a4'],

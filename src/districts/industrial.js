@@ -9,6 +9,10 @@ import { T, INDUSTRY } from '../town/townPlan.js';
 import { staticCar } from '../town/townBuildings.js';
 import { paint, merge } from '../utils/geom.js';
 import { MAT } from '../art/materials.js';
+import { makeRng } from '../utils/rng.js';
+import { wheelGeometry } from '../vehicles/wheels.js';
+import { buildForkliftModel } from '../industry/forkliftModels.js';
+import { POWER_MACHINERY } from '../industry/powerMachineryConfig.js';
 
 const CONT = ['#c8553e', '#2f6fc0', '#e2b33a', '#3a8a4a', '#8a5aa8', '#d27a3c', '#5c6772', '#b8322a'];
 const SHED = ['#a8a196', '#8f979e', '#b9b2a3', '#9aa49a'];
@@ -125,17 +129,15 @@ export function buildIndustrial({ parent, atlas, rng }) {
   // Forklift: slow laps of the first yard (kinematic, visual + moving collider via a toggle-free box check).
   {
     const fx0 = X[0] + front + 8, fz0 = Z[0] + front + 15, fw = 40, fd = 6;
-    const parts = merge([
-      paint(new THREE.BoxGeometry(1.2, 1.0, 2.0).translate(0, 0.8, 0), '#e2b33a', 0.04),
-      paint(new THREE.BoxGeometry(1.1, 0.08, 1.0).translate(0, 2.3, -0.3), '#2b2b2e', 0.03),
-      paint(new THREE.BoxGeometry(0.06, 2.0, 0.06).translate(0.5, 1.3, -0.6), '#2b2b2e', 0.03), paint(new THREE.BoxGeometry(0.06, 2.0, 0.06).translate(-0.5, 1.3, -0.6), '#2b2b2e', 0.03),
-      paint(new THREE.BoxGeometry(0.1, 2.6, 0.1).translate(0.35, 1.3, 1.1), '#3a3d42', 0.03), paint(new THREE.BoxGeometry(0.1, 2.6, 0.1).translate(-0.35, 1.3, 1.1), '#3a3d42', 0.03),
-      paint(new THREE.BoxGeometry(0.12, 0.06, 1.1).translate(0.3, 0.12, 1.65), '#3a3d42', 0.03), paint(new THREE.BoxGeometry(0.12, 0.06, 1.1).translate(-0.3, 0.12, 1.65), '#3a3d42', 0.03),
-      paint(new THREE.BoxGeometry(1.0, 0.6, 1.0).translate(0, 0.45, 1.75), '#a87a4a', 0.05), // crate on the forks
-      ...[[-0.6, 0.6], [0.6, 0.6], [-0.6, -0.7], [0.6, -0.7]].map(([x, z]) => paint(new THREE.CylinderGeometry(0.3, 0.3, 0.25, 10).rotateZ(Math.PI / 2).translate(x, 0.3, z), '#262628', 0.03)),
-    ]);
-    const mesh = new THREE.Mesh(parts, MAT.solid);
-    mesh.castShadow = true; mesh.name = 'forklift';
+    // Same machine as the power station's, with its wheels and an operator of its own.
+    const cfg = POWER_MACHINERY.types.forklift, fk = buildForkliftModel('forklift', cfg, '#e2b33a', makeRng(5150)), mesh = fk.root;
+    mesh.name = 'forklift';
+    const wheelGeo = wheelGeometry(0, 1), wheels = fk.wheels.map((w) => {
+      const pivot = new THREE.Group(), m = new THREE.Mesh(wheelGeo, MAT.solid);
+      pivot.position.set(w.x, w.y, w.z); if (w.side < 0) pivot.rotation.y = Math.PI;
+      m.scale.set(cfg.wheelWidth, w.r, w.r); m.castShadow = true; pivot.add(m); mesh.add(pivot);
+      return { m, w };
+    });
     parent.add(mesh);
     const path = [[fx0, fz0], [fx0 + fw, fz0], [fx0 + fw, fz0 + fd], [fx0, fz0 + fd]];
     const per = path.map((p, k) => Math.hypot(path[(k + 1) % 4][0] - p[0], path[(k + 1) % 4][1] - p[1]));
@@ -154,6 +156,7 @@ export function buildIndustrial({ parent, atlas, rng }) {
       const [ax, az] = path[k], [bx, bz] = path[(k + 1) % 4], t = r / per[k];
       fl.pos.set(ax + (bx - ax) * t, y, az + (bz - az) * t);
       mesh.position.copy(fl.pos);
+      for (const { m, w } of wheels) m.rotation.x = w.side * fl.dist / w.r;
       mesh.rotation.y = Math.atan2(bx - ax, bz - az);
     });
     out.npcSpots.push({ role: 'worker', x: fx0 + fw / 2, y, z: fz0 - 3, yaw: 0, action: 'look' });

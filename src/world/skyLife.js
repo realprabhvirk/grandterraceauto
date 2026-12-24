@@ -1,7 +1,7 @@
 // Sky life (cheap): drives the drift of the clouds drawn by the sky shader (world/sky.js) and two small
 // flocks of birds by day (boids, one InstancedMesh).
 import * as THREE from 'three';
-import { paint, merge } from '../utils/geom.js';
+import { modelGeometry, setLod } from '../art/assets.js';
 import { SurfaceMaterial } from '../art/surfaceMaterial.js';
 import { makeRng } from '../utils/rng.js';
 
@@ -10,11 +10,8 @@ const CLOUD_SPEED = 2.6; // m/s, eastward
 export function createSkyLife(scene, sky) {
   const rng = makeRng(2468);
   // ---- Birds (two flocks) ---------------------------------------------------------------------
-  const bird = merge([
-    paint(new THREE.BoxGeometry(0.1, 0.08, 0.32), '#2f2a26', 0.03),
-    paint(new THREE.BoxGeometry(0.42, 0.02, 0.14).translate(0.22, 0.02, 0).rotateZ(0.3), '#3a332e', 0.03),
-    paint(new THREE.BoxGeometry(0.42, 0.02, 0.14).translate(-0.22, 0.02, 0).rotateZ(-0.3), '#3a332e', 0.03),
-  ]);
+  const bird = modelGeometry('bird');
+  setLod(bird, 1);
   const flocks = [{ c: new THREE.Vector3(0, 30, 0), home: [0, 0] }, { c: new THREE.Vector3(470, 28, -100), home: [470, -100] }];
   const per = 8;
   const birds = new THREE.InstancedMesh(bird, new SurfaceMaterial(), flocks.length * per);

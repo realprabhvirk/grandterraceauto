@@ -10,7 +10,8 @@ import { MAT } from '../art/materials.js';
 import { PALETTE } from '../art/palette.js';
 
 const C = PALETTE.cars;
-export const WHEEL_STYLES = ['steel', 'alloy', 'sport'];
+export const WHEEL_STYLES = ['steel', 'alloy', 'sport', 'farm'];
+export const FARM_WHEEL = 3;
 const STYLE_OF = { hatch: 1, sedan: 1, suv: 2 };
 export const wheelStyle = (type, hero = false) => (hero ? 2 : STYLE_OF[type] || 0);
 export const wheelStores = [];
@@ -35,7 +36,7 @@ export function createWheelInstances(count) {
 
 /** Shared geometry for one style + detail level. */
 export function wheelGeometry(style, lod) {
-  const g = modelGeometry(`wheel.${WHEEL_STYLES[style]}`, { rim: style === 2 ? C.rimHero : C.rim });
+  const g = modelGeometry(`wheel.${WHEEL_STYLES[style]}`, { rim: style === 2 ? C.rimHero : style === FARM_WHEEL ? C.rimFarm : C.rim });
   setLod(g, lod);
   return g;
 }

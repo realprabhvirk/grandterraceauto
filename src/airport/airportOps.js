@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { AP, onRunway } from './airportPlan.js';
 import { AIRCRAFT, buildAircraft } from './aircraftModels.js';
-import { paint, merge } from '../utils/geom.js';
+import { lodMesh } from '../world/scatter.js';
 import { MAT } from '../art/materials.js';
 import { groups, GROUP } from '../physics/physicsWorld.js';
 import { makeRng } from '../utils/rng.js';
@@ -308,24 +308,17 @@ export function createAirportOps({ scene, physics, world, controls, traffic, pol
   // --- Apron vehicles (fixed loops; stop for the player) -------------------------------------------
   const vehicles = [];
   {
-    const veh = (parts, path, speed, trail = []) => {
-      const mesh = new THREE.Mesh(merge(parts), MAT.solid); mesh.castShadow = true; scene.add(mesh);
-      const carts = trail.map((p) => { const cm = new THREE.Mesh(merge(p), MAT.solid); scene.add(cm); return cm; });
-      vehicles.push({ mesh, carts, path: new Path(path), s: rng.next() * 50, v: speed, speed });
+    const model = (id, paint) => { const m = lodMesh(`apron.${id}`, { paint }, MAT.solid, [20, 60]); scene.add(m); return m; };
+    const veh = (id, paint, path, speed, trail = []) => {
+      vehicles.push({ mesh: model(id, paint), carts: trail.map((c) => model('bagcart', c)), path: new Path(path), s: rng.next() * 50, v: speed, speed });
     };
-    const box = (w, h, d, x, y, z, col) => paint(new THREE.BoxGeometry(w, h, d).translate(x, y + h / 2, z), col, 0.03);
-    const wheels = (w, l) => [-1, 1].flatMap((s) => [-1, 1].map((t) => paint(new THREE.CylinderGeometry(0.3, 0.3, 0.2, 8).rotateZ(Math.PI / 2).translate(s * w / 2, 0.3, t * l / 2), '#1c1d20', 0)));
-    const tug = [box(1.5, 0.8, 2.4, 0, 0.3, 0, '#e2b33a'), box(1.2, 0.8, 0.9, 0, 1.1, -0.5, '#26323c'), ...wheels(1.5, 1.6)];
-    const cart = [box(1.4, 0.15, 2.2, 0, 0.45, 0, '#5c5f66'), box(1.3, 0.6, 2.0, 0, 0.6, 0, ['#c8553e', '#3f7fc0', '#4f9a55'][0]), ...wheels(1.3, 1.4)];
     const Tz = AP.terminal.z0 - 5;
     const tugLoop = (x0, x1, z) => join(line({ x: x0, z }, { x: x1, z }, 4), arc(x1, z - 2.5, 2.5, Math.PI / 2, -Math.PI / 2, 6), line({ x: x1, z: z - 5 }, { x: x0, z: z - 5 }, 4), arc(x0, z - 2.5, 2.5, -Math.PI / 2, -Math.PI * 1.5, 6));
-    veh(tug, tugLoop(445, 615, Tz + 2), 4.5, [cart, cart]);
-    veh(tug, tugLoop(470, 590, Tz + 2), 4, [cart]);
-    const fuel = [box(2.3, 1.6, 2.2, 0, 0.4, 2.3, '#e9e6dc'), box(2.4, 2.0, 5.4, 0, 0.4, -1.6, '#c8322a'), box(2.42, 0.25, 5.4, 0, 1.6, -1.6, '#f4f1e8'), ...wheels(2.2, 5.2)];
+    veh('tug', '#e2b33a', tugLoop(445, 615, Tz + 2), 4.5, ['#c8553e', '#3f7fc0']);
+    veh('tug', '#e2b33a', tugLoop(470, 590, Tz + 2), 4, ['#4f9a55']);
     const rect = (x0, x1, z0, z1) => join(line({ x: x0, z: z0 }, { x: x1, z: z0 }, 4), line({ x: x1, z: z0 }, { x: x1, z: z1 }, 4), line({ x: x1, z: z1 }, { x: x0, z: z1 }, 4), line({ x: x0, z: z1 }, { x: x0, z: z0 }, 4));
-    veh(fuel, rect(640, 718, -628, -592), 5);
-    const bus = [box(2.5, 2.6, 10, 0, 0.35, 0, '#2f6fc0'), box(2.52, 0.9, 9.2, 0, 1.6, 0.2, '#26323c'), ...wheels(2.4, 6.5)];
-    veh(bus, rect(386, 428, -628, -590), 5);
+    veh('fueltruck', '#c8322a', rect(640, 718, -628, -592), 5);
+    veh('apronbus', '#2f6fc0', rect(386, 428, -628, -590), 5);
   }
   function updateVehicles(dt) {
     const f = controls.mode === 'drive' && controls.car ? controls.car.position : controls.player.position;

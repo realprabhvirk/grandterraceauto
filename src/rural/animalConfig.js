@@ -1,5 +1,5 @@
 export const ANIMALS = {
-  seed:9362,sleepDistance:120,scatterDistance:6,scatterTime:3.2,downTime:3.2,hitCooldown:4,
+  seed:9362,sleepDistance:120,lod:[14,45],scatterDistance:6,scatterTime:3.2,downTime:3.2,hitCooldown:4,
   carHitSpeed:2.5,carLookAhead:.08,paddockInset:1.3,targetTries:64,grazeMin:1.5,grazeMax:4,turnRate:5,
   pathStep:.5,separation:.4,spawnTries:200,spawnMarginX:3,spawnMarginZ:2.5,scaleMin:.92,scaleMax:1.08,obstacleMargin:5,
   scatterAngle:1.2,scatterMin:4,scatterMax:9,scatterGain:.5,scatterRefresh:.5,gunfireRadius:40,

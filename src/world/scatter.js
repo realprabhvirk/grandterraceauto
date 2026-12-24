@@ -132,3 +132,14 @@ export function updateScatter(scene, camera) {
   for (const e of out.values()) for (const m of e.lods) { m.visible = m.count > 0; if (m.panes) { m.panes.visible = m.visible; m.panes.count = m.count; } if (m.visible) { m.instanceMatrix.clearUpdateRanges(); m.instanceMatrix.addUpdateRange(0, m.count * 16); m.instanceMatrix.needsUpdate = true; m.instanceColor.clearUpdateRanges(); m.instanceColor.addUpdateRange(0, m.count * 3); m.instanceColor.needsUpdate = true; if (m.tintB) { m.tintB.clearUpdateRanges(); m.tintB.addUpdateRange(0, m.count * 3); m.tintB.needsUpdate = true; } } }
 }
 export const scatterStats = () => ({ sets: sets.length, instances: sets.reduce((n, s) => n + s.count, 0), drawn: [...out.values()].flatMap((e) => e.lods).reduce((n, m) => n + m.count, 0), calls: [...out.values()].flatMap((e) => e.lods).filter((m) => m.visible).length });
+
+/** One moving model as a mesh that picks its own detail level: far = distances where levels 1 and 2 take over. */
+export function lodMesh(id, colours = {}, material = MAT.solid, far = [22, 70]) {
+  const g = modelGeometry(id, colours), m = new THREE.Mesh(g, material);
+  m.castShadow = m.receiveShadow = true;
+  m.onBeforeRender = (renderer, scene, camera) => {
+    const a = m.matrixWorld.elements, b = camera.matrixWorld.elements, d = Math.hypot(a[12] - b[12], a[13] - b[13], a[14] - b[14]);
+    setLod(g, d < far[0] ? 0 : d < far[1] ? 1 : 2);
+  };
+  return m;
+}

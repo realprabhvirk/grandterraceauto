@@ -1,8 +1,10 @@
-// Low-poly dog on a leash: merged body/head/tail + 4 legs that trot, a leash line from the
+// Dog on a leash: Blender body + tail (tools/blender/movers.py) and 4 legs that trot, a leash line from the
 // owner's hand to the collar. Sits while the owner pauses.
 import * as THREE from 'three';
 import { MAT } from '../art/materials.js';
-import { box, merge } from '../utils/geom.js';
+import { modelGeometry, setLod } from '../art/assets.js';
+import { PALETTE } from '../art/palette.js';
+import { lodMesh } from '../world/scatter.js';
 
 const COATS = [['#b07a45', '#7a5232'], ['#2b2522', '#f1ece2'], ['#e8dcc4', '#c9b58f'], ['#6b6b6b', '#d9d4c8']];
 const LEASH = new THREE.LineBasicMaterial({ color: '#c8322a' });
@@ -13,20 +15,16 @@ export function buildDog(rng) {
   const s = rng.range(0.8, 1.15);
   const group = new THREE.Group();
   group.name = 'dog';
-  const body = new THREE.Mesh(merge([
-    box(0.26, 0.24, 0.62, 0, 0.42, 0, coat),
-    box(0.2, 0.2, 0.22, 0, 0.62, 0.34, coat),          // head
-    box(0.12, 0.1, 0.14, 0, 0.58, 0.5, patch),         // snout
-    box(0.05, 0.1, 0.06, -0.08, 0.76, 0.3, patch), box(0.05, 0.1, 0.06, 0.08, 0.76, 0.3, patch), // ears
-    box(0.27, 0.06, 0.1, 0, 0.53, 0.2, '#c8322a'),     // collar
-  ]), MAT.solid);
-  body.castShadow = true;
-  const tail = new THREE.Mesh(box(0.05, 0.05, 0.26, 0, 0, -0.13, coat), MAT.solid);
-  tail.position.set(0, 0.5, -0.3);
-  const legGeo = box(0.07, 0.32, 0.07, 0, -0.16, 0, coat);
+  const colours = { coat, patch, collar: PALETTE.town.fuelRed };
+  const body = lodMesh('dog.body', colours, MAT.solid, [7, 25]);
+  const tail = lodMesh('dog.tail', colours, MAT.solid, [7, 25]);
+  tail.position.set(0, 0.47, -0.32);
+  const legGeo = modelGeometry('dog.leg', colours);
+  setLod(legGeo, 1);
   const legs = [[-0.09, 0.22], [0.09, 0.22], [-0.09, -0.22], [0.09, -0.22]].map(([x, z]) => {
     const m = new THREE.Mesh(legGeo, MAT.solid);
     m.position.set(x, 0.32, z);
+    m.castShadow = true;
     group.add(m);
     return m;
   });

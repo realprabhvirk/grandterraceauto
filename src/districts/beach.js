@@ -11,6 +11,8 @@ import { makeRng } from '../utils/rng.js';
 import { PALETTE } from '../art/palette.js';
 import { plantTree } from '../world/plants.js';
 import { place } from '../world/scatter.js';
+import { modelGeometry } from '../art/assets.js';
+import { SurfaceMaterial } from '../art/surfaceMaterial.js';
 
 export const PIER = { x: 800, z0: BEACH.prom - 1, z1: 205, w: 5.2, y: TOWN.h };
 const SAND = '#e6d3a3', WOOD = '#9a7650';
@@ -170,12 +172,7 @@ export function buildBeach({ parent, atlas, rng: seed }) {
   // ---- Seagulls: a small flock (boids: cohesion + separation + wander) ---------------------------
   {
     const N = 12;
-    const g = merge([
-      paint(new THREE.BoxGeometry(0.12, 0.1, 0.42), '#f4f4f0', 0.03),
-      paint(new THREE.BoxGeometry(0.5, 0.025, 0.18).translate(0.27, 0.02, 0).rotateZ(0.25), '#e8e8e4', 0.03),
-      paint(new THREE.BoxGeometry(0.5, 0.025, 0.18).translate(-0.27, 0.02, 0).rotateZ(-0.25), '#e8e8e4', 0.03),
-    ]);
-    const mesh = new THREE.InstancedMesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true }), N);
+    const mesh = new THREE.InstancedMesh(modelGeometry('gull'), new SurfaceMaterial(), N);
     mesh.name = 'seagulls';
     mesh.frustumCulled = false;
     parent.add(mesh);

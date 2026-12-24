@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { PALETTE as P } from '../art/palette.js';
 import { CAR_MAT } from '../vehicles/carMaterials.js';
-import { createWheelInstances } from '../vehicles/wheels.js';
+import { createWheelInstances,setWheelStyle,FARM_WHEEL } from '../vehicles/wheels.js';
 import { G_CAR } from '../physics/physicsWorld.js';
 import { makeRng } from '../utils/rng.js';
 import { MACHINERY } from './machineryConfig.js';
@@ -35,7 +35,7 @@ export function createFarmMachinery({scene,physics,world,controls,peds,vehicles,
   const nextPosition={x:0,y:0,z:0},nextRotation={x:0,y:0,z:0,w:1},driverPose={dt:0,speed:0,grounded:true,action:'seated',steer:0};
   const machines=C.machines.map((spec,i)=>{
     const cfg=C.types[spec.kind],route=fieldRoute(spec.points,terrain,C.sampleStep),farm=sites.find(f=>f.id===(spec.siteId||spec.farmId)),model=modelFactory(spec.kind,cfg,P.cars.paints[spec.paint],rng.fork(i+1)),pose=route.at(0,{});
-    farm.group.add(model.root);const body=pw.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(pose.x,pose.y,pose.z).setRotation({x:0,y:Math.sin(pose.yaw/2),z:0,w:Math.cos(pose.yaw/2)})),colliders=[];
+    farm.group.add(model.root);if(cfg.farmWheels)setWheelStyle(wheels,i*4,FARM_WHEEL);const body=pw.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(pose.x,pose.y,pose.z).setRotation({x:0,y:Math.sin(pose.yaw/2),z:0,w:Math.cos(pose.yaw/2)})),colliders=[];
     const add=d=>{const col=pw.createCollider(d.setCollisionGroups(G_CAR),body);physics.tag(col,C.colliderTag||'farm machinery',spec.id);colliders.push(col);};
     add(R.ColliderDesc.cuboid(cfg.w/2,(cfg.h-cfg.clearance)/2,cfg.l/2).setTranslation(0,(cfg.h+cfg.clearance)/2,0));
     for(const w of model.wheels)add(R.ColliderDesc.cylinder(cfg.wheelWidth/2,w.r).setRotation({x:0,y:0,z:Math.SQRT1_2,w:Math.SQRT1_2}).setTranslation(w.x,w.y,w.z));

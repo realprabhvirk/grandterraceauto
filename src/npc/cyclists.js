@@ -3,7 +3,7 @@
 // ride on). Riders are adults in cycling kit. Far cyclists sleep (hidden, frozen).
 import * as THREE from 'three';
 import { MAT } from '../art/materials.js';
-import { box, merge, painted } from '../utils/geom.js';
+import { lodMesh } from '../world/scatter.js';
 import { createCharacter } from '../player/character.js';
 import { roleOutfit } from './outfits.js';
 import { sampleLane } from '../traffic/laneGraph.js';
@@ -11,17 +11,6 @@ import { makeRng } from '../utils/rng.js';
 
 const SLEEP = 150, KERB = 1.1; // metres further left than the lane centre
 const P = {};
-
-function bikeGeometry(color) {
-  const wheel = (z) => painted(new THREE.TorusGeometry(0.33, 0.035, 5, 14).rotateY(Math.PI / 2), '#26262a', 0, 0.35, z, 0.02);
-  const tube = (len, x, y, z, rx) => painted(new THREE.BoxGeometry(0.04, 0.04, len).rotateX(rx), color, x, y, z, 0.02);
-  return merge([
-    wheel(0.52), wheel(-0.52),
-    tube(0.72, 0, 0.62, 0.05, 0.2), tube(0.62, 0, 0.5, -0.24, -0.9), tube(0.55, 0, 0.42, 0.3, 0.75),
-    tube(0.5, 0, 0.36, -0.36, 0), box(0.05, 0.42, 0.05, 0, 0.55, 0.45, color),
-    box(0.5, 0.04, 0.04, 0, 0.98, 0.42, '#2b2b2e'), box(0.14, 0.05, 0.24, 0, 0.84, -0.22, '#2b2b2e'),
-  ]);
-}
 
 export function createCyclists({ scene, traffic, terrain, count = 3 }) {
   const rng = makeRng(8080);
@@ -34,8 +23,7 @@ export function createCyclists({ scene, traffic, terrain, count = 3 }) {
     const lane = i > 0 && oldTown.length ? oldTown[(i * 7) % oldTown.length] : roadLanes[(i * 11 + 3) % roadLanes.length];
     const group = new THREE.Group();
     group.name = `cyclist-${i}`;
-    const bike = new THREE.Mesh(bikeGeometry(rng.pick(['#c8322a', '#2f6fc0', '#3a8a4a', '#e2c25a'])), MAT.solid);
-    bike.castShadow = true;
+    const bike = lodMesh('bike', { paint: rng.pick(['#c8322a', '#2f6fc0', '#3a8a4a', '#e2c25a']) }, MAT.solid, [10, 35]);
     group.add(bike);
     const ch = createCharacter(roleOutfit('cyclist', rng), { name: `cyclist-rider-${i}` });
     ch.root.position.set(0, 0, -0.16);

@@ -5,6 +5,7 @@ import { groups,GROUP } from '../physics/physicsWorld.js';
 import { makeRng } from '../utils/rng.js';
 import { ANIMALS as C } from './animalConfig.js';
 import { animalInstances } from './animalModels.js';
+import { setLod } from '../art/assets.js';
 
 const PLAYER_ONLY=groups(GROUP.NPC,GROUP.PLAYER);
 
@@ -81,11 +82,11 @@ export function createFarmAnimals({physics,world}){
         // A teleport must not enable a body inside the player; moving cars never receive animal impulses.
         a.collider.setEnabled(a.down<=0&&(!player||Math.hypot(a.pos.x-player.x,a.pos.z-player.z)>a.cfg.w*a.scale/2+C.playerClearance));
       }
-      for(const batch of batches){let awake=0;for(let i=0;i<batch.list.length;i++){const a=batch.list[i];if(a.asleep){batch.body.setMatrixAt(i,zero);for(let k=0;k<4;k++)batch.legs.setMatrixAt(i*4+k,zero);continue;}awake++;
+      for(const batch of batches){let awake=0,near=Infinity;for(let i=0;i<batch.list.length;i++){const a=batch.list[i];if(a.asleep){batch.body.setMatrixAt(i,zero);for(let k=0;k<4;k++)batch.legs.setMatrixAt(i*4+k,zero);continue;}awake++;near=Math.min(near,Math.hypot(a.pos.x-focus.x,a.pos.z-focus.z));
         const down=a.down>0?Math.min(1,(C.downTime-a.down)/C.fallTime,a.down/C.riseTime):0,pivot=a.cfg.hitY,centre=pivot*(1-down)+a.cfg.w/2*down,bob=a.speed>0?Math.abs(Math.sin(a.phase))*C.bob:0;
         pos.set(a.pos.x,a.pos.y+(centre+bob)*a.scale,a.pos.z);q.setFromAxisAngle(Y,a.yaw);roll.setFromAxisAngle(Z,down*C.downAngle);q.multiply(roll);scale.setScalar(a.scale);root.compose(pos,q,scale);local.makeTranslation(0,-pivot,0);root.multiply(local);batch.body.setMatrixAt(i,root);
         for(let k=0;k<4;k++){pos.set((k%2?1:-1)*a.cfg.legX,a.cfg.leg,(k<2?1:-1)*a.cfg.legZ);legQ.setFromAxisAngle(X,Math.sin(a.phase+(k===0||k===3?0:Math.PI))*C.legSwing*Math.min(1,a.speed)*(1-down));local.compose(pos,legQ,one);matrix.multiplyMatrices(root,local);batch.legs.setMatrixAt(i*4+k,matrix);}
-      }batch.body.visible=batch.legs.visible=awake>0;batch.body.instanceMatrix.needsUpdate=batch.legs.instanceMatrix.needsUpdate=true;}
+      }const lod=near<C.lod[0]?0:near<C.lod[1]?1:2;setLod(batch.body.geometry,lod);setLod(batch.legs.geometry,lod);batch.body.visible=batch.legs.visible=awake>0;batch.body.instanceMatrix.needsUpdate=batch.legs.instanceMatrix.needsUpdate=true;}
     },
   };
 }
