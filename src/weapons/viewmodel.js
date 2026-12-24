@@ -2,18 +2,19 @@
 // with its own camera (FOV 60) after the depth buffer is cleared, so it never clips into
 // walls. The world-space body of the local player is hidden in first person (controls.js).
 // Camera space: -Z forward, +X right, +Y up. Arms are segments (unit boxes stretched
-// between joints): hand -> elbow -> shoulder (off-screen).
+// between joints): hand -> elbow -> shoulder (off-screen). Hands and arms come from tools/blender/guns.py.
 import * as THREE from 'three';
 import { MAT } from '../art/materials.js';
 import { PALETTE } from '../art/palette.js';
-import { box, merge } from '../utils/geom.js';
+import { modelGeometry } from '../art/assets.js';
 
-const P = PALETTE.player;
+const P = PALETTE.player, COL = { skin: P.skin, nail: '#e8bfa2', shirt: P.shirt };
+const _q = new THREE.Quaternion(), _r = new THREE.Quaternion(), _e = new THREE.Euler();
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _d = new THREE.Vector3(), _z = new THREE.Vector3(0, 0, 1);
 
-/** Unit segment mesh (length 1 along +Z, centred) painted in one colour. */
-function segMesh(w, h, color) {
-  const m = new THREE.Mesh(box(w, h, 1, 0, 0, 0, color, { jitter: 0.03 }), MAT.viewSolid);
+/** Arm piece of unit length along Z, stretched between two joints. */
+function segMesh(id) {
+  const m = new THREE.Mesh(modelGeometry(id, COL), MAT.viewSolid);
   m.frustumCulled = false;
   return m;
 }
@@ -25,17 +26,21 @@ function placeSeg(m, a, b) {
   m.scale.set(1, 1, len);
 }
 
-function buildArm() {
+/** side: 1 = right hand (closes round a grip), -1 = left hand (cradles the fore-end; a fist when empty). */
+function buildArm(side) {
   const g = new THREE.Group();
-  const fore = segMesh(0.07, 0.07, P.skin), upper = segMesh(0.1, 0.1, P.shirt);
-  const hand = new THREE.Mesh(merge([
-    box(0.075, 0.085, 0.1, 0, 0, 0, P.skin, { jitter: 0.03 }),
-    box(0.03, 0.03, 0.06, 0.035, 0.015, -0.05, P.skinShade, { jitter: 0.02 }), // thumb
-  ]), MAT.viewSolid);
-  hand.frustumCulled = false;
+  const fore = segMesh('arm.fore'), upper = segMesh('arm.upper');
+  const hand = new THREE.Group(), grip = new THREE.Mesh(modelGeometry('hand.grip', COL), MAT.viewSolid);
+  grip.frustumCulled = false;
+  if (side < 0) grip.scale.x = -1;
+  hand.add(grip);
+  let cradle = null;
+  if (side < 0) { cradle = new THREE.Mesh(modelGeometry('hand.fore', COL), MAT.viewSolid); cradle.frustumCulled = false; hand.add(cradle); }
   g.add(fore, upper, hand);
-  return { g, fore, upper, hand, elbow: new THREE.Vector3(), shoulder: new THREE.Vector3() };
+  return { g, fore, upper, hand, grip, cradle, side, wrist: new THREE.Vector3(), elbow: new THREE.Vector3(), shoulder: new THREE.Vector3() };
 }
+// Where each hand model's wrist ends, in hand space.
+const WRIST = { grip: new THREE.Vector3(-0.006, -0.03, -0.145), cradle: new THREE.Vector3(0.05, -0.09, -0.115) };
 
 export function createViewmodel(lighting = null) {
   const scene = new THREE.Scene();
@@ -46,7 +51,7 @@ export function createViewmodel(lighting = null) {
   scene.add(hemi, sun);
   const root = new THREE.Group();
   scene.add(root);
-  const R = buildArm(), L = buildArm();
+  const R = buildArm(1), L = buildArm(-1);
   root.add(R.g, L.g);
   const itemHolder = new THREE.Group();
   root.add(itemHolder);
@@ -54,13 +59,19 @@ export function createViewmodel(lighting = null) {
   const st = { visible: false, t: 0, phase: 0, swayX: 0, swayY: 0, kick: 0, ads: 0, drawn: 1 };
   const hR = new THREE.Vector3(), hL = new THREE.Vector3(), tmp = new THREE.Vector3();
 
-  function poseArm(A, hand, side, handYaw = 0) {
-    A.elbow.set(hand.x + side * 0.12, hand.y - 0.2, hand.z + 0.26);
-    A.shoulder.set(side * 0.24, -0.42, 0.18);
-    placeSeg(A.fore, hand, A.elbow);
-    placeSeg(A.upper, A.elbow, A.shoulder);
+  /** Put a hand at a camera-space point with the item's orientation, then run the arm back from its wrist. */
+  function poseArm(A, hand, quat, cradle = false) {
     A.hand.position.copy(hand);
-    A.hand.rotation.set(-0.15, handYaw, 0);
+    A.hand.quaternion.copy(quat);
+    A.grip.visible = !cradle;
+    if (A.cradle) A.cradle.visible = cradle;
+    A.wrist.copy(cradle ? WRIST.cradle : WRIST.grip);
+    if (A.side < 0 && !cradle) A.wrist.x *= -1;
+    A.wrist.applyQuaternion(quat).add(hand);
+    A.elbow.set(hand.x + A.side * 0.12, hand.y - 0.2, hand.z + 0.34);
+    A.shoulder.set(A.side * 0.26, -0.46, 0.3);
+    placeSeg(A.fore, A.wrist, A.elbow);
+    placeSeg(A.upper, A.elbow, A.shoulder);
   }
 
   return {
@@ -107,9 +118,9 @@ export function createViewmodel(lighting = null) {
       if (!item) {
         // Unarmed: forearms low at the bottom of the view, swinging with the stride.
         const sw = Math.sin(st.phase) * 0.07 * walk;
-        hR.set(0.2, -0.36 + Math.max(0, sw) * 0.3, -0.36 - sw);
-        hL.set(-0.2, -0.36 + Math.max(0, -sw) * 0.3, -0.36 + sw);
-        poseArm(R, hR, 1, -0.2); poseArm(L, hL, -1, 0.2);
+        hR.set(0.19, -0.235 + Math.max(0, sw) * 0.3, -0.42 - sw);
+        hL.set(-0.19, -0.235 + Math.max(0, -sw) * 0.3, -0.42 + sw);
+        poseArm(R, hR, _q.setFromEuler(_e.set(0.5, Math.PI - 0.15, 0.35))); poseArm(L, hL, _q.setFromEuler(_e.set(0.5, Math.PI + 0.15, -0.35)));
         return;
       }
       const sp = item.spec;
@@ -133,7 +144,8 @@ export function createViewmodel(lighting = null) {
         tmp.set(-0.12, -0.42, -0.25); hL.lerp(tmp, r * 0.8);
       }
       if (s.pump != null) hL.z += Math.sin(s.pump * Math.PI) * 0.07;
-      poseArm(R, hR, 1, 0); poseArm(L, hL, -1, 0.4);
+      item.obj.getWorldQuaternion(_q); root.getWorldQuaternion(_r).invert(); _q.premultiply(_r);
+      poseArm(R, hR, _q); poseArm(L, hL, _q, true);
     },
     render(renderer) {
       if (!st.visible) return;

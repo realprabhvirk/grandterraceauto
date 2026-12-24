@@ -10,7 +10,7 @@ import { roleOutfit } from '../npc/outfits.js';
 import { frame, makeChunk } from './townKit.js';
 import { T } from './townPlan.js';
 import { ROW_Z, SHOP_X } from './townBuildings.js';
-import { createGun } from '../weapons/gunModels.js';
+import { flatModel, hasModel } from '../art/assets.js';
 
 const C = PALETTE.town, SHOW = 25;
 const PRODUCTS = ['#c8553e', '#3f7fc0', '#e2b33a', '#4f9a55', '#8a5aa8', '#e7e1d4', '#d27a3c'];
@@ -178,12 +178,12 @@ export function buildTownInteriors({ parent, atlas, rng }) {
     inside.block(F, 3.2, 0.9, 0.8, -5.2, 0.05, -2.6, '#4a3a2e');      // glass cabinet base
     inside.box(F, 3.2, 0.5, 0.8, -5.2, 0.95, -2.6, '#9fc4d6', { glassy: true });
     inside.box(F, W - 0.8, 2.4, 0.08, 0, 0.6, -D + 0.42, '#8a6446'); // pegboard
-    const gunGeo = (id, part = 'body') => createGun(id).parts[part]?.geometry;
+    const gunGeo = (id, part = 'body') => (hasModel(`gun.${id}.${part}`) ? flatModel(`gun.${id}.${part}`) : null);
     const place = (geo, lx, ly, lz, rotY, rotZ = 0) => {
       if (!geo) return;
       const p = F.toW(lx, lz);
       const m = new THREE.Matrix4().makeRotationY(F.rot + rotY).multiply(new THREE.Matrix4().makeRotationZ(rotZ)).setPosition(p.x, y + ly, p.z);
-      inside.solid.push(geo.clone().applyMatrix4(m));
+      inside.solid.push(geo.applyMatrix4(m));
     };
     const rackZ = -D + 0.52;
     ['rifle', 'shotgun', 'rifle', 'shotgun', 'smg', 'rifle'].forEach((id, k) => {
