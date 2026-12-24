@@ -113,20 +113,76 @@ def bird(L, gull=False):
 
 # ==== aircraft =======================================================================================
 AIR = dict(prop=dict(L=11, span=14, r=.75, g=1.3), regional=dict(L=26, span=22, r=1.35, g=2.0), airliner=dict(L=38, span=34, r=2.0, g=2.9))
-def foil(c, t, n):
-    """Closed aerofoil outline, chord c along z (leading edge at z = 0, trailing at -c): list of (z, y)."""
-    up = []
-    for k in range(n + 1):
-        u = (1 - math.cos(math.pi * k / n)) / 2; y = 5 * t * (.2969 * math.sqrt(u) - .126 * u - .3516 * u * u + .2843 * u ** 3 - .1036 * u ** 4); up.append((-u * c, y * c))
-    return up + [(z, -y * .75) for z, y in reversed(up[1:-1])]
-def wing(P, secs, slot, n, tip=True, s=1, vertical=False, m=None):
-    """secs: (span position, y, leading edge z, chord, thickness)."""
-    rows = []
-    for x, y, z, c, t in secs:
-        o = foil(c, t, n); o.append(o[0]); rows.append([(s * x, y + b, z + a) if not vertical else (b, x, z + a) for a, b in o])
-    q = Part(); q.grid(rows, slot, True, (s > 0) != vertical)
-    if tip: q.add(rows[-1][:-1], [tuple(range(len(rows[-1]) - 1)) if (s > 0) == (not vertical) else tuple(reversed(range(len(rows[-1]) - 1)))], slot if isinstance(slot, str) else slot(len(rows) - 2, 0), False)
-    return P.merge(q, m)
+META = {}
+
+
+# ---- the light aircraft: high wing, six seats, real windows ------------------------------------------
+# station: z, half width, bottom, top
+BUSH = [(5.22, .30, 1.20, 1.66), (5.16, .40, 1.10, 1.76), (5.00, .47, 1.00, 1.84), (4.5, .54, .88, 1.92), (3.8, .59, .80, 1.97), (3.10, .64, .76, 2.02), (2.05, .70, .72, 2.50), (1.90, .71, .72, 2.53), (.96, .72, .72, 2.55), (.82, .72, .72, 2.55), (-.06, .71, .72, 2.55), (-.20, .71, .73, 2.55), (-1.08, .67, .77, 2.50), (-1.8, .58, .84, 2.40), (-3.0, .40, 1.02, 2.18), (-4.2, .23, 1.22, 2.00), (-5.2, .10, 1.40, 1.86), (-5.38, .05, 1.48, 1.80)]
+BUSHANG = ([0, .22, .44, .62, .80, 1.0, 1.22, 1.42, 1.62, 1.86, 2.15, 2.5, 2.85, math.pi], [0, .3, .62, 1.0, 1.22, 1.42, 1.62, 2.15, 2.6, math.pi], [0, .62, 1.22, 1.42, 1.62, 2.4, math.pi])
+def bushring(st, ang, off=0):
+    z, w, y0, y1 = st; c, h = (y0 + y1) / 2, (y1 - y0) / 2; f = lambda v, e=.62: math.copysign(abs(v) ** e, v); P2 = [((w - off) * f(math.sin(a)), c + (h - off) * f(math.cos(a)), z) for a in ang]
+    return P2
+def bushopen(j, a0, a1):
+    """Is this skin cell a window? Windscreen, then three windows a side."""
+    z = BUSH[j][0]; m = (a0 + a1) / 2
+    if z == 3.10: return m < 1.22
+    return z in (1.90, .82, -.20) and .62 < m < 1.42
+def bushskin(P, L, slot, off=0, flip=False, want=None, j0=0, j1=None):
+    A = BUSHANG[L]
+    for s in (-1, 1): P.grid([bushring_(st, A, off, s) for st in BUSH[j0:j1]], lambda j, i: (slot(j + j0, A[i], A[i + 1]) if want is None or want(j + j0, A[i], A[i + 1]) else None), True, (s < 0) != flip)
+def bushring_(st, A, off, s): return [(s * x, y, z) for x, y, z in bushring(st, A, off)]
+
+
+def bush(L):
+    Len, span, r, g = 11, 14, .75, 1.3; P = Part(); base, trim, line = 'base@carpaint', 'tail@carpaint', 'stripe@carpaint'; h = span / 2; f = S(L, 16, 8, 4); solid = lambda j, a, b: not bushopen(j, a, b)
+    bushskin(P, L, lambda j, a, b: DARK if j < 1 else trim if (a + b) / 2 > 1.62 else line if a >= 1.42 else base, want=solid)
+    st = BUSH[0]; bushface = bushring_(st, BUSHANG[L], 0, 1) + bushring_(st, BUSHANG[L], 0, -1)[::-1][1:-1]; P.add(bushface, [tuple(reversed(range(len(bushface))))], DARK, False)
+    st = BUSH[-1]; q = bushring_(st, BUSHANG[L], 0, 1) + bushring_(st, BUSHANG[L], 0, -1)[::-1][1:-1]; P.add(q, [tuple(range(len(q)))], base, False)
+    # cabin lining, floor, panel, yokes, seats
+    if L < 2:
+        bushskin(P, L, lambda j, a, b: '#8d8678@fabric' if b < 1.5 else '#5b574f@carpet', .035, True, solid, 5, 14)
+        bx(P, -.62, .62, .92, .97, -1.6, 3.0, '#4a4640@carpet'); bx(P, -.6, .6, .95, 2.3, -1.68, -1.6, '#6e685c@fabric')
+        P.prism([(2.62, .97), (3.05, .97), (3.05, 1.96), (2.70, 2.02), (2.52, 1.90), (2.56, 1.52)], -.60, .60, '#2a2c2f@rubber', 'x', BV(L, .015))
+        for i in range(8): P.lathe([(.062, -.012), (.068, 0), (.054, .004), (0, .004)], (-.46 + (i % 4) * .15 + (.45 if i > 3 else 0) * 1.0 - (.0 if i < 4 else .0), 1.80 if i < 4 else 1.80, 2.515), [DARK, DARK, '#e9e6dc@glass'], S(L, 14, 7), 'z', caps=False, rot=Matrix.Rotation(math.pi - .15, 3, 'X')) if i < 8 and abs(-.46 + (i % 4) * .15 + (.45 if i > 3 else 0)) < .55 else None
+        bx(P, -.16, .16, 1.60, 1.72, 2.52, 2.55, '#2f5f6a@glass'); P.cyl(.016, .016, .14, (-.03, 1.55, 2.42), '#c8322a@plain', 8, 'z'); P.cyl(.016, .016, .14, (.03, 1.55, 2.42), '#e8e6de@plain', 8, 'z')
+        for x in (-.34, .34):
+            bar(P, (x, 1.55, 2.6), (x, 1.55, 2.24), .018, STEEL, 6); P.tube([(x - .17, 1.68, 2.22), (x - .16, 1.56, 2.23), (x, 1.54, 2.23), (x + .16, 1.56, 2.23), (x + .17, 1.68, 2.22)], .016, DARK, S(L, 8, 5)); [bx(P, x + d - .04, x + d + .04, 1.0, 1.15, 2.66, 2.70, STEEL) for d in (-.1, .1)]
+        for z in (1.45, .30, -.85):
+            for x in (-.34, .34): c = '#7a5236@fabric'; P.box((.46, .13, .48), (x, 1.24, z), c, BV(L, .045), 2 if L == 0 else 1); P.box((.45, .66, .11), (x, 1.60, z - .27), c, BV(L, .045), 2 if L == 0 else 1, rot=Matrix.Rotation(-.16, 3, 'X')); P.box((.26, .16, .08), (x, 2.0, z - .345), c, BV(L, .03)); bx(P, x - .18, x + .18, .97, 1.18, z - .18, z + .16, DARK)
+    # window rubber, door seams, handles
+    if L == 0:
+        for z0, z1 in ((1.90, .96), (.82, -.06), (-.20, -1.08)):
+            for s in (-1, 1):
+                pt = lambda z, a: next(bushring_((z, *[lerp(BUSH[i][k], BUSH[i + 1][k], (BUSH[i][0] - z) / (BUSH[i][0] - BUSH[i + 1][0])) for k in (1, 2, 3)]), [a], -.008, s)[0] for i in range(len(BUSH) - 1) if BUSH[i][0] >= z >= BUSH[i + 1][0])
+                P.tube([pt(z0, .62), pt(z0, .8), pt(z0, 1.0), pt(z0, 1.22), pt(z0, 1.42), pt(z1, 1.42), pt(z1, 1.22), pt(z1, 1.0), pt(z1, .8), pt(z1, .62)], .013, DARK, 5, closed=True)
+                if z0 == 1.90:
+                    for z in (1.96, .90): P.tube([pt(z, a) for a in (.6, 1.0, 1.4, 1.8, 2.2)], .006, '#6f7478@plain', 4)
+                    P.tube([pt(1.96, 2.2), pt(.90, 2.2)], .006, '#6f7478@plain', 4); P.box((.03, .05, .18), (s * .735, 1.42, 1.08), CH, .01)
+        P.tube([(0, 2.03, 3.12), (0, 2.27, 2.58), (0, 2.52, 2.02)], .016, base, 6)
+    # wing on the cabin roof, struts, flap and aileron lines, tips
+    wy = 2.60; secs = [(0, wy, 1.80, 1.72, .13), (h * .46, wy + .05, 1.80, 1.72, .13), (h * .93, wy + .13, 1.66, 1.24, .12), (h * .985, wy + .15, 1.50, .95, .10), (h, wy + .17, 1.32, .66, .06)]
+    for s in (-1, 1):
+        wing(P, secs, lambda j, i: trim if j >= 2 else base, f, s=s); P.tube([(s * .66, .98, 1.18), (s * h * .46, wy + .0, 1.22)], [(.035, .085)] * 2, base, S(L, 10, 6, 4), up=(0, 1, 0)); P.sphere(1, (s * .66, .98, 1.18), base, S(L, 10, 6, 4), S(L, 6, 4, 3), (.07, .08, .16)) if L < 2 else None
+        if L == 0:
+            for x0, x1, y0, y1 in ((.9, h * .5, 0, .05), (h * .53, h * .9, .06, .12)):
+                for a, b2 in (((x0, y0), (x1, y1)),): bar(P, (s * a[0], wy + a[1] + .055, .52), (s * b2[0], wy + b2[1] + .055, .52 if x1 < h * .6 else .62), .008, '#7d8387@plain', 4)
+                bar(P, (s * x1, wy + y1 + .05, .55), (s * x1, wy + y1 + .02, .12), .008, '#7d8387@plain', 4)
+    # tail
+    wing(P, [(1.75, 0, -3.0, 2.2, .06), (2.15, 0, -3.75, 1.62, .09), (3.55, 0, -4.40, 1.0, .09), (3.66, 0, -4.52, .76, .06)], trim, f, vertical=True); [bar(P, (s * .062, 2.05, -4.72), (s * .045, 3.5, -5.02), .008, '#1f3f6a@plain', 4) for s in (-1, 1)] if L == 0 else None
+    for s in (-1, 1): wing(P, [(0, 1.72, -4.0, 1.28, .09), (2.3, 1.72, -4.18, .92, .08), (2.45, 1.72, -4.32, .66, .06)], base, f, s=s); bar(P, (s * .1, 1.775, -4.82), (s * 2.35, 1.76, -4.86), .008, '#7d8387@plain', 4) if L == 0 else None
+    # cowling: intakes, exhaust, spinner, lights
+    for s in (-1, 1): P.box((.22, .13, .05), (s * .27, 1.55, 5.215), '#0f1011@plain', BV(L, .02)); P.tube([(s * .30, .95, 4.4), (s * .33, .80, 4.25), (s * .33, .74, 4.0)], .05, STEEL, S(L, 10, 6, 4))
+    bx(P, -.14, .14, 1.14, 1.24, 5.2, 5.24, '#0f1011@plain'); P.lathe([(.23, 0), (.225, .10), (.17, .26), (.08, .37), (0, .40)], (0, 1.42, 5.24), 'tail@carpaint', S(L, 22, 12, 7), 'z', caps=False)
+    if L < 2:
+        P.cyl(.07, .07, .02, (-.0, 1.10, 5.1), '#f5f1e4@glass', S(L, 14, 8), 'z', rot=Matrix.Rotation(-.0, 3, 'X')); bar(P, (0, 2.72, .2), (0, 3.05, .0), .012, base, 5); bar(P, (.0, 2.56, -.8), (0, 2.78, -.95), .01, DARK, 5)
+        for s in (-1, 1):
+            for k in range(4): P.box((.012, .035, .26), (s * .578, 1.34 + k * .07, 4.05), DARK, m=None)
+        P.tube([(h * .5, wy - .05, 1.86), (h * .5, wy - .06, 2.12)], .012, STEEL, 5)
+        bx(P, .55, .9, .52, .56, .72, 1.0, STEEL); bar(P, (.66, .54, .86), (.62, .80, .86), .02, STEEL, 5)
+    META['prop'] = dict(nav=[h, wy + .17, 1.0], strobe=[0, 3.74, -5.0], beacon=[0, .70, .4], glows=[], prop=[0, 1.42, 5.40], yC=1.62)
+    return P
+def bushglass(L): P = Part(); bushskin(P, L, lambda j, a, b: 'pane@glass', .004, False, bushopen); return P
 
 
 def plane(kind, L):
@@ -156,13 +212,17 @@ def plane(kind, L):
         patch(zN - 2.05, zN - 2.55, .12, .98, gl, .02, 3, 5); patch(zN - 2.75, zN - 3.55, .62, 1.18, gl, .015, 2); patch(zN - 3.7, zN - 4.5, .66, 1.18, gl, .015, 2); patch(zN - 4.65, zN - 5.3, .72, 1.12, gl, .015, 2)
         if L == 0: patch(zN - 2.68, zN - 2.72, .55, 2.3, '#8b8d8c@plain', .008); patch(zN - 3.62, zN - 3.66, .55, 2.3, '#8b8d8c@plain', .008)
     else:
-        c = zN - 1.02 * r; patch(c + .16 * r, c - .42 * r, .04, .62, gl, .015, 3, 4); patch(c + .02 * r, c - .52 * r, .70, 1.12, gl, .015, 3, 3)
+        c = zN - 1.05 * r
+        for z0, z1, a0, a1 in ((c + .20 * r, c - .26 * r, .05, .50), (c + .10 * r, c - .30 * r, .56, .90), (c - .02 * r, c - .40 * r, .96, 1.22)): patch(z0, z1, a0, a1, gl, .014, 4, 4); patch(z0 + .05, z1 - .05, a0 - .03, a1 + .03, '#4a5057@rubber!', .008, 4, 4) if L < 2 else None
         step = .62 if kind == 'regional' else .66; z = zN - 3.6 * r
         if L < 2:
             while z > -.27 * Len:
                 if L == 0 or True: patch(z, z - step * .48, 1.17 - .10, 1.17 + .11 if kind == 'airliner' else 1.17 + .15, gl, .010, 1, 1 if L else 2)
                 z -= step
         else: patch(z, -.27 * Len, 1.08, 1.26, gl, .01, 1, 1)
+        if L < 2:  # airline titles above the windows, readable from both sides
+            V, F = TITLES; zt0 = zN - 3.4 * r - (4.4 if kind == 'airliner' else 3.2); k = r / 2.0
+            for s in (-1, 1): P.add([skin(zt0 - s * x * k, s * (.88 - y * k / r), .02) for x, y in V], [f if s > 0 else f for f in F], 'tail@carpaint!', False)
         if L == 0:
             for dz in (zN - 2.75 * r, -.285 * Len):
                 w = .95
@@ -193,6 +253,8 @@ def plane(kind, L):
         by = yC + r * .55; H = r * 2.75; fz = tail + Len * .215; wing(P, [(by, 0, fz, Len * .185, .10), (by + H * .18, 0, fz - H * .28, Len * .15, .10), (by + H * .94, 0, fz - H * .80, Len * .088, .09), (by + H, 0, fz - H * .90, Len * .06, .07)], trim, f, vertical=True); top = by + H; strobe = (0, top + .05, fz - H * .9 - Len * .05)
         tt = kind == 'regional'; sy, sz, sspan, sc = (top - .12, fz - H * .80, span * .19, Len * .085) if tt else (yC + r * .62, tail + Len * .115, span * .19, Len * .10)
     for s in (-1, 1): wing(P, [(0, sy, sz, sc, .10), (sspan * .93, sy + (.0 if prop or kind == 'regional' else sspan * .10), sz - (.1 if prop else sspan * .5), sc * .5, .09), (sspan, sy + (.0 if prop or kind == 'regional' else sspan * .11), sz - (.2 if prop else sspan * .58), sc * .3, .07)], base, f, s=s)
+    if not prop and L == 0:  # rudder and elevator hinge lines, emblem
+        for s in (-1, 1): bar(P, (s * .07, by + .3, fz - Len * .135), (s * .045, by + H * .92, fz - H * .80 - Len * .062), .012, '#dfe3e6@plain', 4); P.lathe([(H * .17, 0), (0, .001)], (s * Len * .0082, by + H * .52, fz - H * .45 - Len * .055), 'stripe@carpaint!', 28, 'x', caps=False, m=None) if s > 0 else P.lathe([(H * .17, 0), (0, .001)], (0, 0, 0), 'stripe@carpaint!', 28, 'x', caps=False, m=move(-Len * .0082, by + H * .52, fz - H * .45 - Len * .055) @ turn(math.pi))
     # engines
     glows = []; prp = None
     def nacelle(x, y, z, R, ln):
@@ -215,17 +277,17 @@ def plane(kind, L):
     if L == 0: bar(P, (0, yC + r * 1.0, .16 * Len * .5), (0, yC + r * 1.0 + .35, .16 * Len * .5 - .15), .02, 'base@carpaint', 6)
     META[kind] = dict(nav=[round(v, 3) for v in nav], strobe=[round(v, 3) for v in strobe], beacon=[0, round(yC - r - (.02), 3), 0], glows=glows, prop=prp, yC=yC)
     return P
-META = {}
 
 
+TITLES = letters('TERRACE AIR', 1.15)
 def planegear(kind, L):
     a = AIR[kind]; Len, r, g = a['L'], a['r'], a['g']; P = Part(); prop = kind == 'prop'; n = S(L, 22, 12, 7)
     def tyre(x, z, R, w): P.lathe([(R * .55, -w / 2), (R * .9, -w / 2), (R, -w * .3), (R, w * .3), (R * .9, w / 2), (R * .55, w / 2)], (x, R, z), RUB, n, 'x', caps=False); P.lathe([(R * .56, -w * .42), (R * .3, -w * .30), (R * .3, w * .30), (R * .56, w * .42)], (x, R, z), CH, S(L, 14, 8, 5), 'x')
-    R = .32 if prop else g * .19; nzp = .51 * Len - (1.1 if prop else 2.9 * r)
-    legs = [(0, nzp, R * .8, not prop)] + [(s * (1.25 if prop else r * 1.55), -.15 if prop else -.035 * Len, R, not prop) for s in (-1, 1)]
+    R = .32 if prop else g * .19; nzp = 4.25 if prop else .51 * Len - 2.9 * r
+    legs = [(0, nzp, R * .8, not prop)] + [(s * (1.25 if prop else r * 1.55), .45 if prop else -.035 * Len, R, not prop) for s in (-1, 1)]
     for x, z, rr, twin in legs:
         top = g if prop or x == 0 else g + r * .1
-        if prop and x: P.tube([(x * .35, g + .15, z + .1), (x * .8, g * .62, z), (x, rr, z)], [(.10, .03)] * 3, 'base@carpaint', 8, up=(0, 0, 1))
+        if prop and x: P.tube([(x * .45, .84, z + .1), (x * .8, .62, z + .03), (x * .97, rr + .02, z)], [(.10, .035), (.085, .03), (.06, .03)], 'base@carpaint', S(L, 10, 6, 4), up=(0, 0, 1)); bar(P, (x * .9, rr, z), (x * 1.08, rr, z), .035, CH, 6)
         else: P.cyl(.10 if twin else .05, .08 if twin else .04, top - rr * 1.0, (x, rr, z), CH, S(L, 12, 7, 5)); P.cyl(.14, .14, (top - rr) * .5, (x, rr + (top - rr) * .5, z), '#d5d8da@paintedmetal', S(L, 12, 7, 5)) if twin else None
         for d in ((-1, 1) if twin else (0,)): tyre(x + d * rr * .55, z, rr, rr * .62)
         if twin: P.tube([(x - rr * .6, rr, z), (x + rr * .6, rr, z)], .07, CH, 8); bar(P, (x, rr + .25, z), (x, top, z + (1.0 if x == 0 else .8)), .045, CH, 6) if L < 2 else None
@@ -463,9 +525,10 @@ put('sheep.body', sheep, AN, angle=80); put('sheep.leg', lambda L: leg(L, .35, .
 put('kelpie.body', dogbody, AN, angle=80); put('dog.body', lambda L: dogbody(L, False), AN, angle=80); put('dog.tail', dogtail, {}); put('dog.leg', lambda L: leg(L, .32, .042, .022, .026, 'coat@carpet', 'patch@carpet'), dict(ao=.4, ao_dist=.08, rays=12), angle=60)
 put('bird', bird, {}, angle=60); put('gull', lambda L: bird(L, True), {}, angle=60)
 for k in AIR:
-    for L in (2, 1, 0): plane(k, L)
-    put('air.' + k, lambda L, k=k: plane(k, L), PL, **META[k]); put(f'air.{k}.gear', lambda L, k=k: planegear(k, L), dict(ao=.6, ao_dist=.4, rays=14))
-put('air.propeller', propeller, {})
+    make = (lambda L, k=k: plane(k, L)) if k != 'prop' else bush
+    for L in (2, 1, 0): make(L)
+    put('air.' + k, make, PL, **META[k]); put(f'air.{k}.gear', lambda L, k=k: planegear(k, L), dict(ao=.6, ao_dist=.4, rays=14))
+put('air.propeller', propeller, {}); put('air.prop.glass', bushglass, {})
 for f in (tug, bagcart, fueltruck, apronbus): put('apron.' + f.__name__, f, VE)
 put('tractor.body', tractor, VE); put('tractor.glass', tractorglass, {}); put('tractor.lamps', lambda L: lampset('tractor', L), {})
 put('harvester.body', harvester, VE); put('harvester.glass', harvesterglass, {}); put('harvester.lamps', lambda L: lampset('harvester', L), {}); put('harvester.header', reel, {})

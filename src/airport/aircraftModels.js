@@ -3,7 +3,7 @@
 // the gear down. Parts returned for animation: gear (scaled to retract), props (spin), nav lights
 // (red left / green right wingtip), strobe + beacon (blink), engine glow discs.
 import * as THREE from 'three';
-import { modelMeta } from '../art/assets.js';
+import { modelMeta, hasModel } from '../art/assets.js';
 import { lodMesh } from '../world/scatter.js';
 import { MAT } from '../art/materials.js';
 
@@ -24,6 +24,7 @@ export function buildAircraft(type, liveryIndex = 0) {
   // Gear: one mesh hung from the belly line, scaled in y to retract.
   const gear = new THREE.Group(), gm = lodMesh(`${id}.gear`, colours, MAT.solid, FAR);
   gm.position.y = -c.gearH; gear.add(gm); gear.position.y = c.gearH; group.add(gear);
+  if (hasModel(`${id}.glass`)) { const g = lodMesh(`${id}.glass`, colours, MAT.glass, FAR); g.castShadow = false; g.renderOrder = 3; group.add(g); }
   const props = [];
   if (M.prop) { const p = lodMesh('air.propeller', {}, MAT.solid, FAR); p.position.set(...M.prop); group.add(p); props.push(p); }
   // Lights.

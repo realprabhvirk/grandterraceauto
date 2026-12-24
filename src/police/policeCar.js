@@ -10,7 +10,7 @@ import { bandMesh, lightBarMesh, lampGeometry, lampSpot, LIVERY } from '../vehic
 import { groups, GROUP } from '../physics/physicsWorld.js';
 
 /** Police body: solid for the walker / NPCs, but no rigid contact with cars (see policeManager). */
-const G_POLICE = groups(GROUP.CAR, GROUP.STATIC | GROUP.PLAYER | GROUP.NPC);
+const G_POLICE = groups(GROUP.CAR, GROUP.STATIC | GROUP.PLAYER | GROUP.NPC | GROUP.AIR);
 const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 
 const RED = new THREE.MeshBasicMaterial({ color: '#ff2a2a' }), BLUE = new THREE.MeshBasicMaterial({ color: '#2a6bff' });

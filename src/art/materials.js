@@ -47,6 +47,10 @@ MAT.instancedPaint = new SurfaceMaterial({ defines: { STANDARD: '', TINT_MASK: '
 MAT.instancedHouse = new SurfaceMaterial({ defines: { STANDARD: '', TINT_MASK: '', TWO_TINTS: '' } });
 MAT.instancedPaint.userData.rooms = rooms({ TINT_MASK: '' });
 MAT.instancedHouse.userData.rooms = rooms({ TINT_MASK: '', TWO_TINTS: '' });
+MAT.sea = new THREE.MeshStandardMaterial({ color: '#2f7f9c', transparent: true, opacity: 0.9, roughness: 0.16, metalness: 0 });
+// Broken aircraft are open shells: both sides show, and a burnt one is dark.
+MAT.torn = new SurfaceMaterial({ side: THREE.DoubleSide });
+MAT.wreck = new SurfaceMaterial({ side: THREE.DoubleSide, color: '#4a4540' });
 // The first-person pass has its own fog/light state; sharing its cache with the world thrashes it.
 MAT.viewSolid = new SurfaceMaterial();
 // Ground: grass blended into soil or sand by per-vertex weights (terrain.js).

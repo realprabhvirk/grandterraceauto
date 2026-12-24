@@ -7,6 +7,7 @@ import { SunLight } from 'three/addons/lights/SunLight.js';
 import { PALETTE } from '../art/palette.js';
 import { setGlow } from '../art/materials.js';
 import { SURF } from '../art/surfaceMaterial.js';
+import { VIEW } from '../render/viewRange.js';
 import { createSky, createSkyProbes } from './sky.js';
 
 const SHADOW_SIZE = 2048;    // per range
@@ -105,6 +106,7 @@ export function createLighting(scene, renderer) {
         dusk += Math.sign(target - dusk) * Math.min(Math.abs(target - dusk), dt * 0.5);
         apply(dusk);
       }
+      const base = PRESETS.afternoon.fogFar + (PRESETS.dusk.fogFar - PRESETS.afternoon.fogFar) * dusk; scene.fog.far = base * (1 + 0.95 * VIEW.air); scene.fog.near = 90 + 130 * VIEW.air;
       const high = Math.max(0, cameraPos.y - focus.y - 14);
       sun.shadow.camera.far = Math.min(SHADOW_RANGE_MAX, this.shadowRange + high * 3);
       SURF.uTime.value = (SURF.uTime.value + dt) % 3600;

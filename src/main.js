@@ -48,7 +48,7 @@ import { createJitterMonitor } from './utils/jitterMonitor.js';
 import { createCutscene } from './camera/cutscene.js';
 import { addEmergencyKit } from './vehicles/emergency.js';
 import { updatePeopleView } from './player/characterModel.js';
-import { updateScatter, scatterStats } from './world/scatter.js';
+import { updateScatter, warmScatter, scatterStats } from './world/scatter.js';
 import { updateVehicleView } from './vehicles/vehicleView.js';
 import { hideProp } from './town/townKit.js';
 import { createPlayerWeapons } from './weapons/playerWeapons.js';
@@ -66,6 +66,10 @@ import { SPEEDING } from './police/speedingConfig.js';
 import { createTrafficCops } from './police/trafficCops.js';
 import { buildLandmarks } from './city/landmarks.js';
 import { createAirportOps } from './airport/airportOps.js';
+import { createFlight } from './flight/flight.js';
+import { updateViewRange } from './render/viewRange.js';
+import { createPuffs } from './fx/puffs.js';
+import { createFarLand } from './world/farLand.js';
 import { activitySpots } from './npc/activitySpots.js';
 import { createSkyLife } from './world/skyLife.js';
 
@@ -85,11 +89,12 @@ document.getElementById('app').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.25, 2000);
 
-await Promise.all([loadSurfaces(renderer), loadPack('cars'), loadPack('people'), loadPack('plants'), loadPack('guns'), loadPack('build'), loadPack('props'), loadPack('movers')]);
+await Promise.all([loadSurfaces(renderer), loadPack('cars'), loadPack('people'), loadPack('plants'), loadPack('guns'), loadPack('build'), loadPack('props'), loadPack('movers'), loadPack('army')]);
 const lighting = createLighting(scene, renderer);
 const pipeline = createPipeline(renderer, { sun: lighting.sun, lighting });
 const world = buildWorld(scene);
 const spawn = heroSpawn(world);
+world.farLand = createFarLand(world.terrain, scene);
 const physics = createPhysics(world);
 const vehicles = createVehicles({ physics, scene, world });
 world.hero?.attach(physics.toggles); // 62's door colliders
@@ -126,10 +131,11 @@ const farmAnimals = createFarmAnimals({ physics, world });
 world.rural.animals = farmAnimals;
 const cyclists = createCyclists({ scene, traffic, terrain: world.terrain });
 /** Everything with wheels that pedestrians should watch out for. */
-const movingCars = () => [...vehicles.cars.filter((c) => !c.impounded).map((c) => { const f = c.body.forward(), p = c.position; return { x: p.x, z: p.z, fx: f.x, fz: f.z, speed: c.body.state.speed, len: c.cfg.L, w: c.cfg.W, player: c === vehicles.active }; }), ...traffic.movers(), ...farmMachinery.movers, ...industryMachinery.movers, ...(world.police ? world.police.cars.map((c) => ({ x: c.pos.x, z: c.pos.z, fx: c.fwd.x, fz: c.fwd.z, speed: c.v, len: c.cfg.L, w: c.cfg.W })) : [])];
+const movingCars = () => [...vehicles.cars.filter((c) => !c.impounded).map((c) => { const f = c.body.forward(), p = c.position; return { x: p.x, z: p.z, fx: f.x, fz: f.z, speed: c.body.state.speed, len: c.cfg.L, w: c.cfg.W, player: c === vehicles.active }; }), ...(world.aircraft?.movers() || []), ...traffic.movers(), ...farmMachinery.movers, ...industryMachinery.movers, ...(world.police ? world.police.cars.map((c) => ({ x: c.pos.x, z: c.pos.z, fx: c.fwd.x, fz: c.fwd.z, speed: c.v, len: c.cfg.L, w: c.cfg.W })) : [])];
 
 // --- Damage, destruction, cash -------------------------------------------------------------
-const particles = createParticles(scene);
+const puffs = createPuffs(scene, lighting.skyUniforms);
+const particles = createParticles(scene, puffs);
 const breakables = createBreakables({ physics });
 const SL = world.streetLights;
 breakables.addSet({ name: 'streetLight', meshes: [{ mesh: SL.meshes.poles, mode: 'follow' }, { mesh: SL.meshes.heads, mode: 'hide' }, { mesh: SL.meshes.pools, mode: 'hide' }], items: SL.poles, r: 0.12, h: 6.2, toughness: 8, carDamage: 20, sparks: true });
@@ -175,7 +181,7 @@ const minimap = createMinimap(world);
 // Waypoint navigation + full map (Tab: hidden -> minimap -> full map; the full map pauses the game).
 const nav = createNavigation({ scene, camera, traffic, terrain: world.terrain });
 nav.load();
-const mapState = () => ({ player: controls.focus(), heading: controls.mode === 'drive' && controls.car ? controls.car.body.yaw() : controls.player.state.facing, police: police.cars.map((c) => c.pos), stars: wanted.stars, lastSeen: police.st.lastSeen });
+const mapState = () => ({ player: controls.focus(), heading: controls.mode === 'drive' && controls.car ? controls.car.body.yaw() : controls.plane ? controls.plane.yaw() : controls.player.state.facing, police: police.cars.map((c) => c.pos), stars: wanted.stars, lastSeen: police.st.lastSeen });
 const mapUI = createMapUI({ world, minimap, nav, input: controls.input, canvas: renderer.domElement, getState: mapState });
 
 // --- Stealable parked props (town car park, petrol pumps, police bay, ambulance) -------------
@@ -206,6 +212,8 @@ const pullOver = createPullOver({ scene, world, physics, controls, speeding, hud
 trafficCops.hooks.spot = (catcher) => pullOver.start(catcher);
 const landmarks = buildLandmarks({ scene, physics, terrain: world.terrain });
 const airport = createAirportOps({ scene, physics, world, controls, traffic, police, audio, cars: vehicles });
+const flight = createFlight({ scene, physics, world, controls, airport, vehicles, traffic, police, peds, combat, crimes, wanted, audio, puffs, particles, camera, breakables, hud: statusHud, lighting });
+physics.onStep((h) => flight.fixedUpdate(h));
 world.places.push(...landmarks.places);
 world.speeding = speeding;
 const ambience = createAmbience(audio);
@@ -234,12 +242,14 @@ window.addEventListener('resize', () => {
 });
 
 window.__gta = {
-  pipeline, music, musicUi, farmMachinery, farmAudio, industryMachinery, powerAudio,
+  pipeline, flight, puffs, airport, music, musicUi, farmMachinery, farmAudio, industryMachinery, powerAudio,
   ready: false, stats: () => overlay.stats(), world, scatterStats, scene, renderer, camera, controls, physics, RAPIER, vehicles, lighting, peds, traffic, mirrors, combat, breakables, wallet, particles, spawns, wanted, police, theft, minimap, cyclists, viewmodel, cutscene, weapons, copGuns, crimes, nav, mapUI, gunShop, shopMenu, landmarks, airport, jitter, speeding, limitHud, speedCams, trafficCops, pullOver, skyLife, ambience, shopLight, dayCycle,
   debug: createDebugApi({ world, vehicles, controls, camera, lighting }),
 };
 const timer = new THREE.Timer();
 let frames = 0;
+warmScatter(scene); camera.updateMatrixWorld();
+await pipeline.warm(scene, camera);
 renderer.setAnimationLoop(() => {
   timer.update();
   const rdt = Math.min(timer.getDelta(), 0.1);
@@ -247,7 +257,9 @@ renderer.setAnimationLoop(() => {
   const dt = paused ? 0 : rdt * cutscene.timeScale; // slow motion during the KO cutscene
   vehicles.setFocus(controls.focus());
   if (!paused) physics.step(dt);
+  { const p = controls.plane, s = controls.player.state; updateViewRange(rdt, p ? p.agl : s.chute ? controls.player.position.y - world.terrain.getHeight(controls.player.position.x, controls.player.position.z) : 0); }
   vehicles.sync(physics.alpha);
+  flight.sync(physics.alpha, dt);
   controls.update(dt);
   cutscene.update(rdt);
   traffic.update(dt, { player: controls.mode === 'walk' ? controls.player.position : null, night: lighting.dusk > 0.5, extra: [...police.movers(), ...cyclists.movers()] });
@@ -262,7 +274,7 @@ renderer.setAnimationLoop(() => {
   farmAudio.update(dt, controls.focus(), cutscene.active);
   powerAudio.update(dt, controls.focus(), cutscene.active);
   speeding.update(dt);
-  if (!paused) { speedCams.update(dt); trafficCops.update(dt); pullOver.update(dt); landmarks.update(dt, lighting.dusk); airport.update(dt); }
+  if (!paused) { speedCams.update(dt); trafficCops.update(dt); pullOver.update(dt); landmarks.update(dt, lighting.dusk); airport.update(dt); flight.update(dt); }
   limitHud.update(rdt, cutscene.active ? null : speeding.status());
   skyLife.update(dt, { dusk: lighting.dusk });
   {
@@ -286,6 +298,8 @@ renderer.setAnimationLoop(() => {
   combat.update(dt);
   breakables.update(dt, controls.focus());
   particles.update(dt);
+  puffs.update(dt, camera, scene.fog, lighting.hemi);
+  world.farLand.update(camera.position);
   statusHud.update(dt, { health: combat.hp, carHealth: controls.mode === 'drive' && controls.car ? controls.car.health : null, cash: wallet.cash, stars: world.wanted?.stars || 0, searching: world.wanted?.searching || false });
   { const mc = movingCars(), ctx = { focus: controls.focus(), player: controls.mode === 'walk' ? controls.player.position : null, cars: mc }; peds.update(dt, ctx); farmAnimals.update(dt, ctx); cyclists.update(dt, { focus: ctx.focus, cars: mc }); }
   const lit = controls.car && controls.car.lights ? controls.car : vehicles.cars.find((c) => c.lights) || null;

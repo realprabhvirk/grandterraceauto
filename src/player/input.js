@@ -67,6 +67,8 @@ export function createInput(dom) {
       if (keys.has('ArrowDown')) y += k * 0.6;
       return { x, y };
     },
+    /** Mouse movement only (flying uses the arrow keys itself). */
+    mouse() { const o = { x: locked ? 0 : dx, y: locked ? 0 : dy }; dx = dy = 0; return o; },
     wheel() { const w = wheel; wheel = 0; return w; },
     /** Peek at accumulated wheel without consuming it. */
     peekWheel() { return wheel; },

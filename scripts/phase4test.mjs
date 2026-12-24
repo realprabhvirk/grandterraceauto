@@ -373,7 +373,7 @@ try {
       const down = p.state === 'down';
       await new Promise((r) => setTimeout(r, 1200)); I.setVirtual('KeyS', false);
       const t1 = performance.now();
-      while (performance.now() - t1 < 14000 && !(p.state === 'home' && Math.hypot(p.pos.x - p.home.x, p.pos.z - p.home.z) < 0.3 && p.flee <= 0)) await new Promise((r) => requestAnimationFrame(r));
+      while (performance.now() - t1 < 14000 && !(p.state === 'home' && Math.hypot(p.pos.x - p.home.x, p.pos.z - p.home.z) < 0.2 && p.flee <= 0)) await new Promise((r) => requestAnimationFrame(r));
       return { down, state: p.state, back: +Math.hypot(p.pos.x - p.home.x, p.pos.z - p.home.z).toFixed(2), stars: g.wanted.stars };
     });
     check('police officer on foot knocked down', k.down, k);

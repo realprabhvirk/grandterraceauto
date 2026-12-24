@@ -18,7 +18,7 @@ import { groups, GROUP } from '../physics/physicsWorld.js';
 import { makeRng } from '../utils/rng.js';
 
 export const OPS = { maxMoving: 4, glide: Math.tan(3 * Math.PI / 180), tdX: 840, finalCheck: 300, spawnX: 4200, firstArrivalX: 2700, firstDeparture: 6, firstArrival: 8, arrivalGap: [55, 85], departDelay: [45, 100], goneX: -3800 };
-const G_AC = groups(GROUP.STATIC, GROUP.CAR | GROUP.PLAYER | GROUP.NPC);
+const G_AC = groups(GROUP.STATIC, GROUP.CAR | GROUP.PLAYER | GROUP.NPC | GROUP.AIR);
 const R = AP.rwy, TW = AP.twy;
 
 /** Polyline path with arc-length sampling. pts: [{x, z, y?}] */
@@ -125,15 +125,17 @@ export function createAirportOps({ scene, physics, world, controls, traffic, pol
   // --- Obstacles (player, cars, other aircraft) ---------------------------------------------
   function obstacles() {
     const o = [];
-    const f = controls.mode === 'drive' && controls.car ? controls.car.position : controls.player.position;
-    o.push({ x: f.x, z: f.z, r: 3, player: true });
+    const f = controls.at;
+    if (!(controls.plane?.agl > 6)) o.push({ x: f.x, z: f.z, r: 3, player: true });
     for (const c of traffic.cars) if (!c.suspended) o.push({ x: c.pos.x, z: c.pos.z, r: 3 });
     for (const c of police?.cars || []) o.push({ x: c.pos.x, z: c.pos.z, r: 3 });
+    for (const b of world.aircraft?.bodies || []) if (b.agl < 6) o.push({ x: b.pos.x, z: b.pos.z, r: b.cfg.fus[5] });
     for (const v of cars?.cars || []) if (!v.impounded) { const q = v.position; o.push({ x: q.x, z: q.z, r: 3 }); }
     return o;
   }
   /** Something on the runway (player / any car / an aircraft rolling or lining up)? */
   function runwayBusy(self, forArrival) {
+    for (const b of world.aircraft?.bodies || []) if (!b.dead && b.agl < 70 && Math.abs(b.pos.z - R.z) < 40 && b.pos.x > R.x0 - 250 && b.pos.x < R.x1 + 350) return b === controls.plane ? 'player' : 'aircraft';
     for (const o of obstacles()) if (onRunway(o.x, o.z, 4)) return o.player ? 'player' : 'car';
     for (const p of planes) {
       if (p === self) continue;
@@ -225,7 +227,7 @@ export function createAirportOps({ scene, physics, world, controls, traffic, pol
         // Glide slope: altitude from distance to the touchdown point.
         move(p, dt, c.vapp); p.thrust = 0.4;
         const d = p.pos.x - OPS.tdX;
-        if (!p.checked && p.pos.x - R.x1 < OPS.finalCheck) {
+        if (p.pos.x - R.x1 < OPS.finalCheck && (!p.checked || (p.alt > 12 && controls.plane))) {
           p.checked = true;
           const why = runwayBusy(p, true);
           if (why) { p.state = 'goaround'; p.why = why; st.goArounds++; if (p.gate !== null) { gates[p.gate].by = null; p.gate = null; } p.path = new Path(line({ x: p.pos.x, z: p.pos.z }, { x: OPS.goneX, z: R.z }, 50)); p.s = 0; break; }
@@ -295,6 +297,8 @@ export function createAirportOps({ scene, physics, world, controls, traffic, pol
     const blink = (p.strobeT % 1.2) < 0.08;
     m.strobe.visible = blink; m.beacon.visible = (p.strobeT % 1.0) < 0.5 && p.state !== 'parked';
     m.navL.visible = m.navR.visible = p.state !== 'parked' || p.timer < 20;
+    if (p.far) m.strobe.visible = m.beacon.visible = m.navL.visible = m.navR.visible = false; // specks nobody can see from the suburb
+    for (const g of m.glows) g.visible = !p.far;
     for (const pr of m.props) pr.rotation.z += dt * (8 + p.thrust * 60);
     for (const gl of m.glows) gl.material.opacity = 0.12 + p.thrust * 0.75;
     // Collider only on the ground.
@@ -321,7 +325,7 @@ export function createAirportOps({ scene, physics, world, controls, traffic, pol
     veh('apronbus', '#2f6fc0', rect(386, 428, -628, -590), 5);
   }
   function updateVehicles(dt) {
-    const f = controls.mode === 'drive' && controls.car ? controls.car.position : controls.player.position;
+    const f = controls.at;
     for (const v of vehicles) {
       v.path.at(v.s, P0);
       const ahead = (f.x - P0.x) * P0.tx + (f.z - P0.z) * P0.tz, lat = Math.abs((f.x - P0.x) * P0.tz - (f.z - P0.z) * P0.tx);
@@ -395,6 +399,17 @@ export function createAirportOps({ scene, physics, world, controls, traffic, pol
   }
 
   return {
+    /** Hand an aircraft on the ground to the flight system (stolen, or hit by something). */
+    take(p) {
+      const i = planes.indexOf(p); if (i < 0) return null;
+      planes.splice(i, 1); if (p.gate !== null && gates[p.gate].by === p.id) gates[p.gate].by = null;
+      p.m.rb.setEnabled(false);
+      return { type: p.type, m: p.m, x: p.pos.x, y: AP.h + p.alt, z: p.pos.z, yaw: p.yaw, v: p.v * p.dir };
+    },
+    /** The model is free again. */
+    giveBack(m) { m.busy = false; m.group.visible = false; m.group.quaternion.identity(); },
+    /** Which aircraft owns this collider? */
+    planeOf: (col) => planes.find((p) => p.m.rb.handle === col.parent()?.handle) || null,
     st, planes, gates, vehicles, cruise, OPS,
     spawnArrival, runwayBusy: (forArrival) => runwayBusy(null, forArrival),
     update(dt) {
@@ -410,7 +425,7 @@ export function createAirportOps({ scene, physics, world, controls, traffic, pol
       // Hide ground traffic far from the airport (airborne aircraft stay visible).
       const f = controls.focus(), dx = Math.max(AP.site.x0 - f.x, 0, f.x - AP.site.x1), dz = Math.max(AP.site.z0 - f.z, 0, f.z - AP.site.z1), near = Math.hypot(dx, dz) < 600;
       st.visible = near;
-      for (const p of planes) { p.m.group.visible = near || p.alt > 3; render(p, dt); }
+      for (const p of planes) { p.m.group.visible = near || p.alt > 3; p.far = p.alt < 3 && Math.hypot(p.pos.x - f.x, p.pos.z - f.z) > 450; render(p, dt); }
       if (near) updateVehicles(dt);
       for (const v of vehicles) { v.mesh.visible = near; for (const c of v.carts) c.visible = near; }
       updateCruise(dt);

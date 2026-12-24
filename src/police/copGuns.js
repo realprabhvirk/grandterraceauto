@@ -1,6 +1,6 @@
 // Armed police (3+ stars): officers on foot carry pistols (3 stars) or SMGs (4-5 stars, one
 // officer with a rifle), and patrol cars in a chase shoot from the window at 3+ stars. They only
-2// fire with line of sight within ~40 m, in bursts; accuracy ~35% at 20 m, worse with distance
+// fire with line of sight within ~40 m, in bursts; accuracy ~35% at 20 m, worse with distance
 // and the player's speed. On foot the player takes bullet damage; in a car only the car does.
 // Officers hold the gun with the same two-bone IK as the player and use the same effects.
 import * as THREE from 'three';
@@ -11,12 +11,13 @@ import { damageCar } from '../combat/carDamage.js';
 import { groups, GROUP } from '../physics/physicsWorld.js';
 import { makeRng } from '../utils/rng.js';
 
-export const COP_FIRE = { range: 40, acc20: 0.35, minStars: 3, burst: { pistol: [3, 0.3, 1.6], smg: [6, 0.12, 1.9], rifle: [3, 0.25, 1.8] } };
+export const COP_FIRE = { range: 40, planeRange: 170, planeDmg: 0.35, acc20: 0.35, minStars: 3, burst: { pistol: [3, 0.3, 1.6], smg: [6, 0.12, 1.9], rifle: [3, 0.25, 1.8] } };
 const STATIC_ONLY = groups(GROUP.PLAYER, GROUP.STATIC);
 const RIGHT_POLE = new THREE.Vector3(-0.7, -1, -0.35), LEFT_POLE = new THREE.Vector3(0.7, -1, -0.35), Y = new THREE.Vector3(0, 1, 0);
 
 /** Accuracy (hit chance) for distance d and target speed v. */
-export function copAccuracy(d, v = 0) {
+export function copAccuracy(d, v = 0, plane = false) {
+  if (plane) return Math.max(0.05, Math.min(0.6, 0.6 * Math.pow(20 / Math.max(20, d), 0.7))) / (1 + v / 90); // a big thing to aim at
   const base = COP_FIRE.acc20 * Math.pow(20 / Math.max(4, d), 0.8);
   return Math.max(0.04, Math.min(0.65, base)) / (1 + Math.max(0, v) / 7);
 }
@@ -41,8 +42,9 @@ export function createCopGuns({ scene, police, controls, combat, world, physics,
   }
   function playerTarget() {
     const inCar = controls.mode === 'drive' && controls.car;
-    const p = inCar ? controls.car.position : controls.player.position;
-    target.set(p.x, p.y + (inCar ? 0.9 : 1.2), p.z);
+    const plane = controls.plane, p = plane ? plane.pos : inCar ? controls.car.position : controls.player.position;
+    target.set(p.x, p.y + (plane ? plane.cfg.yC : inCar ? 0.9 : 1.2), p.z);
+    if (plane) return { plane, inCar: false, speed: Math.abs(plane.speed) };
     return { inCar, speed: inCar ? Math.abs(controls.car.body.state.speed) : controls.player.state.speed };
   }
 
@@ -54,12 +56,14 @@ export function createCopGuns({ scene, police, controls, combat, world, physics,
     fx.muzzle(from, dir, { light: false, scale: 0.9 });
     const lp = controls.focus(), dl = Math.hypot(from.x - lp.x, from.z - lp.z);
     audio.gunshot(W.sound, Math.pow(Math.max(0, 1 - dl / 140), 1.5));
-    if (rng.next() < copAccuracy(d, tinfo.speed)) {
+    if (rng.next() < copAccuracy(d, tinfo.speed, !!tinfo.plane)) {
       st.hits++;
-      if (tinfo.inCar) { st.carHits++; damageCar(controls.car, COP_DMG[id] * 0.6); fx.impact(target, dir.clone().negate(), 'car'); }
+      if (tinfo.plane) { st.planeHits = (st.planeHits || 0) + 1; tinfo.plane.damage(COP_DMG[id] * COP_FIRE.planeDmg); fx.impact(target, dir.clone().negate(), 'metal'); }
+      else if (tinfo.inCar) { st.carHits++; damageCar(controls.car, COP_DMG[id] * 0.6); fx.impact(target, dir.clone().negate(), 'car'); }
       else combat.damagePlayer(COP_DMG[id], 'bullet');
-      if (rng.next() < 0.5) fx.tracer(from, target);
+      if (tinfo.plane || rng.next() < 0.5) fx.tracer(from, target);
     } else {
+      if (tinfo.plane) { fx.tracer(from, tmp.copy(target).add(new THREE.Vector3((rng.next() - 0.5) * 9, (rng.next() - 0.3) * 7, (rng.next() - 0.5) * 9))); return; }
       // Miss: the round lands somewhere around the player.
       tmp.copy(target).add(new THREE.Vector3((rng.next() - 0.5) * 3, -1.1 - rng.next() * 0.4, (rng.next() - 0.5) * 3));
       dir.subVectors(tmp, from).normalize();
@@ -117,6 +121,7 @@ export function createCopGuns({ scene, police, controls, combat, world, physics,
     update(dt) {
       const stars = world.wanted?.stars || 0;
       const tinfo = playerTarget();
+      const range = tinfo.plane ? COP_FIRE.planeRange : COP_FIRE.range;
       const active = stars >= COP_FIRE.minStars && !police.st.busted && !combat.ko && !world.cutscene?.active;
       // --- officers on foot ---
       let k = 0;
@@ -129,7 +134,7 @@ export function createCopGuns({ scene, police, controls, combat, world, physics,
         st.armed++;
         o.gunAction = null;
         const d = Math.hypot(o.pos.x - target.x, o.pos.z - target.z);
-        const can = active && o.sees && d < COP_FIRE.range && o.state !== 'exit' && o.state !== 'return';
+        const can = active && o.sees && d < range && o.state !== 'exit' && o.state !== 'return';
         o.aimT = can ? 0.6 : Math.max(0, (o.aimT || 0) - dt);
         o.kick = Math.max(0, (o.kick || 0) - dt * 9);
         if (can) { let dy = Math.atan2(target.x - o.pos.x, target.z - o.pos.z) - o.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); o.yaw += dy * Math.min(1, dt * 8); }
@@ -146,7 +151,7 @@ export function createCopGuns({ scene, police, controls, combat, world, physics,
         c.burst = c.burst || { t: 1 + rng.next(), left: 0 };
         const id = stars >= 4 ? 'smg' : 'pistol';
         const d = Math.hypot(c.pos.x - target.x, c.pos.z - target.z);
-        let can = active && c.mode === 'chase' && d < COP_FIRE.range && d > 4;
+        let can = active && (c.mode === 'chase' || tinfo.plane) && d < range && d > 4;
         if (can && c.burst.t <= 0 && c.burst.left <= 0) { tmp.set(c.pos.x, c.pos.y + 1.3, c.pos.z); can = los(tmp, target); c.losOk = can; }
         else if (can) can = c.losOk !== false;
         if (burstTick(c.burst, id, dt, can)) {

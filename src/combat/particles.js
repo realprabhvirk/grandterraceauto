@@ -11,7 +11,7 @@ function pool(scene, geo, mat, n) {
   return { mesh, n, next: 0, p: Array.from({ length: n }, () => ({ life: 0, max: 1, pos: new THREE.Vector3(), vel: new THREE.Vector3(), size: 1, grow: 0, grav: 0 })) };
 }
 
-export function createParticles(scene) {
+export function createParticles(scene, puffs = null) {
   const smoke = pool(scene, new THREE.IcosahedronGeometry(0.35, 0), new THREE.MeshLambertMaterial({ color: '#5d5a57', flatShading: true, transparent: true, opacity: 0.75, depthWrite: false }), 90);
   const spark = pool(scene, new THREE.BoxGeometry(0.05, 0.05, 0.05), new THREE.MeshBasicMaterial({ color: '#ffd27a' }), 80);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), s = new THREE.Vector3();
@@ -36,7 +36,7 @@ export function createParticles(scene) {
   };
   const v = new THREE.Vector3();
   return {
-    smoke(pos, dark = false) { emitIn(smoke, pos, v.set((Math.random() - 0.5) * 0.4, 1.2 + Math.random() * 0.6, (Math.random() - 0.5) * 0.4), 2.2, dark ? 0.7 : 0.5, 1.6, 0.1); },
+    smoke(pos, dark = false) { if (puffs) puffs.smoke(pos, dark); else emitIn(smoke, pos, v.set((Math.random() - 0.5) * 0.4, 1.2 + Math.random() * 0.6, (Math.random() - 0.5) * 0.4), 2.2, dark ? 0.7 : 0.5, 1.6, 0.1); },
     sparks(pos, n = 14) { for (let i = 0; i < n; i++) emitIn(spark, pos, v.set((Math.random() - 0.5) * 5, Math.random() * 4, (Math.random() - 0.5) * 5), 0.5 + Math.random() * 0.4, 1, 0, -9.8); },
     update(dt) { step(smoke, dt); step(spark, dt); },
   };

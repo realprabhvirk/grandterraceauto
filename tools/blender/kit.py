@@ -6,7 +6,7 @@ any paint, shirt or wall colour. Export writes one pack per batch:
   <name>.bin    per mesh: position f32x3, normal i16x4, uv f32x2, surf u8x4, slot u16, index u32
 Coordinates are the game's: +Y up, +Z forward, metres. Triangles are counter-clockwise from outside.
 """
-import bpy, bmesh, json, math, os, struct
+import bpy, bmesh, json, math, os, random, struct
 import numpy as np
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
@@ -365,4 +365,39 @@ def beam(P, a, b, w, h, slot, bevel=0, m=None):
 def add_model(pk, mid, fn, ao=None, levels=3, angle=35, **meta):
     """fn(level) -> Part, for detail levels 0 (close) to 2 (far)."""
     ao = dict(ao=.8, ao_dist=.45, rays=20, ground=0) if ao is None else ao
-    pk.add(mid, [bake(fn(L), angle, **(ao if L == 0 else {**ao, 'rays': 12} if ao and L == 1 else {})) for L in range(levels)], meta)
+    lods = [bake(fn(L), angle, **(ao if L == 0 else {**ao, 'rays': 12} if ao and L == 1 else {})) for L in range(levels)]
+    if any(s.split('@')[0] in ('home', 'office', 'shop') for b in lods for s in b['slots']): meta['rooms'] = True
+    pk.add(mid, lods, meta)
+
+
+_ROOM = random.Random(62)
+def room_seed(n): _ROOM.seed(n)  # the same rooms at every detail level
+def pane(P, x0, x1, y0, y1, z, kind='home', floor=0.0, cells=1, m=None):
+    """Window glass with a room behind it (slots home / office / shop)."""
+    q = Part(); q.add([(x0, y0, z), (x1, y0, z), (x1, y1, z), (x0, y1, z)], [(0, 1, 2, 3)], kind + '@glass', False, sway=_ROOM.randrange(1, 255), uvs=[(0, y0 - floor), (3 * cells, y0 - floor), (3 * cells, y1 - floor), (0, y1 - floor)])
+    return P.merge(q, m)
+
+
+# ---- wings and lettering ---------------------------------------------------------------------------
+def foil(c, t, n):
+    """Closed aerofoil outline, chord c along z (leading edge at z = 0, trailing at -c): list of (z, y)."""
+    up = []
+    for k in range(n + 1):
+        u = (1 - math.cos(math.pi * k / n)) / 2; y = 5 * t * (.2969 * math.sqrt(u) - .126 * u - .3516 * u * u + .2843 * u ** 3 - .1036 * u ** 4); up.append((-u * c, y * c))
+    return up + [(z, -y * .75) for z, y in reversed(up[1:-1])]
+def wing(P, secs, slot, n, tip=True, s=1, vertical=False, m=None):
+    """secs: (span position, y, leading edge z, chord, thickness)."""
+    rows = []
+    for x, y, z, c, t in secs:
+        o = foil(c, t, n); o.append(o[0]); rows.append([(s * x, y + b, z + a) if not vertical else (b, x, z + a) for a, b in o])
+    q = Part(); q.grid(rows, slot, True, (s > 0) != vertical)
+    if tip: q.add(rows[-1][:-1], [tuple(range(len(rows[-1]) - 1)) if (s > 0) == (not vertical) else tuple(reversed(range(len(rows[-1]) - 1)))], slot if isinstance(slot, str) else slot(len(rows) - 2, 0), False)
+    return P.merge(q, m)
+def letters(txt, size):
+    """Flat text as triangles in (x, y), centred on x, cut into strips so it can follow a curved skin."""
+    cu = bpy.data.curves.new('t', 'FONT'); cu.body = txt; cu.size = size; cu.align_x = 'CENTER'; cu.offset = size * .018; cu.resolution_u = 3
+    ob = bpy.data.objects.new('t', cu); bpy.context.collection.objects.link(ob); me = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh()
+    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.triangulate(bm, faces=bm.faces)
+    for k in range(1, 6): bmesh.ops.bisect_plane(bm, geom=list(bm.verts) + list(bm.edges) + list(bm.faces), plane_co=(0, size * .72 * k / 6, 0), plane_no=(0, 1, 0))
+    bmesh.ops.triangulate(bm, faces=bm.faces); bm.verts.index_update(); V = [v.co[:2] for v in bm.verts]; F = [tuple(v.index for v in f.verts) if f.normal.z > 0 else tuple(reversed([v.index for v in f.verts])) for f in bm.faces]
+    bm.free(); bpy.data.objects.remove(ob); return V, F

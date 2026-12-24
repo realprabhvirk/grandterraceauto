@@ -22,6 +22,7 @@ import { buildNorthgate } from '../districts/northgate.js';
 import { buildIndustrial } from '../districts/industrial.js';
 import { buildAirport } from '../airport/airport.js';
 
+import { VIEW } from '../render/viewRange.js';
 const HIDE = 260;
 const CAR_TYPES_PARKED = ['hatch', 'sedan', 'suv', 'hatch', 'ute', 'sedan'];
 const PAINTS = ['#8a4f3a', '#d8d2c4', '#46566b', '#9aa37a', '#5c5f66', '#b98a4a', '#7c2f2f', '#2f4f6b', '#e9e6dc'];
@@ -71,7 +72,7 @@ export function buildTown(scene, { network, layout, plan, terrain, wattleSite })
     /** Per frame: chunk visibility + interiors/doors. ctx = { focus } */
     update(dt, ctx) {
       const f = ctx.focus;
-      for (const c of out.chunks) c.group.visible = Math.hypot(f.x - c.x, f.z - c.z) < HIDE + c.r;
+      for (const c of out.chunks) c.group.visible = Math.hypot(f.x - c.x, f.z - c.z) < HIDE * VIEW.k + c.r;
       for (const u of out.updaters) u(dt, ctx);
     },
   };

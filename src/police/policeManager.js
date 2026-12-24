@@ -86,7 +86,7 @@ export function createPolice({ scene, physics, world, traffic, vehicles, control
     return out;
   }
 
-  const playerPos = () => { const p = controls.mode === 'drive' && controls.car ? controls.car.position : controls.player.position; return { x: p.x, y: p.y, z: p.z }; };
+  const playerPos = () => { const p = controls.at; return { x: p.x, y: p.y, z: p.z }; };
   const inView = (x, z) => { const d = new THREE.Vector3(x - camera.position.x, 0, z - camera.position.z), f = new THREE.Vector3(); camera.getWorldDirection(f); f.y = 0; return d.normalize().dot(f.normalize()) > 0.35; };
 
   function spawnOne(target) {
@@ -265,6 +265,13 @@ export function createPolice({ scene, physics, world, traffic, vehicles, control
       }
       return;
     }
+    const plane = controls.plane;
+    if (plane) { // standing still on the ground with a patrol car beside it: they pull you out of the cockpit
+      const reach = plane.cfg.fus[5] + ARREST.carNear + 4, near = plane.agl < 2 && Math.abs(plane.speed) < ARREST.carStopSpeed && cars.find((c) => !c.dead && Math.hypot(c.pos.x - target.x, c.pos.z - target.z) < reach);
+      st.stopT = near ? st.stopT + dt : 0;
+      if (st.stopT > ARREST.carHold * 1.6 && controls.leavePlane()) { st.stopT = 0; bust(foot.spawn(near)); }
+      return;
+    }
     if (controls.mode !== 'walk') return;
     st.stopT = 0;
     // On foot: stopped patrol cars within 30 m deploy an officer each (2 at 3+ stars).
@@ -328,7 +335,7 @@ export function createPolice({ scene, physics, world, traffic, vehicles, control
         const dx = target.x - c.pos.x, dz = target.z - c.pos.z, d = Math.hypot(dx, dz);
         nearest = Math.min(nearest, d);
         const clear = los({ x: c.pos.x, y: c.pos.y + 1.3, z: c.pos.z }, d, dx, dz);
-        if (clear && d < 120) seen = true;
+        if (clear && d < (controls.plane ? 200 : 120)) seen = true;
         if (!stars) continue;
         if (c.mode !== 'chase' && clear && d < 40) c.mode = 'chase';
         else if (c.mode === 'chase' && (!clear || d > 55 || c.blockedT > 2) && c.recoverT <= 0) { reattach(c); c.route = tl ? routeTo(c.lane, tl.lane) : []; }
@@ -338,7 +345,7 @@ export function createPolice({ scene, physics, world, traffic, vehicles, control
       for (const o of foot.alive) {
         const dx = target.x - o.pos.x, dz = target.z - o.pos.z, d = Math.hypot(dx, dz);
         nearest = Math.min(nearest, d);
-        if (d < 80 && los({ x: o.pos.x, y: o.pos.y + 1.6, z: o.pos.z }, d, dx, dz)) { seen = true; o.sees = true; } else o.sees = false;
+        if (d < (controls.plane ? 170 : 80) && los({ x: o.pos.x, y: o.pos.y + 1.6, z: o.pos.z }, d, dx, dz)) { seen = true; o.sees = true; } else o.sees = false;
       }
       st.seen = seen; st.nearest = nearest;
       if (seen || !st.lastSeen) st.lastSeen = { ...target };
@@ -358,7 +365,8 @@ export function createPolice({ scene, physics, world, traffic, vehicles, control
         c.update(dt, { ...ctxBase, obstacles });
       }
       wheels.instanceMatrix.needsUpdate = true;
-      wanted.update(dt, { seen, nearest });
+      const radar = world.radar; // aircraft in the sky are followed on radar and by the army
+      wanted.update(dt, { seen: seen || !!radar?.seen, nearest: Math.min(nearest, radar?.nearest ?? Infinity) });
       arrests(dt, stars, target);
       foot.update(dt, { target });
       st.bustT = st.stopT;

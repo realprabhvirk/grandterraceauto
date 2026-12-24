@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { modelGeometry, setLod, modelMeta } from '../art/assets.js';
 import { MAT } from '../art/materials.js';
 import { SCATTER } from './scatterConfig.js';
+import { VIEW } from '../render/viewRange.js';
 
 const sets = [], shared = new Map();
 const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _c = new THREE.Color();
@@ -97,6 +98,13 @@ function meshes(set) {
   return e;
 }
 
+/** Build one mesh for every kind of material in use, so its shader can be compiled while loading. */
+export function warmScatter(scene) {
+  if (!parent) { parent = new THREE.Group(); parent.name = 'scatter'; scene.add(parent); }
+  const done = new Set();
+  for (const s of sets) { const k = `${s.material.uuid}|${!!s.tintsB}|${!!modelMeta(s.id).rooms}`; if (s.count && !done.has(k)) { done.add(k); meshes(s); } }
+}
+
 const last = { p: new THREE.Vector3(1e9, 0, 0), d: new THREE.Vector3(), fov: 0 }, _d = new THREE.Vector3();
 let ticks = 0;
 /** Refill the instance lists when the view has moved enough to matter (or something was moved). */
@@ -114,14 +122,14 @@ export function updateScatter(scene, camera) {
   const pl = _f.planes;
   for (const s of sets) {
     if (!s.count || !s.visible || (s.group && !shown(s.group))) continue;
-    const e = meshes(s), v = s.view, M = s.matrices, white = _c.set('#ffffff');
+    const e = meshes(s), v = s.view, far = v.far * VIEW.k, M = s.matrices, white = _c.set('#ffffff');
     s.bounds ??= boundsOf(s, e);
-    if ((s.bounds.center.distanceTo(_cp) - s.bounds.radius) * zoom > v.far) continue;
+    if ((s.bounds.center.distanceTo(_cp) - s.bounds.radius) * zoom > far) continue;
     for (let i = 0; i < s.count; i++) {
       const a = M[i].elements, sx = Math.hypot(a[0], a[1], a[2]);
       if (sx < 1e-4) continue;
       const x = a[12], y = a[13] + e.c.y * sx, z = a[14], flat = Math.hypot(x - _cp.x, y - _cp.y, z - _cp.z), d = flat * zoom;
-      if (d > v.far) continue;
+      if (d > far) continue;
       const r = e.r * sx + 1.5;
       // Behind the camera only matters while its shadow can still fall into view.
       if (flat > r + SCATTER.shadowKeep) { let seen = true; for (let k = 0; k < 6 && seen; k++) if (k !== 4 && pl[k].normal.x * x + pl[k].normal.y * y + pl[k].normal.z * z + pl[k].constant < -r - 4) seen = false; if (!seen) continue; }

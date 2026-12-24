@@ -46,7 +46,11 @@ export function naturalHeight(x, z) {
   // as a valley, not a cliff. Inside the suburb this is exactly the original +-220 rule.
   const out = (b, m) => Math.max(b.x0 - m - x, x - b.x1 - m, b.z0 - m - z, z - b.z1 - m);
   const d = Math.min(Math.max(Math.abs(x), Math.abs(z)) - 220, out(LINK, 0), out(TOWN, 20), out({ x0: BEACH.x0 - 10, x1: BEACH.x1 + 10, z0: 40, z1: 400 }, 0), out(NORTHGATE, 20), out(AP.site, 20));
-  if (d > 0) h += (d / 80) ** 2 * 28;
+  if (d > 0) { // Rises quickly at first, then rounds off into wooded hills instead of a straight-sided mountain
+    const up = (d / 80) ** 2 * 28, w = smoothstep(20, 90, up);
+    h += up <= 34 ? up : 34 + 46 * (1 - Math.exp(-(up - 34) / 46));
+    h += w * (16 * fbm(x / 150 - 6.2, z / 150 + 2.9, 4, 41) + 4 * fbm(x / 38, z / 38, 2, 42));
+  }
   // The town itself is graded flat.
   const dx = Math.max(TOWN.x0 - x, 0, x - TOWN.x1), dz = Math.max(TOWN.z0 - z, 0, z - TOWN.z1);
   const w = 1 - smoothstep(0, TOWN.margin, Math.hypot(dx, dz));

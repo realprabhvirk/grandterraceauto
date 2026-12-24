@@ -5,11 +5,13 @@
 // pulls in when blocked.
 import * as THREE from 'three';
 import { createCharacter } from './character.js';
+import { FLIGHT } from '../flight/flightConfig.js';
 import { G_PLAYER, groups, GROUP } from '../physics/physicsWorld.js';
 
 export const RADIUS = 0.32, HALF = 0.55; // capsule: total height 2*(HALF+RADIUS) = 1.74 m
 const WALK = 4.2, RUN = 7.6, CROUCH = 1.9, ACCEL = 9, JUMP = 5.4, GRAVITY = -18;
 const CAM = { dist: 4.6, min: 1.8, max: 8, height: 1.55, crouchHeight: 1.05, pitchMin: -0.35, pitchMax: 1.2 };
+const CHUTE = { sink: FLIGHT.chuteSink, drift: FLIGHT.chuteDrift };
 const EMOTES = { Digit1: 'wave', Digit2: 'dance', Digit3: 'sit', Digit4: 'point' }; // hold G + 1-4
 export const FP_FOV = { min: 60, max: 100, def: 75 };
 
@@ -57,6 +59,7 @@ export function createThirdPerson({ physics, scene, spawn }) {
     bob: 0,
     fpFov: FP_FOV.def,
     lockT: 0,               // stumble / cutscene: ignore movement input
+    chute: null,            // { t, open } while falling after leaving an aircraft
     aim: null,              // set by the weapons: { on } (over-the-shoulder / ADS)
   };
   const pos = new THREE.Vector3();
@@ -116,7 +119,7 @@ export function createThirdPerson({ physics, scene, spawn }) {
     teleport(p, yaw) {
       body.setTranslation({ x: p.x, y: p.y + HALF + RADIUS + 0.03, z: p.z }, true);
       body.setNextKinematicTranslation({ x: p.x, y: p.y + HALF + RADIUS + 0.03, z: p.z });
-      state.facing = yaw; state.yaw = yaw; state.vy = -1; state.grounded = true;
+      state.facing = yaw; state.yaw = yaw; state.vy = -1; state.grounded = true; state.moved = true; // no fall height is carried across
       hasPrev = false;
       syncVisual();
       pos.set(p.x, p.y, p.z);
@@ -147,7 +150,7 @@ export function createThirdPerson({ physics, scene, spawn }) {
       const top = (!moving || state.action ? 0 : state.crouch ? CROUCH : run ? RUN : WALK) * (aiming ? 0.55 : 1); // aiming slows you down
       // Smooth acceleration toward the target velocity.
       const tv = move.clone().multiplyScalar(top);
-      state.vel.lerp(tv, Math.min(1, dt * ACCEL));
+      if (!state.chute) state.vel.lerp(tv, Math.min(1, dt * ACCEL));
       state.speed = Math.hypot(state.vel.x, state.vel.z);
       if (state.firstPerson) {
         state.facing = state.yaw; // first person: body always faces where you look
@@ -155,13 +158,21 @@ export function createThirdPerson({ physics, scene, spawn }) {
         // Armed + aiming / firing: face where the camera looks.
         let d = state.yaw - state.facing; d = Math.atan2(Math.sin(d), Math.cos(d));
         state.facing += d * Math.min(1, dt * 16);
-      } else if (moving) {
+      } else if (moving && !state.chute) {
         const target = Math.atan2(move.x, move.z);
         let d = target - state.facing;
         d = Math.atan2(Math.sin(d), Math.cos(d));
         state.facing += d * Math.min(1, dt * 12);
       }
-      if (state.grounded) {
+      if (state.chute) {
+        // Out of an aeroplane: keep its speed at first, then hang under the canopy and steer it.
+        const c = state.chute; c.t += dt; c.open = Math.max(0, Math.min(1, (c.t - c.delay) / 1.1));
+        state.vel.x += (Math.sin(state.yaw) * CHUTE.drift * (moving ? 1 : 0.6) - state.vel.x) * Math.min(1, dt * (0.15 + c.open * 1.1));
+        state.vel.z += (Math.cos(state.yaw) * CHUTE.drift * (moving ? 1 : 0.6) - state.vel.z) * Math.min(1, dt * (0.15 + c.open * 1.1));
+        let d = state.yaw - state.facing; d = Math.atan2(Math.sin(d), Math.cos(d)); state.facing += d * Math.min(1, dt * 1.6);
+        state.vy += GRAVITY * 0.6 * (1 - c.open) * dt; if (state.vy < -CHUTE.sink) state.vy += (-CHUTE.sink - state.vy) * Math.min(1, dt * 2.4 * c.open); state.vy = Math.max(state.vy, -54);
+        if (state.grounded) state.chute = null;
+      } else if (state.grounded) {
         state.vy = -1;
         if (jump && !state.crouch) { state.vy = JUMP; state.grounded = false; }
       } else {
@@ -213,6 +224,7 @@ export function createThirdPerson({ physics, scene, spawn }) {
       state.dist = THREE.MathUtils.clamp(state.dist + input.wheel() * 0.6, CAM.min, CAM.max);
       setFov(camera, state.aim?.on ? 52 : 60, dt);
       cameraPose(camera.position, camTarget);
+      if (state.jolt > 0.01) { state.jolt *= Math.exp(-dt * 4); camera.position.x += (Math.random() - 0.5) * state.jolt * 0.35; camera.position.y += (Math.random() - 0.5) * state.jolt * 0.3; }
       camera.lookAt(camTarget);
     },
   };

@@ -12,6 +12,7 @@ import { PALETTE } from '../art/palette.js';
 import { plantTree } from '../world/plants.js';
 import { place } from '../world/scatter.js';
 import { modelGeometry } from '../art/assets.js';
+import { MAT } from '../art/materials.js';
 import { SurfaceMaterial } from '../art/surfaceMaterial.js';
 
 export const PIER = { x: 800, z0: BEACH.prom - 1, z1: 205, w: 5.2, y: TOWN.h };
@@ -137,10 +138,10 @@ export function buildBeach({ parent, atlas, rng: seed }) {
 
   // ---- Water: one plane with cheap vertex waves (CPU, every other frame) + a foam line ---------
   {
-    const W = 760, D = 360, nx = 64, nz = 30;
+    const W = 760, D = 192, nx = 64, nz = 16; // meets the open sea (world/farLand.js) at the map edge
     const geo = new THREE.PlaneGeometry(W, D, nx, nz).rotateX(-Math.PI / 2).translate((BEACH.x0 + BEACH.x1) / 2, WATER_Y, 108 + D / 2);
     const base = geo.attributes.position.array.slice();
-    const mat = new THREE.MeshLambertMaterial({ color: '#3f8fb0', transparent: true, opacity: 0.86, flatShading: true });
+    const mat = MAT.sea;
     const water = new THREE.Mesh(geo, mat);
     water.name = 'beach-water';
     water.receiveShadow = true;

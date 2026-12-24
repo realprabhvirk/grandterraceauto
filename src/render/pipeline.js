@@ -228,6 +228,14 @@ export function createPipeline(renderer, { sun, lighting } = {}) {
       draw(M.final, null);
       renderer.shadowMap.autoUpdate = shadowAuto; renderer.autoClear = clear;
     },
+    /** Compile every shader the scene can need before the first frame, so nothing stutters the first time it comes into view. */
+    async warm(scene, camera) {
+      const L = V.levels[st.level]; if (L.post) allocate();
+      renderer.setRenderTarget(L.post ? main : null);
+      const wait = renderer.compileAsync(scene, camera);
+      renderer.setRenderTarget(null);
+      await wait;
+    },
     dispose: free,
   };
   return api;

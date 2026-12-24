@@ -365,7 +365,7 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
       ped.ch.animate({ dt: ped.animAcc, speed, grounded: true, crouch: false, action, steer: 0 });
       ped.animAcc = 0;
     }
-    ped.dog?.update(dt, { x: ped.pos.x, y: ped.pos.y, z: ped.pos.z, yaw: ped.yaw, speed, hand: ped.ch.bones.rElbow, visible: true });
+    ped.dog?.update(dt, { x: ped.pos.x, y: ped.pos.y, z: ped.pos.z, yaw: ped.yaw, speed, hand: ped.ch.bones.rElbow, visible: true, near: dist < 18 });
   }
 
   return {

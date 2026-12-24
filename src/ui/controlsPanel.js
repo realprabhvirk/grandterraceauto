@@ -16,6 +16,12 @@ const PAGES = {
     ${k('Space')}handbrake ${k('Shift')}boost ${k('H')}horn ${k('L')}lights<br>
     ${k('B')}look behind ${k('R')}flip upright ${k('F')}get out ${k('C')}camera<br>
     ${k('Y')}siren ${k('N')}day / night ${k('M')}mute ${k('?')}hide<br>${music}`,
+  pilot: `<b>Flying</b><br>
+    ${k('W S')}power up / down, brake ${k('Shift')}afterburner (jet)<br>
+    ${k('mouse')}or ${k('← ↑ ↓ →')}steer: up lifts the nose ${k('A D')}roll ${k('Q E')}rudder<br>
+    ${k('G')}wheels ${k('I')}swap up / down ${k('C')}camera ${k('B')}look behind ${k('V')}look around<br>
+    ${k('F')}get out, or bail out in the air ${k('N')}day / night ${k('?')}hide<br>
+    Jet: ${k('left click')}cannon ${k('right click')}missile ${k('X')}flares`,
   fly: `<b>Debug fly</b><br>
     ${k('WASD')}fly ${k('Space/E')}up ${k('Ctrl/Q')}down ${k('Shift')}fast<br>
     ${k('1-7')}camera presets ${k('F2')}back ${k('F4')}colliders<br>${music}`,

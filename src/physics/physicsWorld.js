@@ -7,11 +7,12 @@ import { MAP } from '../world/terrain.js';
 const STEP = 1 / 60;
 
 // Interaction groups: 16-bit membership << 16 | 16-bit filter.
-export const GROUP = { STATIC: 0x1, CAR: 0x2, PLAYER: 0x4, NPC: 0x8 };
+export const GROUP = { STATIC: 0x1, CAR: 0x2, PLAYER: 0x4, NPC: 0x8, AIR: 0x10 }; // AIR = aircraft the physics engine moves (flight/)
 export const groups = (member, filter) => ((member & 0xffff) << 16) | (filter & 0xffff);
-export const G_STATIC = groups(GROUP.STATIC, GROUP.CAR | GROUP.PLAYER);
-export const G_CAR = groups(GROUP.CAR, GROUP.STATIC | GROUP.CAR | GROUP.PLAYER | GROUP.NPC);
-export const G_PLAYER = groups(GROUP.PLAYER, GROUP.STATIC | GROUP.CAR | GROUP.NPC);
+export const G_STATIC = groups(GROUP.STATIC, GROUP.CAR | GROUP.PLAYER | GROUP.AIR);
+export const G_CAR = groups(GROUP.CAR, GROUP.STATIC | GROUP.CAR | GROUP.PLAYER | GROUP.NPC | GROUP.AIR);
+export const G_PLAYER = groups(GROUP.PLAYER, GROUP.STATIC | GROUP.CAR | GROUP.NPC | GROUP.AIR);
+export const G_AIR = groups(GROUP.AIR, GROUP.STATIC | GROUP.CAR | GROUP.PLAYER | GROUP.AIR);
 export const G_NPC = groups(GROUP.NPC, GROUP.PLAYER | GROUP.CAR);
 
 export function createPhysics(world) {
@@ -53,7 +54,7 @@ export function createPhysics(world) {
   const wx0 = MAP.x0 + 40, wx1 = MAP.x1 - 40, wz0 = MAP.z0 + 40, wz1 = MAP.z1 - 40;
   const mx = (wx0 + wx1) / 2, mz = (wz0 + wz1) / 2, hx2 = (wx1 - wx0) / 2, hz2 = (wz1 - wz0) / 2;
   for (const [x, z, hx, hz] of [[wx1, mz, 1, hz2], [wx0, mz, 1, hz2], [mx, wz1, hx2, 1], [mx, wz0, hx2, 1]]) {
-    add(RAPIER.ColliderDesc.cuboid(hx, 60, hz).setTranslation(x, 30, z), 'boundary');
+    add(RAPIER.ColliderDesc.cuboid(hx, 60, hz).setTranslation(x, 30, z), 'boundary').setCollisionGroups(groups(GROUP.STATIC, GROUP.CAR | GROUP.PLAYER)); // aircraft fly over it
   }
 
   let acc = 0, lastSteps = 0;

@@ -49,7 +49,8 @@ export function createControls({ camera, dom, physics, scene, world, spawn, ligh
   const settings = createSettingsPanel(audio, pipeline);
   const ch = player.character;
 
-  let mode = startMode;            // 'walk' | 'drive' | 'fly' | 'enter' | 'exit'
+  let mode = startMode;            // 'walk' | 'drive' | 'fly' | 'enter' | 'exit' | 'board' | 'pilot'
+  let pilot = null;                // flight/pilot.js
   let flyReturn = 'walk';
   let car = null;                  // car being entered / driven / left
   let trans = null;                // transition state
@@ -176,6 +177,16 @@ export function createControls({ camera, dom, physics, scene, world, spawn, ligh
     get lastExit() { return lastExit; },
     /** Current camera: third/first on foot, chase/cabin/cinematic in a car, else the mode. */
     get cameraMode() { return mode === 'walk' ? footCam : mode === 'drive' ? carCam : mode; },
+    /** Where the player really is, whatever they are in and wherever the camera is. */
+    get at() { return pilot?.b && mode !== 'walk' ? pilot.b.pos : car && mode !== 'walk' ? car.position : player.position; },
+    get plane() { return pilot?.b && mode !== 'walk' ? pilot.b : null; },
+    setPilot(p) { pilot = p; },
+    /** Pulled out by the police (only works on the ground). */
+    leavePlane: () => !!pilot?.b && pilot.b.agl < 2 && pilot.leave(true),
+    beginPilot() { captureCamera(); player.setEnabled(false); mode = 'board'; applyCam(); setNear(0.25); player.character.mesh.visible = true; panel.setPage('pilot'); },
+    endPilot(pos, yaw) { ch.root.rotation.set(0, yaw, 0); player.teleport(pos, yaw); player.setEnabled(true); player.state.pull = null; mode = 'walk'; chase.restoreFov(); applyCam(); player.character.mesh.visible = footCam !== 'first'; panel.setPage('walk'); },
+    /** Knock the camera about (blasts, crashes). */
+    shake(a) { if (a <= 0) return; chase.shake(Math.min(1.5, a)); pilot?.shake(a); if (mode === 'walk') player.state.jolt = Math.max(player.state.jolt || 0, a); },
     cabin, cinematic, hooks, registerTraffic, registerProp,
     /** Get into a car (used by carjacking). */
     enterCar(c) { beginEnter(c); },
@@ -191,8 +202,8 @@ export function createControls({ camera, dom, physics, scene, world, spawn, ligh
     update(dt) {
       // ---- global keys ----
       if (input.pressed('F2')) {
-        if (mode === 'fly') { mode = flyReturn; panel.setPage(mode === 'drive' ? 'drive' : 'walk'); if (mode === 'drive') vehicles.setActive(car); }
-        else if (mode === 'walk' || mode === 'drive') {
+        if (mode === 'fly') { mode = flyReturn; panel.setPage(mode === 'drive' ? 'drive' : mode === 'pilot' ? 'pilot' : 'walk'); if (mode === 'drive') vehicles.setActive(car); }
+        else if (mode === 'walk' || mode === 'drive' || mode === 'pilot') {
           flyReturn = mode; mode = 'fly'; fly.syncFromCamera(); panel.setPage('fly');
           if (flyReturn === 'drive') vehicles.setActive(null);
         }
@@ -204,6 +215,7 @@ export function createControls({ camera, dom, physics, scene, world, spawn, ligh
         if (car && (mode === 'drive' || mode === 'enter')) car.setLights(night);
       }
       if (input.pressed('Help') || (mode === 'walk' && input.pressed('KeyH'))) panel.toggle();
+      if (input.pressed('KeyC') && mode === 'pilot') pilot.cycle();
       if (input.pressed('KeyC') && (mode === 'walk' || mode === 'drive')) {
         if (mode === 'walk') footCam = FOOT_CAMS[(FOOT_CAMS.indexOf(footCam) + 1) % FOOT_CAMS.length];
         else carCam = CAR_CAMS[(CAR_CAMS.indexOf(carCam) + 1) % CAR_CAMS.length];
@@ -217,13 +229,14 @@ export function createControls({ camera, dom, physics, scene, world, spawn, ligh
       if (mode === 'walk') {
         player.update(dt, input, camera, true);
         const target = interact.update(player.position, 'walk');
-        if (target?.prop || (target?.car && !target.car.hero && !target.car.unlocked)) {
+        if (target?.prop || target?.hold?.() || (target?.car && !target.car.hero && !target.car.unlocked)) {
           // Break-in: hold F for 1.2 s.
           if (input.down('KeyF')) {
             breakT += dt;
             prompt.show('F', `Breaking in... ${Math.min(100, Math.floor((breakT / 1.2) * 100))}%`);
             if (breakT >= 1.2) {
               breakT = 0;
+              if (target.onHold) { prompt.hide(); target.onHold(); return; }
               const c = target.prop ? hooks.onPropSteal?.(target.prop) : target.car;
               if (c) { c.unlocked = c.stolen = true; hooks.onTheft?.(c); beginEnter(c); }
             }
@@ -242,6 +255,10 @@ export function createControls({ camera, dom, physics, scene, world, spawn, ligh
         else chase.update(dt, car, input);
         player.update(dt, input, camera, false, { steer: car.body.steer / car.cfg.steer });
         if (input.pressed('KeyF')) beginExit();
+      } else if (mode === 'board') {
+        if (pilot.board(dt)) { mode = 'pilot'; pilot.seated(); }
+      } else if (mode === 'pilot') {
+        pilot.update(dt, input);
       } else if (mode === 'fly') {
         PRESET_NAMES.forEach((name, i) => {
           if (input.pressed(`Digit${i + 1}`)) {
@@ -346,11 +363,13 @@ export function createControls({ camera, dom, physics, scene, world, spawn, ligh
     /** Where the shadow camera should centre. */
     focus() {
       if (mode === 'fly') return camera.position;
+      if (pilot?.b && mode !== 'walk') return pilot.b.pos;
       if (car && mode !== 'walk') { const p = car.position; return tmp.set(p.x, p.y, p.z); }
       return player.position;
     },
     debugText() {
       const p = this.focus();
+      if (mode === 'pilot') { const b = pilot.b; return `mode pilot ${b.type}\npos ${p.x.toFixed(1)} ${p.y.toFixed(1)} ${p.z.toFixed(1)}\n${(b.speed * 3.6).toFixed(0)} km/h  load ${b.o.load.toFixed(1)}`; }
       const extra = car && mode === 'drive' ? `\ncar ${car.cfg.label} ${(car.body.state.speed * 3.6).toFixed(0)} km/h` : '';
       return `mode ${mode}\npos ${p.x.toFixed(1)} ${p.y.toFixed(1)} ${p.z.toFixed(1)}${extra}`;
     },
@@ -359,6 +378,7 @@ export function createControls({ camera, dom, physics, scene, world, spawn, ligh
       if (car) { car.driver = null; vehicles.setActive(null); }
       if (ch.root.parent !== scene) scene.add(ch.root);
       ch.root.rotation.set(0, yaw, 0);
+      pilot?.drop(); player.state.chute = null; ch.root.visible = true;
       trans = null; car = null; mode = 'walk';
       player.teleport(pos, yaw);
       player.setEnabled(true);

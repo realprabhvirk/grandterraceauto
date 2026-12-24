@@ -37,9 +37,10 @@ export function buildDog(rng) {
   return {
     group, leash,
     /** Place beside/ahead of the owner and animate. hand: owner's hand bone (Object3D). */
-    update(dt, { x, y, z, yaw, speed, hand, visible }) {
+    update(dt, { x, y, z, yaw, speed, hand, visible, near = true }) {
       group.visible = leash.visible = visible;
       if (!visible) return;
+      for (const l of legs) l.castShadow = near; tail.castShadow = near; // further away the body's shadow is all you see
       const fx = Math.sin(yaw), fz = Math.cos(yaw);
       const tx = x + fx * 1.25 - fz * 0.45, tz = z + fz * 1.25 + fx * 0.45;
       group.position.x += (tx - group.position.x) * Math.min(1, dt * 6);

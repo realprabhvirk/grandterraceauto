@@ -12,7 +12,7 @@ export const KO_TIME = 4.5;
 export function createCombat({ controls, vehicles, traffic, peds, breakables, particles, audio, wallet, hud, spawns, world, cutscene = null }) {
   const st = { hp: 100, lastHit: -999, t: 0, ko: false, koT: 0, airTop: null, hitCd: 0, burn: null, blocked: 0 };
   /** In (or getting into / out of) any vehicle: the car soaks all damage, never the player. */
-  const inVehicle = () => controls.mode === 'drive' || controls.mode === 'enter' || controls.mode === 'exit';
+  const inVehicle = () => controls.mode === 'drive' || controls.mode === 'enter' || controls.mode === 'exit' || controls.mode === 'pilot' || controls.mode === 'board';
   const listeners = {};
   const emit = (e, d) => (listeners[e] || []).forEach((f) => f(d));
   const allCars = () => [...vehicles.cars, ...traffic.cars, ...(world.police ? world.police.cars : [])];
@@ -88,6 +88,8 @@ export function createCombat({ controls, vehicles, traffic, peds, breakables, pa
     lastDamageText() { const e = damageLog[damageLog.length - 1]; return e ? `DMG ${e.dmg}% ${e.tag} n=(${e.normal.join(',')}) at ${e.kmh} km/h` : 'DMG none'; },
     get state() { return st; },
     damagePlayer, respawn, restoreHeroCar, damageCar,
+    /** Out cold whatever the health was (plane crash). */
+    knockOut() { if (!st.ko) { st.hp = 0; st.lastHit = st.t; knockOut(); } },
     on(e, f) { (listeners[e] = listeners[e] || []).push(f); },
     emit,
     setHp(v) { st.hp = v; },
@@ -177,7 +179,9 @@ export function createCombat({ controls, vehicles, traffic, peds, breakables, pa
       // --- On foot: falls and being hit by moving cars -----------------------------------------
       if (mode === 'walk') {
         const pl = controls.player, ps = pl.state, pos = pl.position;
-        if (!ps.grounded) st.airTop = Math.max(st.airTop ?? pos.y, pos.y);
+        if (ps.moved) { ps.moved = false; st.airTop = null; }
+        if (!ps.grounded && ps.chute?.open > 0.5) st.airTop = pos.y; // hanging under a parachute
+        else if (!ps.grounded) st.airTop = Math.max(st.airTop ?? pos.y, pos.y);
         else if (st.airTop != null) { const drop = st.airTop - pos.y; st.airTop = null; if (drop > 4) damagePlayer((drop - 4) * 12, 'fall'); }
         if (st.hitCd <= 0) {
           for (const c of allCars()) {
