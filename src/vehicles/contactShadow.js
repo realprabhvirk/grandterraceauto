@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 
 export const CONTACT = { far: 95, opacity: 0.88, lift: 0.035, grow: 0.3 };
-const list = [], cap = 160;
+const list = [], sources = [], cap = 160;
 let mesh = null;
 const _m = new THREE.Matrix4(), _l = new THREE.Matrix4(), _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3();
 
@@ -22,6 +22,9 @@ function patchTexture() {
 /** obj: Object3D on the ground; hw/hl half width and length (m); zc centre along its length; ok(): false while airborne. */
 export function registerContact(obj, hw, hl, zc = 0, ok = null) { list.push({ obj, hw: hw + CONTACT.grow, hl: hl + CONTACT.grow, zc, ok }); }
 
+/** fn(add(matrix, half width, half length), eye): for instanced things that have no Object3D of their own. */
+export function registerContactSource(fn) { sources.push(fn); }
+
 export function updateContacts(scene, eye) {
   if (!mesh) {
     const mat = new THREE.MeshBasicMaterial({ color: '#000000', map: patchTexture(), transparent: true, opacity: CONTACT.opacity, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 });
@@ -38,6 +41,7 @@ export function updateContacts(scene, eye) {
     _l.compose(_p.set(0, CONTACT.lift, c.zc), _q.identity(), _s.set(c.hw, 1, c.hl));
     mesh.setMatrixAt(mesh.count++, _m.multiplyMatrices(c.obj.matrixWorld, _l));
   }
+  for (const fn of sources) fn(addContact, eye);
   return mesh;
 }
 /** Parked prop cars have a fixed matrix instead of an object. */

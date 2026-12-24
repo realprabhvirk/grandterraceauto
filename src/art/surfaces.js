@@ -45,7 +45,7 @@ const P = PALETTE, T = P.town, H = P.hero, I = P.interior;
 
 // --- Ground ---------------------------------------------------------------------------------------
 put('grass', P.ground.grass, P.ground.grassDry, P.ground.grassDark, P.ground.lawn, P.ground.verge, T.grassPark, H.lawn, H.lawnStripe, '#4f9a3a', '#5aa844', '#6f9a4a');
-put('soil', P.ground.soil, P.ground.bank);
+put('soil', P.ground.bank); // P.ground.soil shares its hex with a timber below: ask for on(P.ground.soil, 'soil')
 put('leaflitter', P.ground.mulch, H.mulch);
 put('sand', '#e6d3a3', '#bfa877');
 put('gravel', T.gravel, H.driveway, '#7d7a72');

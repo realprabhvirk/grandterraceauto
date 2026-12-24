@@ -6,6 +6,7 @@ import { makeRng } from '../utils/rng.js';
 import { ANIMALS as C } from './animalConfig.js';
 import { animalInstances } from './animalModels.js';
 import { setLod } from '../art/assets.js';
+import { registerContactSource } from '../vehicles/contactShadow.js';
 
 const PLAYER_ONLY=groups(GROUP.NPC,GROUP.PLAYER);
 
@@ -51,10 +52,12 @@ export function createFarmAnimals({physics,world}){
         a.body=pw.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(a.pos.x,a.pos.y,a.pos.z));
         a.collider=pw.createCollider(R.ColliderDesc.cuboid(cfg.w*s/2,cfg.h*s/2,cfg.l*s/2).setTranslation(0,cfg.hitY*s,0).setCollisionGroups(PLAYER_ONLY),a.body);physics.tag(a.collider,'animal',a.id);a.body.setEnabled(false);
         a.next={x:a.pos.x,y:a.pos.y,z:a.pos.z};a.rotation={x:0,y:Math.sin(a.yaw/2),z:0,w:Math.cos(a.yaw/2)};
-        const coats=spec.kind==='dog'?P.npc.hairs:spec.kind==='sheep'?[P.house.frameLight,P.walls[0]]:[P.house.frameLight,P.walls[2],P.ground.grassDry];colour.set(r.pick(coats));batch.body.setColorAt(i,colour);for(let k=0;k<4;k++)batch.legs.setColorAt(i*4+k,colour);list.push(a);batch.list.push(a);
+        const coats=spec.kind==='dog'?P.npc.hairs:spec.kind==='sheep'?[P.house.frameLight,P.walls[0]]:[P.house.frameLight,P.walls[2],P.ground.grassDry];colour.set(r.pick(coats));batch.body.setColorAt(i,colour);for(let k=0;k<4;k++)(k<2?batch.legs:batch.hind).setColorAt(i*2+k%2,colour);list.push(a);batch.list.push(a);
       }
     }
   }
+  // Soft ground shadow under every standing animal near the camera.
+  registerContactSource((add,eye)=>{for(const batch of batches)if(batch.body.visible&&batch.body.parent.visible)for(let i=0;i<batch.list.length;i++){const a=batch.list[i];if(a.asleep||a.down>0||Math.hypot(a.pos.x-eye.x,a.pos.z-eye.z)>C.shadowDistance)continue;batch.body.getMatrixAt(i,matrix);matrix.premultiply(batch.body.matrixWorld);add(matrix,a.cfg.w*.12,a.cfg.l*.26);}});
   function scatter(a,x,z){a.flee=C.scatterTime;a.timer=0;a.state='scatter';target(a,x,z,true);}
   function hit(a,knock=false){if(a.asleep)return;if(knock&&a.cooldown<=0){a.down=C.downTime;a.cooldown=C.hitCooldown;a.state='down';a.speed=0;a.collider.setEnabled(false);}else if(a.down<=0)scatter(a,a.pos.x-Math.sin(a.yaw),a.pos.z-Math.cos(a.yaw));}
   return {list,batches,clear,hit,
@@ -82,11 +85,11 @@ export function createFarmAnimals({physics,world}){
         // A teleport must not enable a body inside the player; moving cars never receive animal impulses.
         a.collider.setEnabled(a.down<=0&&(!player||Math.hypot(a.pos.x-player.x,a.pos.z-player.z)>a.cfg.w*a.scale/2+C.playerClearance));
       }
-      for(const batch of batches){let awake=0,near=Infinity;for(let i=0;i<batch.list.length;i++){const a=batch.list[i];if(a.asleep){batch.body.setMatrixAt(i,zero);for(let k=0;k<4;k++)batch.legs.setMatrixAt(i*4+k,zero);continue;}awake++;near=Math.min(near,Math.hypot(a.pos.x-focus.x,a.pos.z-focus.z));
+      for(const batch of batches){let awake=0,near=Infinity;for(let i=0;i<batch.list.length;i++){const a=batch.list[i];if(a.asleep){batch.body.setMatrixAt(i,zero);for(let k=0;k<4;k++)(k<2?batch.legs:batch.hind).setMatrixAt(i*2+k%2,zero);continue;}awake++;near=Math.min(near,Math.hypot(a.pos.x-focus.x,a.pos.z-focus.z));
         const down=a.down>0?Math.min(1,(C.downTime-a.down)/C.fallTime,a.down/C.riseTime):0,pivot=a.cfg.hitY,centre=pivot*(1-down)+a.cfg.w/2*down,bob=a.speed>0?Math.abs(Math.sin(a.phase))*C.bob:0;
         pos.set(a.pos.x,a.pos.y+(centre+bob)*a.scale,a.pos.z);q.setFromAxisAngle(Y,a.yaw);roll.setFromAxisAngle(Z,down*C.downAngle);q.multiply(roll);scale.setScalar(a.scale);root.compose(pos,q,scale);local.makeTranslation(0,-pivot,0);root.multiply(local);batch.body.setMatrixAt(i,root);
-        for(let k=0;k<4;k++){pos.set((k%2?1:-1)*a.cfg.legX,a.cfg.leg,(k<2?1:-1)*a.cfg.legZ);legQ.setFromAxisAngle(X,Math.sin(a.phase+(k===0||k===3?0:Math.PI))*C.legSwing*Math.min(1,a.speed)*(1-down));local.compose(pos,legQ,one);matrix.multiplyMatrices(root,local);batch.legs.setMatrixAt(i*4+k,matrix);}
-      }const lod=near<C.lod[0]?0:near<C.lod[1]?1:2;setLod(batch.body.geometry,lod);setLod(batch.legs.geometry,lod);batch.body.visible=batch.legs.visible=awake>0;batch.body.instanceMatrix.needsUpdate=batch.legs.instanceMatrix.needsUpdate=true;}
+        for(let k=0;k<4;k++){pos.set((k%2?1:-1)*a.cfg.legX,a.cfg.leg,(k<2?1:-1)*a.cfg.legZ);legQ.setFromAxisAngle(X,Math.sin(a.phase+(k===0||k===3?0:Math.PI))*C.legSwing*Math.min(1,a.speed)*(1-down));local.compose(pos,legQ,one);matrix.multiplyMatrices(root,local);(k<2?batch.legs:batch.hind).setMatrixAt(i*2+k%2,matrix);}
+      }const lod=near<C.lod[0]?0:near<C.lod[1]?1:2;setLod(batch.body.geometry,lod);setLod(batch.legs.geometry,lod);setLod(batch.hind.geometry,lod);batch.body.visible=batch.legs.visible=batch.hind.visible=awake>0;batch.body.instanceMatrix.needsUpdate=batch.legs.instanceMatrix.needsUpdate=batch.hind.instanceMatrix.needsUpdate=true;}
     },
   };
 }

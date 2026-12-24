@@ -6,7 +6,8 @@
 // Runway / taxiway / apron are flat meshes on the graded ground: no colliders, you can drive on.
 // Moving things (aircraft, tugs, fuel truck, shuttle) live in airportOps.js.
 import * as THREE from 'three';
-import { frame, makeChunk, createSignAtlas } from '../town/townKit.js';
+import { ModelSet, place } from '../world/scatter.js';
+import { frame, makeChunk, createSignAtlas, put } from '../town/townKit.js';
 import { staticCar } from '../town/townBuildings.js';
 import { paint, merge } from '../utils/geom.js';
 import { MAT } from '../art/materials.js';
@@ -49,7 +50,7 @@ export function buildAirport({ parent, rng }) {
   }
   // Runway numbers (flat textured quads): "27" at the east threshold reads for westbound arrivals.
   for (const [txt, x, rot] of [['27', R.x1 - 70, Math.PI / 2], ['09', R.x0 + 70, -Math.PI / 2]]) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.MeshLambertMaterial({ map: numberTex(txt), transparent: true, depthWrite: false }));
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(16, 16), new THREE.MeshStandardMaterial({ map: numberTex(txt), transparent: true, depthWrite: false, roughness: 0.9 }));
     m.rotation.set(-Math.PI / 2, 0, rot); m.position.set(x, y + 0.1, R.z); m.name = `rwy-${txt}`;
     chunk(x < mid ? 'ap-rwy-w' : 'ap-rwy-e').extra = (chunk(x < mid ? 'ap-rwy-w' : 'ap-rwy-e').extra || []).concat(m);
   }
@@ -76,20 +77,19 @@ export function buildAirport({ parent, rng }) {
     for (const gx of AP.gates) {
       ch.box(F, 0.3, 0.02, A.z1 - A.z0 - 6, gx, 0.07, (A.z0 + A.z1) / 2 - 2, Y); // lead-in line
       ch.box(F, 3, 0.02, 0.3, gx, 0.07, AP.gateNoseZ + 1.5, Y);                 // stop bar
-      // Jet bridge: a boxy tunnel from the terminal face to beside the nose, on a support.
-      ch.box(F, 3.0, 2.8, 12, gx - 5.5, 3.2, Tm.z0 - 6, '#c9c4b8');
-      ch.box(F, 3.2, 0.2, 12.2, gx - 5.5, 6.0, Tm.z0 - 6, '#8d9196');
-      ch.block(F, 0.6, 3.2, 0.6, gx - 5.5, 0, Tm.z0 - 11.5, '#5c5f66'); // support beside the nose, clear of the tug lane
+      put(F, 'airport.jetbridge', gx - 5.5, 0, Tm.z0);
+      ch.collide(F, 2.6, 3.2, 0.9, gx - 5.5, 0, Tm.z0 - 11.5); // support beside the nose, clear of the tug lane
     }
     // Terminal: long low hall, glass front (landside) + airside glazing, roof, sign.
     const tx = (Tm.x0 + Tm.x1) / 2, tz = (Tm.z0 + Tm.z1) / 2, tw = Tm.x1 - Tm.x0, td = Tm.z1 - Tm.z0;
-    ch.block(F, tw, 9, td, tx, 0, tz, '#d9d4c8');
-    ch.box(F, tw + 4, 0.8, td + 4, tx, 9, tz, '#efe9dd');
-    for (const z of [Tm.z1 + 0.06, Tm.z0 - 0.06]) for (let x = Tm.x0 + 4; x < Tm.x1 - 2; x += 6) ch.box(F, 5.2, 6.4, 0.1, x + 1, 1.2, z, '#4d6577', { glassy: true });
-    ch.box(F, tw - 20, 0.4, 5.5, tx, 4.6, Tm.z1 + 2.6, '#efe9dd');               // drop-off canopy (over the footpath + kerb lane)
-    for (let x = Tm.x0 + 12; x <= Tm.x1 - 12; x += 22) ch.block(F, 0.4, 4.6, 0.4, x, 0, Tm.z1 + 2.2, '#8d9196');
-    atlas.sign(frame(tx, Tm.z1 + 0.2, 0, 1, y), atlas.row('TERRACE AIRPORT', '#2f6fc0', '#ffffff', 'bold 46px Arial'), 40, 3.2, 0, 10.2, 0);
-    atlas.sign(frame(tx, Tm.z0 - 0.2, 0, -1, y), atlas.row('TERRACE AIRPORT  GATES 1-4', '#2f6fc0', '#ffffff', 'bold 40px Arial'), 30, 2.2, 0, 10.0, 0);
+    ch.collide(F, tw, 9, td, tx, 0, tz); ch.collide(F, tw, 2, td * 0.6, tx, 9, tz);
+    for (let x = Tm.x0 + 5; x < Tm.x1; x += 10) put(F, 'airport.bay', x, 0, tz);
+    for (const s of [-1, 1]) put(frame(s < 0 ? Tm.x0 : Tm.x1, tz, s, 0, y), 'airport.end', 0, 0, 0);
+    for (let x = Tm.x0 + 15; x < Tm.x1 - 10; x += 10) put(F, 'airport.canopy', x, 0, Tm.z1);  // drop-off canopy (over the footpath + kerb lane)
+    for (let x = Tm.x0 + 12; x <= Tm.x1 - 12; x += 22) { put(F, 'airport.column', x, 0, Tm.z1 + 2.2); ch.collide(F, 0.4, 4.6, 0.4, x, 0, Tm.z1 + 2.2); }
+    for (const [z, w, h] of [[Tm.z1 - 0.12, 40, 3.2], [Tm.z0 + 0.12, 30, 2.2]]) { ch.box(F, w + 0.3, h + 0.3, 0.16, tx, 10.05, z, '#2f3a46'); for (let k = 0; k < 6; k++) ch.box(F, 0.14, 1.6, 0.14, tx - w * 0.45 + k * w * 0.18, 9, z, '#5c5f66'); }
+    atlas.sign(frame(tx, Tm.z1, 0, 1, y), atlas.row('TERRACE AIRPORT', '#2f6fc0', '#ffffff', 'bold 46px Arial'), 40, 3.2, 0, 11.8, 0);
+    atlas.sign(frame(tx, Tm.z0 - 0, 0, -1, y), atlas.row('TERRACE AIRPORT  GATES 1-4', '#2f6fc0', '#ffffff', 'bold 40px Arial'), 30, 2.2, 0, 11.3, 0);
     // Car park (stealable cars) west of the terminal.
     const P = AP.carpark;
     ch.box(F, P.x1 - P.x0, 0.05, P.z1 - P.z0, (P.x0 + P.x1) / 2, 0.02, (P.z0 + P.z1) / 2, '#5c5d60');
@@ -110,47 +110,46 @@ export function buildAirport({ parent, rng }) {
   // ---- Control tower, hangars, fuel tanks --------------------------------------------------------
   {
     const ch = chunk('ap-landside'), Tw = AP.tower;
-    ch.box(F, 9, 0.6, 9, Tw.x, 0, Tw.z, '#cfc3ab'); // plinth (also gives the chunk its bounds for culling)
-    ch.solid.push(paint(new THREE.CylinderGeometry(2.6, 3.4, 30, 12).translate(Tw.x, y + 15, Tw.z), '#d9d4c8', 0.02));
-    ch.solid.push(paint(new THREE.CylinderGeometry(6.2, 4.8, 1.2, 12).translate(Tw.x, y + 30.6, Tw.z), '#efe9dd', 0.02));
-    ch.glass.push(paint(new THREE.CylinderGeometry(6.4, 5.6, 4, 12).translate(Tw.x, y + 33.2, Tw.z), '#4d6577', 0.02));
-    ch.solid.push(paint(new THREE.CylinderGeometry(6.8, 6.6, 0.8, 12).translate(Tw.x, y + 35.6, Tw.z), '#efe9dd', 0.02));
-    ch.solid.push(paint(new THREE.CylinderGeometry(0.15, 0.15, 6, 6).translate(Tw.x + 2, y + 39, Tw.z), '#8d9196', 0.02));
+    ch.box(F, 14, 0.05, 12, Tw.x, 0, Tw.z, '#cfc3ab'); // paving (also gives the chunk its bounds for culling)
+    put(F, 'airport.tower', Tw.x, 0, Tw.z);
+    ch.collide(F, 9, 0.6, 9, Tw.x, 0, Tw.z); ch.collide(F, 12.4, 6, 12.4, Tw.x, 30, Tw.z);
     ch.collide(F, 6.4, 36, 6.4, Tw.x, 0, Tw.z);
   }
   {
     const ch = chunk('ap-hangars');
     for (const H of AP.hangars) {
-      // Arched roof (half cylinder along z), back wall, side walls; open door side faces the taxiway (-z).
-      const w = 60, d = 40;
-      ch.solid.push(paint(new THREE.CylinderGeometry(w / 2, w / 2, d, 16, 1, true, -Math.PI / 2, Math.PI).rotateX(-Math.PI / 2).scale(1, 0.45, 1).translate(H.x, y + 6, H.z), '#b8bcc0', 0.03));
-      ch.block(F, w, 6, 0.4, H.x, 0, H.z + d / 2, '#a8a196');
-      for (const s of [-1, 1]) ch.block(F, 0.4, 6, d, H.x + s * w / 2, 0, H.z, '#a8a196');
+      // Arched shed, open towards the taxiway (-z), door leaves parked at both sides of the opening.
+      const w = 60, d = 40, R = w / 2, up = 13.5, n = 5;
+      put(F, 'airport.hangar', H.x, 0, H.z);
+      ch.collide(F, w, 19, 0.4, H.x, 0, H.z + d / 2);
+      for (const s of [-1, 1]) {
+        ch.collide(F, 0.4, 6, d, H.x + s * R, 0, H.z); ch.collide(F, 7.8, 8.7, 1.1, H.x + s * 25.8, 0, H.z - 19.6);
+        for (let k = 0; k < n; k++) { const a = k / n * Math.PI / 2, b = (k + 1) / n * Math.PI / 2, x0 = R * Math.cos(b), x1 = R * Math.cos(a), y0 = up * Math.sin(a), y1 = up * Math.sin(b); ch.collide(F, x1 - x0, y1 - y0 + 0.2, d + 1, H.x + s * (x0 + x1) / 2, 6 + y0, H.z); } // the vault, in steps
+      }
       ch.box(F, w - 2, 0.04, d - 1, H.x, 0.02, H.z, '#8a8890');
     }
     for (const T of AP.tanks) {
-      ch.solid.push(paint(new THREE.CylinderGeometry(8, 8, 10, 16).translate(T.x, y + 5, T.z), '#e6e2da', 0.02));
-      ch.solid.push(paint(new THREE.CylinderGeometry(8.2, 8.2, 0.6, 16).translate(T.x, y + 7, T.z), '#c8322a', 0.02));
+      put(F, 'airport.tank', T.x, 0, T.z);
       ch.collide(F, 15, 10, 15, T.x, 0, T.z);
     }
   }
 
   // ---- Perimeter fence (instanced posts, merged mesh panels) + service gate ---------------------
-  const posts = [], Fz = AP.fence;
+  const posts = [], Fz = AP.fence, panels = new ModelSet('fence.palisade', { fence: '#8d9196' }), M = new THREE.Matrix4(), P3 = new THREE.Vector3(), Q4 = new THREE.Quaternion(), S3 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
   {
     const ch = chunk('ap-fence'), g = Fz.gate;
     const segs = [[Fz.x0, Fz.north, Fz.x1, Fz.north], [Fz.x0, Fz.north, Fz.x0, Fz.z], [Fz.x1, Fz.north, Fz.x1, Fz.z],
       [Fz.x0, Fz.z, AP.terminal.x0, Fz.z], [AP.terminal.x1, Fz.z, g.x - g.w / 2, Fz.z], [g.x + g.w / 2, Fz.z, Fz.x1, Fz.z]];
     for (const [ax, az, bx, bz] of segs) {
       const len = Math.hypot(bx - ax, bz - az), cx = (ax + bx) / 2, cz = (az + bz) / 2, along = Math.abs(bx - ax) > Math.abs(bz - az);
-      ch.box(F, along ? len : 0.06, 1.9, along ? 0.06 : len, cx, 0.1, cz, '#7d8186');
-      ch.box(F, along ? len : 0.08, 0.08, along ? 0.08 : len, cx, 2.0, cz, '#5c5f66');
+      const n = Math.max(1, Math.round(len / 3)), k = len / n / 3; // 3 m palisade panels, stretched a touch to close the run
+      for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; panels.add(M.compose(P3.set(ax + (bx - ax) * t, y, az + (bz - az) * t), Q4.setFromAxisAngle(UP, along ? 0 : Math.PI / 2), S3.set(k, 1, 1))); }
       ch.collide(F, along ? len : 0.2, 2.1, along ? 0.2 : len, cx, 0, cz);
       for (let s = 0; s <= len; s += 4) posts.push([ax + (bx - ax) * s / len, az + (bz - az) * s / len]);
     }
     // Gate: two posts, a raised boom, a guard hut.
-    ch.block(F, 2.4, 2.6, 2.4, g.x + g.w / 2 + 2.2, 0, Fz.z + 2.2, '#d9d4c8');
-    ch.box(F, 0.12, 0.12, g.w, g.x - g.w / 2 + 0.2, 1.1, Fz.z, '#c8322a');
+    ch.collide(F, 2.4, 2.6, 2.4, g.x + g.w / 2 + 2.2, 0, Fz.z + 2.2); put(F, 'base.guard', g.x + g.w / 2 + 2.2, 0, Fz.z + 2.2, { rot: -Math.PI / 2 });
+    put(F, 'base.armpost', g.x - g.w / 2 + 0.2, 0, Fz.z); place('base.arm', g.x - g.w / 2 + 0.2, y + 1.0, Fz.z, { rot: 0 });
     // Service road from Terminal Dr to the gate.
     ch.box(F, g.w, 0.05, AP.roadZ - Fz.z - 4, g.x, 0.02, (AP.roadZ - 4 + Fz.z) / 2, '#4a484e');
   }

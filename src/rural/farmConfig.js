@@ -1,6 +1,6 @@
 // Seeded farm layouts. Bounds are built content footprints, never the whole grading pad.
 export const FARM = {
-  seed: 74062, plantStep: 1.25, rowStep: 1.5, fenceStep: 4, pumpSpeed: .7, pondDepth: .9, workerSpeed: 1.15, workTime: 1.8,
+  seed: 74062, plantStep: 1.25, rowStep: 1.5, ridge: [.004, .018, .055, .075, .055, .018], fenceStep: 4, pumpSpeed: .7, pondDepth: .9, workerSpeed: 1.15, workTime: 1.8,
   farms: [
     {id:'gumleaf',label:'Gumleaf Orchard Farm',x:-50,z:-390,hw:130,hd:95,access:{x:100,z:-350},
       house:{x:-120,z:-335,variant:2,rot:-.12},barn:{x:-40,z:-350,w:24,d:16},shed:{x:-125,z:-385,w:22,d:14},

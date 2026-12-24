@@ -428,10 +428,10 @@ def guardtower(L):
             for y in (3.2, 3.62): beam(P, (-1.95 if f == 'x' else -1.45, y, 1.68), (1.45 if f == 'x' else 1.95, y, 1.68), .05, .07, '#f2ece0@timber', m=at(0, 0, .15 if f == 'x' else .15, f))
         for x in (-1.7, -.62, .62, 1.7): bx(P, x - .04, x + .04, 2.78, 3.65, 1.98, 2.06, '#f2ece0@timber')
         for y in (3.2, 3.62): bx(P, -1.7, -.6, y - .03, y + .03, 2.0, 2.05, '#f2ece0@timber'); bx(P, .6, 1.7, y - .03, y + .03, 2.0, 2.05, '#f2ece0@timber')
-        for s in (-1, 1): beam(P, (s * .48, -.2, 3.75), (s * .48, 2.75, 2.1), .06, .16, t)
         for k in range(9): y = .1 + k * .30; bx(P, -.46, .46, y, y + .04, 3.62 - k * .168 - .09, 3.62 - k * .168 + .12, '#a5845f@timber', BV(L, .006))
         P.lathe([(.23, -.035), (.27, 0), (.23, .035), (.19, 0), (.23, -.035)], (.7, 3.2, 1.10), '#e8641c@panel', S(L, 18, 10), 'z', caps=False)
         P.tube([(-1.45, 2.8, 1.15), (-1.45, 3.3, 1.12), (-1.42, 4.3, 1.1)], [(.16, .03), (.2, .035), (.08, .02)], '#e8b83a@panel', 8)
+    for s in (-1, 1): beam(P, (s * .48, -.2, 3.75), (s * .48, 2.75, 2.1), .06, .16, t)
     bar(P, (1.4, 2.7, 1.9), (1.4, 7.6, 1.9), .03, '#ece6d8@paintedmetal', S(L, 8, 5, 4))
     rows = [[(1.42 + u * .95, y + .04 * math.sin(u * 5), 1.9 + .07 * math.sin(u * 6)) for u in [k / 6 for k in range(7)]] for y in (6.95, 7.23, 7.5)]
     for fl in (False, True): P.grid(rows, lambda j, i: '#c8352b@fabric' if j else '#e8b83a@fabric', True, fl)

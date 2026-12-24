@@ -8,6 +8,7 @@
 import * as THREE from 'three';
 import { paint, merge } from '../utils/geom.js';
 import { MAT } from '../art/materials.js';
+import { ModelSet } from '../world/scatter.js';
 import { frame, createSignAtlas, put } from '../town/townKit.js';
 
 export const LANDMARKS = {
@@ -35,40 +36,24 @@ export function buildLandmarks({ scene, physics, terrain }) {
   {
     const C = LANDMARKS.cityHall, y = terrain.getHeight(C.x + 10, C.z), F = frame(C.x, C.z, -1, 0, y);
     const at = (lx, lz) => F.toW(lx, lz);
-    const hall = (w, h, d, lx, ly, lz, color, solid = true) => {
-      const p = at(lx, lz);
-      box(w, h, d, p.x, y + ly, p.z, color, F.rot);
-      if (solid) col(w / 2, h / 2, d / 2, p.x, y + ly + h / 2, p.z, F.rot);
-    };
-    hall(C.w, 9, C.d - 4, 0, 0, -C.d / 2 - 2, '#d8c49a');                 // main hall
-    hall(C.w + 0.6, 0.8, C.d - 3.4, 0, 9, -C.d / 2 - 2, '#efe6d2', false);  // cornice
-    hall(14, 1.2, 4, 0, 0, -2, '#cfc3ab');                                 // portico steps
-    hall(14, 0.9, 4.4, 0, 8.1, -2, '#efe6d2', false);                      // portico roof
-    for (let k = 0; k < 6; k++) hall(0.7, 6.9, 0.7, -6 + k * 2.4, 1.2, -0.6, '#f2ead8');
-    for (let k = 0; k < 5; k++) hall(2, 3, 0.1, -C.w / 2 + 3 + k * 5.5 + (k > 1 ? 2 : 0), 3.5, -4.05, '#4d6577', false);
-    // Tower over the entrance: shaft, clock stage, belfry, copper spire.
-    hall(6, 25, 6, 0, 9, -9, '#d2bd92');
-    hall(6.8, 5, 6.8, 0, 26, -9, '#e6dcc4', false);
-    hall(5.2, 3.2, 5.2, 0, 31, -9, '#cfc3ab', false);
+    const solid = (w, h, d, lx, ly, lz) => { const p = at(lx, lz); col(w / 2, h / 2, d / 2, p.x, y + ly + h / 2, p.z, F.rot); };
+    put(F, 'civic.cityhall', 0, 0, 0);                                      // tools/blender/works.py: same sizes as these solids
+    solid(C.w, 9, C.d - 4, 0, 0, -C.d / 2 - 2);                             // main hall
+    for (let k = 0; k < 6; k++) solid(14, (k + 1) * 0.2, 4 - k * 0.25, 0, 0, -2 - k * 0.125); // portico steps you can walk up
+    for (let k = 0; k < 6; k++) solid(0.8, 6.9, 0.8, -6 + k * 2.4, 1.2, -1.95);
+    solid(14.6, 2.6, 2.8, 0, 8, -2.6);                                      // entablature and pediment
+    solid(6, 25, 6, 0, 9, -9); solid(6.8, 5, 6.8, 0, 26, -9);               // clock tower
     const sp = at(0, -9);
-    P(new THREE.ConeGeometry(4.2, 7, 4).rotateY(Math.PI / 4 + F.rot).translate(sp.x, y + 34.2 + 3.5, sp.z), '#4f8f7a');
-    // Clock faces (white discs + numerals ring) on the 4 sides; hands are separate meshes (animated).
-    const handMat = new THREE.MeshLambertMaterial({ color: '#1c1d20' });
+    // The clock faces are part of the model; the hands are separate so they can tell the time.
+    const hand = (w, l, z) => new THREE.Mesh(merge([paint(new THREE.CylinderGeometry(w * 0.35, w, l, 4, 1).rotateY(Math.PI / 4).scale(1, 1, 0.3).translate(0, l / 2 - 0.25, z), '#1c1d20', 0), paint(new THREE.CylinderGeometry(w * 1.1, w * 1.1, 0.05, 16).rotateX(Math.PI / 2).translate(0, 0, z), '#1c1d20', 0)]), MAT.solid);
     const faces = [];
     for (let k = 0; k < 4; k++) {
-      const yaw = F.rot + k * Math.PI / 2, nx = Math.sin(yaw), nz = Math.cos(yaw);
-      const cx = sp.x + nx * 3.42, cz = sp.z + nz * 3.42, cy = y + 28.5;
-      P(new THREE.CircleGeometry(2.0, 24).rotateY(yaw).translate(cx, cy, cz), '#f6f2e6', 0);
-      for (let h = 0; h < 12; h++) {
-        const a = h / 12 * Math.PI * 2;
-        P(new THREE.BoxGeometry(0.14, 0.4, 0.04).translate(0, 1.6, 0).rotateZ(-a).rotateY(yaw).translate(cx + nx * 0.02, cy, cz + nz * 0.02), '#1c1d20', 0);
-      }
-      const g = new THREE.Group(); g.position.set(cx + nx * 0.06, cy, cz + nz * 0.06); g.rotation.y = yaw;
-      const hr = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.1, 0.05).translate(0, 0.45, 0), handMat);
-      const mn = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.6, 0.05).translate(0, 0.7, 0.03), handMat);
+      const yaw = F.rot + k * Math.PI / 2, g = new THREE.Group();
+      g.position.set(sp.x + Math.sin(yaw) * 3.46, y + 28.5, sp.z + Math.cos(yaw) * 3.46); g.rotation.y = yaw;
+      const hr = hand(0.13, 1.35, 0.02), mn = hand(0.085, 1.85, 0.06);
       g.add(hr, mn); scene.add(g); faces.push({ hr, mn });
     }
-    atlas.sign(frame(at(0, 0.2).x, at(0, 0.2).z, -1, 0, y), atlas.row('CITY HALL', '#efe6d2', '#3a2f22', 'bold 46px Georgia'), 9, 0.9, 0, 7.0, 0.05);
+    atlas.sign(frame(at(0, -1.4).x, at(0, -1.4).z, -1, 0, y), atlas.row('CITY HALL', '#efe6d2', '#3a2f22', 'bold 46px Georgia'), 7, 0.62, 0, 8.47, 0.02);
     const st = { faces: faces.length, hour: 0, minute: 0 };
     updaters.push(() => {
       const d = new Date(), m = d.getMinutes() + d.getSeconds() / 60, h = (d.getHours() % 12) + m / 60;
@@ -92,11 +77,21 @@ export function buildLandmarks({ scene, physics, terrain }) {
         const p0 = ring(sa, sb, k), p1 = ring(sa, sb, k + 1), mx = (p0.x + p1.x) / 2, mz = (p0.z + p1.z) / 2;
         const len = Math.hypot(p1.x - p0.x, p1.z - p0.z) + 0.5, rot = Math.atan2(p1.z - p0.z, p1.x - p0.x);
         const outer = t === TIERS, h = outer ? 15 : 1.4 + t * 2.4, thick = outer ? 1.0 : 2.6;
-        const colr = outer ? (k % 2 ? '#c9c4b8' : '#b8b2a6') : t % 2 ? '#2f6fc0' : '#e8e4dc';
-        box(len, h, thick, mx, y, mz, colr, -rot);
         col(len / 2, h / 2, thick / 2, mx, y + h / 2, mz, -rot);
       }
     }
+    put(frame(S.x, S.z, 0, 1, y), 'civic.stadium', 0, 0, 0);
+    // Single seats on every tier (only drawn close up; the model carries plain rows for the distance).
+    const seats = new ModelSet('civic.seats'), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), ONE = new THREE.Vector3(1, 1, 1);
+    for (let k = 0; k < N; k++) {
+      if (gate(k)) continue;
+      for (let t = 0; t < TIERS; t++) for (const o of [-0.75, 0.25]) {
+        const off = -12 + 2.4 * t + o, p0 = ring(S.a + off, S.b + off, k), p1 = ring(S.a + off, S.b + off, k + 1), dx = p1.x - p0.x, dz = p1.z - p0.z, len = Math.hypot(dx, dz), n = Math.floor(len * 0.86 / 2.1);
+        let yaw = Math.atan2(dx, dz) - Math.PI / 2; if (Math.sin(yaw) * (p0.x - S.x) + Math.cos(yaw) * (p0.z - S.z) < 0) yaw += Math.PI; // backs outward
+        for (let i = 0; i < n; i++) { const u = 0.5 + (i - (n - 1) / 2) * 2.1 / len; seats.add(M.compose(new THREE.Vector3(p0.x + dx * u, y + 1.4 + 2.4 * t, p0.z + dz * u), Q.setFromAxisAngle(UP, yaw), ONE), (t + Math.floor(k / 4)) % 2 ? '#2f6fc0' : '#e8e4dc'); }
+      }
+    }
+    for (const s of [-1, 1]) put(frame(S.x + s * (S.a - 15), S.z, -s, 0, y + 0.06), 'civic.goal', 0, 0, 0);
     // Pitch + markings, canopy roofs over the long stands, floodlights, sign.
     box(S.a * 2 - 26, 0.06, S.b * 2 - 26, S.x, y, S.z, '#4f9a3a');
     for (let k = -3; k <= 3; k++) box(4.5, 0.02, S.b * 2 - 28, S.x + k * 9, y + 0.06, S.z, k % 2 ? '#5aa844' : '#4f9a3a', 0);
@@ -104,11 +99,16 @@ export function buildLandmarks({ scene, physics, terrain }) {
     box(S.a * 2 - 30, 0.03, 0.25, S.x, y + 0.08, S.z - S.b + 15, '#f4f1e8');
     box(S.a * 2 - 30, 0.03, 0.25, S.x, y + 0.08, S.z + S.b - 15, '#f4f1e8');
     for (const s of [-1, 1]) box(0.25, 0.03, S.b * 2 - 30, S.x + s * (S.a - 15), y + 0.08, S.z, '#f4f1e8');
-    for (const s of [-1, 1]) box(30, 0.4, 9, S.x, y + 15.6, S.z + s * (S.b - 4.5), '#e8e4dc');
+    const line = '#f4f1e8', ringLine = (r, x, a0 = 0, a = Math.PI * 2) => P(new THREE.RingGeometry(r - 0.12, r + 0.12, 48, 1, a0, a).rotateX(-Math.PI / 2).translate(x, y + 0.115, S.z), line, 0);
+    ringLine(6, S.x); ringLine(0.18, S.x);
+    for (const s of [-1, 1]) {
+      const gx = S.x + s * (S.a - 15);
+      for (const [d, hw] of [[10, 11], [4, 6]]) { box(0.2, 0.03, hw * 2, gx - s * d, y + 0.08, S.z, line); for (const t of [-1, 1]) box(d, 0.03, 0.2, gx - s * d / 2, y + 0.08, S.z + t * hw, line); }
+      ringLine(0.15, gx - s * 7);
+    }
     for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
       const x = S.x + sx * (S.a - 3), z = S.z + sz * (S.b - 3);
-      box(0.9, 30, 0.9, x, y, z, '#8d9196'); col(0.45, 15, 0.45, x, y + 15, z);
-      box(4.4, 2.6, 0.5, x, y + 30, z, '#e8e4dc', Math.atan2(sx, sz));
+      col(0.45, 15, 0.45, x, y + 15, z);
     }
     const gp = ring(S.a, S.b, Math.round(N * 0.75) + 0.5);
     atlas.sign(frame(gp.x, gp.z - 0.8, 0, -1, y), atlas.row('TERRACE STADIUM', '#1f6a4a', '#ffffff', 'bold 46px Arial'), 16, 1.6, 0, 12.5, 0);
@@ -118,12 +118,8 @@ export function buildLandmarks({ scene, physics, terrain }) {
   // ---------------------------------------------------------------- TV tower
   {
     const V = LANDMARKS.tv, y = terrain.getHeight(V.x, V.z);
-    P(new THREE.CylinderGeometry(1.5, 2.6, 62, 10).translate(V.x, y + 31, V.z), '#e6e2da');
-    P(new THREE.CylinderGeometry(7, 5.2, 3.2, 16).translate(V.x, y + 52, V.z), '#cfd3d6');
-    P(new THREE.CylinderGeometry(7.1, 7.1, 1.6, 16).translate(V.x, y + 54.4, V.z), '#4d6577');
-    P(new THREE.CylinderGeometry(5.6, 7, 1.6, 16).translate(V.x, y + 56, V.z), '#cfd3d6');
-    for (let k = 0; k < 6; k++) P(new THREE.CylinderGeometry(0.5, 0.5, 4, 6).translate(V.x, y + 58.8 + k * 4, V.z), k % 2 ? '#e6e2da' : '#c8322a');
-    P(new THREE.CylinderGeometry(4, 6, 3, 12).translate(V.x, y + 1.5, V.z), '#b8b2a6');
+    put(frame(V.x, V.z, 0, 1, y), 'civic.tvtower', 0, 0, 0);
+    col(4.4, 1.5, 4.4, V.x, y + 1.5, V.z); col(5.2, 3.6, 5.2, V.x, y + 54, V.z);
     col(2.4, 31, 2.4, V.x, y + 31, V.z);
     const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.7, 8, 6), new THREE.MeshBasicMaterial({ color: '#ff2a2a', toneMapped: false }));
     beacon.position.set(V.x, y + 83.2, V.z); scene.add(beacon);

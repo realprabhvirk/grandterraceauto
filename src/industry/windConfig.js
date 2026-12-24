@@ -2,7 +2,7 @@ export const WIND={
   id:'westbank-wind',label:'Westbank Ridge Wind Farm',seed:82327,
   access:{x:-1420,z:-65},yard:{x:-1434,z:-65,hw:10,hd:24,h:-4.4,fall:4},
   turbines:[{x:-1453,z:-510,h:11.55},{x:-1453,z:-320,h:7.4},{x:-1453,z:-120,h:9.05}],
-  padHalf:3.2,padFall:2.5,foundationH:.24,foundationR:2.7,mastH:30,mastBottom:1.45,mastTop:.65,segments:8,
+  padHalf:3.2,padFall:2.5,foundationH:.24,foundationR:2.7,mastH:30,mastBottom:1.45,mastTop:.65,segments:24,hub:{x:4.5,y:30.84},spin:.9,
   nacelle:{w:5,h:2.2,d:2.4,xOffset:1.7,y:29.5},trailWidth:1,
   office:{x:-1442,z:-65,w:4,h:3.5,d:12},panels:[{x:-1439.94,z:-69},{x:-1439.94,z:-61}],
   lamps:[{x:-1439.9,z:-69,h:3.2},{x:-1439.9,z:-61,h:3.2}],

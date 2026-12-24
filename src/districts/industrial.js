@@ -118,10 +118,9 @@ export function buildIndustrial({ parent, atlas, rng }) {
   // Gantry crane over the north-east yard (landmark).
   {
     const ch = chunk('ind-crane'), cx = X[2] + 40, cz = Z[0] + 22, F = frame(cx, cz, 0, 1, y);
-    for (const s of [-1, 1]) for (const t of [-1, 1]) ch.block(F, 0.9, 22, 0.9, s * 14, 0, t * 5, '#e2b33a');
-    for (const s of [-1, 1]) ch.box(F, 30, 1.4, 1.2, 0, 22, s * 5, '#e2b33a');
-    ch.box(F, 3, 2.4, 11, 4, 23.4, 0, '#2b2b2e');
-    ch.box(F, 0.12, 12, 0.12, 4, 11, 0, '#2b2b2e');
+    ch.box(F, 34, 0.05, 14, 0, 0, 0, '#8a8890'); // hardstand under the crane
+    put(F, 'works.crane', 0, 0, 0);
+    for (const s of [-1, 1]) { for (const t of [-1, 1]) ch.collide(F, 1.2, 22, 2.6, s * 14, 0, t * 5); ch.collide(F, 34, 1.6, 1.2, 0, 22, s * 5); }
     out.landmarks.push({ name: 'Gantry crane', x: cx, z: cz });
     out.places.push({ kind: 'landmark', x: cx, z: cz, label: 'Gantry Crane' });
   }

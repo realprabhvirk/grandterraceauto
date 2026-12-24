@@ -4,12 +4,14 @@ import sys, os, math, random
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 
-pk = Pack('works')
+ONLY = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []   # names (or starts of names) -> only those, into the _test pack
+pk = Pack('_test' if ONLY else 'works')
 S = lambda L, a, b=None, c=None: (a, b or max(5, a // 2), c or max(4, a // 3))[L]
 BV = lambda L, b: b if L == 0 else 0
 DARK, STEEL, GAL, CONC = '#2b2d30@paintedmetal', '#8d9396@steel', '#b6bcbf@steel', '#b9b4a8@concrete'
 GLASS = '#2f434f@glass!'
 def put(mid, fn, ao=None, **k):
+    if ONLY and not any(mid.startswith(o) for o in ONLY): return
     P = fn(0); rooms = any(s.split('@')[0] in ('home', 'office', 'shop') for s in P.s)
     if rooms: k['rooms'] = True
     add_model(pk, mid, fn, ao, **k)
@@ -103,9 +105,9 @@ def stadium(L):
     def seg(k, o0, o1, y0, y1, slots):
         """Block between ring offsets; slots: top, inner face, outer face."""
         (ax, az), (bx_, bz), (cx, cz), (dx, dz) = ringp(o0, k), ringp(o0, k + 1), ringp(o1, k + 1), ringp(o1, k); t, i, o = slots
-        P.add([(ax, y1, az), (bx_, y1, bz), (cx, y1, cz), (dx, y1, dz)], [(3, 2, 1, 0)], t, False); P.add([(ax, y0, az), (bx_, y0, bz), (bx_, y1, bz), (ax, y1, az)], [(3, 2, 1, 0)], i, False)
-        if o: P.add([(dx, y0, dz), (cx, y0, cz), (cx, y1, cz), (dx, y1, dz)], [(0, 1, 2, 3)], o, False)
-        for q, r, s in (((ax, az), (dx, dz), 1), ((bx_, bz), (cx, cz), -1)): P.add([(q[0], y0, q[1]), (r[0], y0, r[1]), (r[0], y1, r[1]), (q[0], y1, q[1])], [(0, 1, 2, 3) if s < 0 else (3, 2, 1, 0)], CONC, False)
+        P.add([(ax, y1, az), (bx_, y1, bz), (cx, y1, cz), (dx, y1, dz)], [(0, 1, 2, 3)], t, False); P.add([(ax, y0, az), (bx_, y0, bz), (bx_, y1, bz), (ax, y1, az)], [(0, 1, 2, 3)], i, False)
+        if o: P.add([(dx, y0, dz), (cx, y0, cz), (cx, y1, cz), (dx, y1, dz)], [(3, 2, 1, 0)], o, False)
+        for q, r, s in (((ax, az), (dx, dz), 1), ((bx_, bz), (cx, cz), -1)): P.add([(q[0], y0, q[1]), (r[0], y0, r[1]), (r[0], y1, r[1]), (q[0], y1, q[1])], [(0, 1, 2, 3) if s > 0 else (3, 2, 1, 0)], CONC, False)
     def along(o, k, t): (x0, z0), (x1, z1) = ringp(o, k), ringp(o, k + 1); return lerp(x0, x1, t), lerp(z0, z1, t)
     for k in range(NS):
         if k == GATE: continue
@@ -134,7 +136,7 @@ def stadium(L):
         zc = s * (SB - 4.5); n = S(L, 10, 6, 3)
         for up in (True, False): P.grid([[(x, 15.55 + 1.5 * (1 - (j / n)) ** 1.6 * 1.0 + (.12 if up else 0), zc + s * (-5.6 + 11.0 * j / n)) for j in range(n + 1)] for x in (-16, 16)], '#eeeae0@fabric' if up else '#d8d4ca@fabric', True, (s > 0) == up)
         for x in [-15.6 + 5.2 * k for k in range(7)]:
-            bar(P, (x, 15.0, s * (SB - .2)), (x, 17.1, zc - s * 5.4), .11, '#f0ede4@paintedmetal', S(L, 8, 5, 4)); bar(P, (x, 11.5, s * (SB - .6)), (x, 16.2, zc - s * 1.2), .08, '#f0ede4@paintedmetal', S(L, 8, 5, 4)); bar(P, (x, 0, s * (SB + .9)), (x, 16.4, s * (SB + .7)), .16, '#f0ede4@paintedmetal', S(L, 10, 6, 4))
+            bar(P, (x, 15.0, s * (SB - .2)), (x, 17.1, zc - s * 5.4), .11, '#f0ede4@paintedmetal', S(L, 8, 5, 4)); bar(P, (x, 11.5, s * (SB - .6)), (x, 16.2, zc - s * 1.2), .08, '#f0ede4@paintedmetal', S(L, 8, 5, 4)); bar(P, (x, 0, s * (SB + .9)), (x, 16.4, s * (SB + .7)), .16, '#f0ede4@paintedmetal', S(L, 10, 6, 4)) if s > 0 or abs(x) > 8 else None
         bar(P, (-16, 17.05, zc - s * 5.5), (16, 17.05, zc - s * 5.5), .12, '#f0ede4@paintedmetal', S(L, 8, 5, 4))
     # floodlight masts
     for sx in (-1, 1):
@@ -288,7 +290,7 @@ def barn(L, W, D, H):
         T = move(x, H + hd * tan + .1, 0); bx(P, -.55, .55, 0, .85, -.55, .55, WHITE, b, T); P.lathe([(1.0, .85), (.0, 1.5)], slot='roof@corrugated', seg=4, m=T @ turn(math.pi / 4), smooth=False)
         if L < 2: [bx(P, -.42, .42, .12 + k * .13, .17 + k * .13, .54, .60, '#c9c2b2@paintedmetal', 0, T @ turn(q * math.pi / 2)) for k in range(5) for q in range(4)]
     dw, dh = min(6, W * .4), H * .76; T = move(0, 0, hd)
-    bx(P, -dw / 2 - .16, dw / 2 + .16, dh, dh + .2, 0, .14, WHITE, b, T); [bx(P, s * dw / 2, s * (dw / 2 + .16), 0, dh, 0, .14, WHITE, b, T) for s in (-1, 1)]; bar(P, (-dw / 2 - 1.2, dh + .32, .14), (dw / 2 + 1.2, dh + .32, .14), .04, DARK, 6, T)
+    bx(P, -dw / 2 - .16, dw / 2 + .16, dh, dh + .2, 0, .14, WHITE, b, T); [bx(P, s * dw / 2, s * (dw / 2 + .16), 0, dh, 0, .14, WHITE, b, T) for s in (-1, 1)]; bar(P, (-dw / 2 - 1.2, dh + .32, .14), (dw / 2 + 1.2, dh + .32, .14), .04, DARK, 6, T); [bx(P, x - .04, x + .04, dh + .26, dh + .38, 0, .16, DARK, 0, T) for x in (-dw / 2 - 1.0, 0, dw / 2 + 1.0)]
     for s in (-1, 1):
         x0, x1 = s * .04, s * dw / 2; bx(P, x0, x1, .05, dh, .02, .09, 'door@timber', 0, T); f = '#ece6d8@timber'; a, c = min(x0, x1), max(x0, x1)
         for y in (.12, dh / 2, dh - .16): bx(P, a, c, y - .08, y + .08, .09, .13, f, 0, T)
@@ -346,7 +348,7 @@ def windmill(L):
     return P
 def fan(L):
     P = Part(); n = S(L, 18, 18, 10); g = '#d5dadb@steel'; P.cyl(.16, .12, .24, (0, 0, -.12), '#4b5a63@paintedmetal', S(L, 14, 8, 5), 'z')
-    for r in (.75, 1.45): P.lathe([(r - .012, 0), (r, .02), (r + .012, 0), (r, -.02), (r - .012, 0)], slot=GAL, seg=S(L, 36, 18, 10), axis='z', caps=False)
+    for r in (.75, 1.45): P.lathe([(r - .012, 0), (r, -.02), (r + .012, 0), (r, .02), (r - .012, 0)], slot=GAL, seg=S(L, 36, 18, 10), axis='z', caps=False)
     for k in range(n):
         T = turn(2 * math.pi * k / n, 'Z')
         for up in (True, False): P.add([(-.07, .62, -.05), (.07, .62, .05), (.21, 1.78, .09), (-.21, 1.78, -.09)], [(0, 1, 2, 3) if up else (3, 2, 1, 0)], g, False) if False else P.merge(Part().add([(-.07, .62, -.05 - (0 if up else .006)), (.07, .62, .05 - (0 if up else .006)), (.21, 1.78, .09 - (0 if up else .006)), (-.21, 1.78, -.09 - (0 if up else .006))], [(0, 1, 2, 3) if up else (3, 2, 1, 0)], g, False), T)
@@ -436,10 +438,69 @@ def spool(L):
     return P
 
 
+def plant(L, W, D, H, doors, dw, dh, rng_seed=1, vents=2, brick=False):
+    """Works building: W x D x H box as the collider, low gable roof above it. Doors and windows face +z."""
+    P = Part(); b = BV(L, .025); hw, hd = W / 2, D / 2; wl = 'wall@brick' if brick else 'wall@corrugated'; tr = 'trim@paintedmetal'; rise = min(1.5, D * .075)
+    P.prism([(-hd, 0), (hd, 0), (hd, H), (0, H + rise), (-hd, H)], -hw, hw, wl, 'x')
+    bx(P, -hw - .10, hw + .10, 0, .9 if H > 4 else .45, -hd - .10, hd + .10, '#a9a498@concrete' if not brick else '#8d8579@concrete', b)
+    for s in (-1, 1):  # roof sheets, gutter, downpipes, barge boards
+        P.grid([[(x, H + rise * (1 - t) + .10 - .02 * t, s * t * (hd + .35)) for t in (0, 1)] for x in (-hw - .3, hw + .3)], 'roof@corrugated', False, s < 0); P.grid([[(x, H + rise * (1 - t) + .02, s * t * (hd + .35)) for t in (0, 1)] for x in (-hw - .3, hw + .3)], tr, False, s > 0)
+        bx(P, -hw - .3, hw + .3, H - .14, H + .10, s * (hd + .30), s * (hd + .46), tr, b)
+        for x in (-hw + .25, hw - .25): P.tube([(x, H - .1, s * (hd + .36)), (x, H - .45, s * (hd + .10)), (x, .25, s * (hd + .10)), (x, .12, s * (hd + .28))], .055, tr, S(L, 9, 6, 4))
+        for x in (-hw - .3, hw + .3): beam(P, (x, H + rise + .06, 0), (x, H + .02, s * (hd + .35)), .06, .26, tr)
+        for x in (-hw - .02, hw + .02): bx(P, x - .07, x + .07, 0, H, s * hd - .07, s * hd + .07, tr)
+    P.tube([(-hw - .3, H + rise + .11, 0), (hw + .3, H + rise + .11, 0)], [(.26, .05)] * 2, tr, S(L, 8, 6, 4), up=(0, 1, 0))
+    n = max(2, round(W / 5))
+    for f, half, off in (('z', hw, hd), ('-z', hw, hd), ('x', hd, hw), ('-x', hd, hw)):
+        T = turn(FACE[f]) @ move(0, 0, off); m = max(1, round(half * 2 / 5))
+        for k in range(1, m): x = -half + 2 * half * k / m; bx(P, x - .08, x + .08, 0, H, 0, .07, tr, 0, T) if not brick else bx(P, x - .22, x + .22, 0, H - .1, 0, .08, wl, 0, T)
+        # high strip windows (work bays), or office windows low down
+        for k in range(m):
+            x = -half + 2 * half * (k + .5) / m
+            if H > 4: y0, y1, w = H - 2.35, H - 1.2, min(1.35, half / m * .75)
+            else: y0, y1, w = 1.0, 2.2, min(.95, half / m * .6)
+            if H <= 4 and f == 'z' and any(abs(x - d) < dw / 2 + w for d in doors): continue
+            pane(P, x - w, x + w, y0, y1, .02, 'office', y0 - .9 if H > 4 else 0, 1, T); [bx(P, x - w - .06, x + w + .06, y - .05, y + .05, 0, .09, tr, 0, T) for y in (y0, y1)]
+            for t in range(S(L, 4, 2, 1) + 1): u = -w + 2 * w * t / S(L, 4, 2, 1); bx(P, x + u - .03, x + u + .03, y0, y1, 0, .08, tr, 0, T)
+            bx(P, x - w - .12, x + w + .12, y0 - .12, y0 - .05, 0, .16, '#b9b4a8@concrete', 0, T)
+    F_ = move(0, 0, hd)
+    for d in doors:  # roller doors: frame, slats, drum housing, bollards, lamp, number plate
+        T = F_ @ move(d, 0, 0); k = S(L, int(dh / .16), int(dh / .4), 0)
+        bx(P, -dw / 2, dw / 2, 0, dh, .02, .05, '#8b9093@paintedmetal', 0, T); [bx(P, -dw / 2, dw / 2, .03 + i * dh / k, .03 + (i + .62) * dh / k, .05, .075, '#a4a8aa@paintedmetal', 0, T) for i in range(k)]
+        for s in (-1, 1): bx(P, s * dw / 2, s * (dw / 2 + .16), 0, dh + .2, 0, .11, '#3a3d42@paintedmetal', b, T); P.cyl(.09, .09, 1.0, (s * (dw / 2 + .45), 0, .55), '#e2b33a@paintedmetal', S(L, 14, 8, 6), m=T); P.sphere(.09, (s * (dw / 2 + .45), 1.0, .55), '#e2b33a@paintedmetal', S(L, 14, 8, 6), S(L, 7, 4, 3), m=T)
+        bx(P, -dw / 2 - .16, dw / 2 + .16, dh, dh + .34, 0, .20, '#3a3d42@paintedmetal', b, T); bx(P, -dw / 2, dw / 2, .0, .10, .05, .10, '#26282b@rubber', 0, T)
+        if L < 2: P.tube([(0, dh + .7, .0), (0, dh + .85, .25), (0, dh + .75, .42)], .025, DARK, 6, m=T); P.lathe([(.05, .1), (.2, 0), (.19, -.01)], (0, dh + .66, .44), DARK, 12, m=T, caps=False); P.sphere(.07, (0, dh + .66, .44), '#fff1cf@glass', 8, 6, m=T)
+    # personnel door beside the bays, with a small canopy, step, sign and meter box
+    px = max([d + dw / 2 for d in doors] + [-hw]) + 1.35
+    if px < hw - .7:
+        T = F_ @ move(px, 0, 0); bx(P, -.52, .52, .02, 2.12, .02, .07, 'door@paintedmetal', 0, T); [bx(P, s * .52, s * .6, 0, 2.2, 0, .11, tr, 0, T) for s in (-1, 1)]; bx(P, -.6, .6, 2.12, 2.2, 0, .11, tr, 0, T); bx(P, -.75, .75, 0, .02, .0, .9, CONC, 0, T)
+        P.prism([(.0, 2.55), (.95, 2.40), (.95, 2.46), (0, 2.63)], -.8, .8, 'roof@corrugated', 'x', m=T)
+        if L < 2: bar(P, (.38, 1.02, .11), (.38, 1.16, .11), .02, STEEL, 6, T); bx(P, .8, 1.25, 1.2, 1.9, 0, .16, '#8d9396@paintedmetal', BV(L, .015), T); bx(P, .85, 1.2, 1.55, 1.85, .16, .17, '#e2b33a@panel', 0, T); P.tube([(1.0, 1.9, .05), (1.0, H - .2, .05)], .025, STEEL, 5, m=T)
+    for k in range(vents):  # turbine ventilators and a flue on the ridge
+        T = move(lerp(-hw * .6, hw * .6, (k + .5) / vents), H + rise + .06, 0); P.cyl(.32, .32, .4, (0, 0, 0), STEEL, S(L, 14, 9, 6), m=T); P.sphere(.42, (0, .62, 0), '#c3c9cb@steel', S(L, 18, 10, 6), S(L, 10, 6, 4), (1, .72, 1), m=T); P.lathe([(.36, .93), (.05, 1.02)], slot='#c3c9cb@steel', seg=S(L, 14, 9, 6), m=T, caps=False)
+    if H > 7:
+        T = move(hw - 4, H, -hd * .45); P.cyl(.55, .5, 5.2, (0, 0, 0), '#b6bcbf@steel', S(L, 24, 14, 8), m=T); P.lathe([(.5, 5.2), (.62, 5.25), (.62, 5.5), (.42, 5.5), (.42, 5.2)], slot=DARK, seg=S(L, 24, 14, 8), m=T, caps=False); [bar(P, (0, 4.4, 0), (math.cos(a) * 2.4, .4, math.sin(a) * 2.0), .015, STEEL, 4, T) for a in (.5, 2.6, 4.7)] if L < 2 else None
+        for y, z in ((1.9, .32), (2.5, .32)): P.tube([(-hw + 1, y, hd + z), (doors[0] - dw / 2 - 1.0, y, hd + z)], .12, '#b87a4a@steel', S(L, 12, 7, 5)); [bx(P, x - .05, x + .05, y - .2, y + .16, hd, hd + z + .05, STEEL) for x in (-hw + 1.6, -hw + 4.5)] if doors[0] - dw / 2 - 1 > -hw + 5 else None
+    return P
+def coil(L):
+    """Wall-mounted control panel, back at z 0, bottom at y 0 (.65 x .5)."""
+    P = Part(); bx(P, -.32, .32, 0, .5, -.06, .05, '#8d9396@paintedmetal', BV(L, .015)); bx(P, -.28, .28, .04, .46, .05, .058, '#a9b1b3@paintedmetal', 0); bx(P, -.24, .02, .22, .40, .058, .066, '#20303a@glass')
+    if L < 2:
+        for k in range(4): P.cyl(.02, .02, .02, (-.21 + k * .065, .12, .058), ('#c8322a', '#3a8a4a', '#e2b33a', '#d8d4c8')[k] + '@panel', 10, 'z')
+        P.lathe([(.085, 0), (.10, .012), (.085, .024), (.07, .012), (.085, 0)], (.15, .28, .085), '#c8322a@paintedmetal', 18, 'z', caps=False); bar(P, (.15, .28, .05), (.15, .28, .10), .014, STEEL, 6); [bar(P, (.15 - .085 * math.cos(a), .28 - .085 * math.sin(a), .097), (.15 + .085 * math.cos(a), .28 + .085 * math.sin(a), .097), .007, '#c8322a@paintedmetal', 5) for a in (.3, 1.87)]
+        [bar(P, (x, .5, 0), (x, .9, 0), .018, STEEL, 6) for x in (-.2, .2)]
+    return P
+def hyperring(L):
+    """Lip for a cooling tower mouth, radius 1 at y 0 (scaled in the game)."""
+    P = Part(); n = S(L, 48, 32, 20); P.lathe([(.955, -.03), (1.03, -.03), (1.045, .0), (1.045, .045), (1.03, .06), (.955, .06), (.955, -.03)], slot='#c4beb0@concrete', seg=n, caps=False); return P
+
+
 BIG = dict(ao=.8, ao_dist=2.2, rays=18); MID = dict(ao=.8, ao_dist=1.0, rays=18, ground=0); LIT = dict(ao=.7, ao_dist=.4, rays=16, ground=0)
 put('civic.cityhall', cityhall, BIG); put('civic.stadium', stadium, BIG); put('civic.seats', seat4, {}); put('civic.goal', goal, {}); put('civic.tvtower', tvtower, BIG)
-put('airport.tower', atc, BIG); put('airport.bay', bay, BIG); put('airport.end', bayend, {}); put('airport.canopy', canopy, MID); put('airport.column', column, {}); put('airport.jetbridge', jetbridge, MID); put('airport.hangar', hangar, BIG); put('airport.tank', fueltank, MID)
+put('airport.tower', atc, BIG); put('airport.bay', bay, BIG); put('airport.end', bayend, {}); put('airport.canopy', canopy, MID); put('airport.column', column, {}); put('airport.jetbridge', jetbridge, MID); put('airport.hangar', hangar, dict(ao=.35, ao_dist=1.6, rays=18)); put('airport.tank', fueltank, MID)
 for i, (W, D, H, SW, SD) in enumerate(((24, 16, 6, 22, 14), (26, 18, 6, 28, 16), (16, 12, 4.6, 14, 10))): put(f'farm.barn{i}', lambda L, W=W, D=D, H=H: barn(L, W, D, H), MID); put(f'farm.shed{i}', lambda L, W=SW, D=SD: shed(L, W, D), MID)
 put('farm.silo', silo, MID); put('farm.tank', rtank, MID); put('farm.windmill', windmill, LIT); put('farm.fan', fan, {}); put('farm.hay', hay, LIT); put('farm.scarecrow', scarecrow, LIT)
 put('works.transformer', transformer, MID); put('works.crane', crane, MID); put('works.nacelle', nacelle, {}); put('works.rotor', rotor, {}); put('works.spool', spool, LIT)
+put('works.hall', lambda L: plant(L, 62, 18, 9, (-15.5, 0, 15.5), 6, 4, vents=5), MID); put('works.store', lambda L: plant(L, 18, 14, 5, (0,), 3.5, 2.7, 2), MID); put('works.office', lambda L: plant(L, 10, 7, 3.3, (), 0, 0, 3, 1, True), MID)
+put('works.panel', coil, LIT); put('works.rim', hyperring, {}); put('works.ridge', lambda L: plant(L, 12, 4, 3.5, (-3.2,), 2.4, 2.5, 4, 1), MID)
 pk.save()

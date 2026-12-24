@@ -1,4 +1,4 @@
-// Dog on a leash: Blender body + tail (tools/blender/movers.py) and 4 legs that trot, a leash line from the
+// Dog on a leash: Blender body + tail (tools/blender/animals.py) and 4 legs that trot, a leash line from the
 // owner's hand to the collar. Sits while the owner pauses.
 import * as THREE from 'three';
 import { MAT } from '../art/materials.js';
@@ -19,10 +19,9 @@ export function buildDog(rng) {
   const body = lodMesh('dog.body', colours, MAT.solid, [7, 25]);
   const tail = lodMesh('dog.tail', colours, MAT.solid, [7, 25]);
   tail.position.set(0, 0.47, -0.32);
-  const legGeo = modelGeometry('dog.leg', colours);
-  setLod(legGeo, 1);
+  const [front, hind] = ['dog.leg', 'dog.hind'].map((id) => { const g = modelGeometry(id, colours); setLod(g, 1); return g; });
   const legs = [[-0.09, 0.22], [0.09, 0.22], [-0.09, -0.22], [0.09, -0.22]].map(([x, z]) => {
-    const m = new THREE.Mesh(legGeo, MAT.solid);
+    const m = new THREE.Mesh(z > 0 ? front : hind, MAT.solid);
     m.position.set(x, 0.32, z);
     m.castShadow = true;
     group.add(m);
