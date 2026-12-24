@@ -9,6 +9,7 @@ import { PIER } from '../districts/beach.js';
 import { modelGeometry } from '../art/assets.js';
 import { MAT } from '../art/materials.js';
 import { PALETTE } from '../art/palette.js';
+import { RESPRAY } from '../vehicles/respray.js';
 import { STUNT } from '../vehicles/stuntConfig.js';
 import { makeRng } from '../utils/rng.js';
 import * as THREE from 'three';
@@ -65,6 +66,11 @@ export function buildExtras({ parent, town, rural, land, terrain, colliders, tru
     const heads = new THREE.InstancedMesh(modelGeometry('lens.town'), MAT.streetHead, list.length), pools = new THREE.InstancedMesh(new THREE.CircleGeometry(9, 24).rotateX(-Math.PI / 2).translate(0, 0.13, 1.85), MAT.pool, list.length); pools.renderOrder = 4;
     list.forEach(([x, yy, z, r], i) => { poles.add(M.makeRotationY(r).setPosition(x, yy, z)); heads.setMatrixAt(i, M); pools.setMatrixAt(i, M); note(x, z, 0.2, 0.2); }); for (const m of [heads, pools]) { m.computeBoundingSphere(); m.name = 'walk-lamps'; parent.add(m); }
     out.breakables.push({ name: 'walkLamp', meshes: [{ mesh: poles, mode: 'follow' }, { mesh: heads, mode: 'hide' }, { mesh: pools, mode: 'hide' }], items: list.map(([x, yy, z, rot]) => ({ x, y: yy, z, rot })), r: 0.12, h: 7, toughness: 8, carDamage: 20, sparks: true }); count('lamps', list.length); }
+  for (const p of RESPRAY.places) { // Spray N Pray: walls, roof and door posts; the door belongs to vehicles/respray.js
+    const y0 = p.y = Math.max(...[[-4, -5], [4, -5], [-4, 6], [4, 6], [0, 0]].map(([u, v]) => H(p.x + Math.cos(p.yaw) * u + Math.sin(p.yaw) * v, p.z - Math.sin(p.yaw) * u + Math.cos(p.yaw) * v))) + 0.02, c = Math.cos(p.yaw), s = Math.sin(p.yaw); place('ex.spray', p.x, y0, p.z, { rot: p.yaw });
+    for (const [u, v, hx, hy, hz, yy] of [[-4.38, 0, 0.13, 2.4, 6, 0], [4.38, 0, 0.13, 2.4, 6, 0], [0, -5.88, 4.5, 2.4, 0.13, 0], [-3.55, 5.86, 0.95, 2.4, 0.15, 0], [3.55, 5.86, 0.95, 2.4, 0.15, 0], [0, 5.86, 2.6, 0.45, 0.15, 3.9], [0, 0, 4.7, 0.12, 6.2, 4.8], [-4.0, -1.7, 0.26, 0.9, 3.6, 0], [3.8, -4, 0.45, 0.6, 1.2, 0], [-3.2, 6.9, 0.1, 0.5, 0.1, 0], [3.2, 6.9, 0.1, 0.5, 0.1, 0]]) solid(p.x + c * u + s * v, y0 + yy, p.z - s * u + c * v, hx, hy, hz, p.yaw);
+    town.places.push({ kind: 'spray', x: p.x + s * 8, z: p.z + c * 8, label: 'Spray N Pray' }); count('respray');
+  }
   for (const j of STUNT.jumps) {
     const R = STUNT.ramp, c = Math.cos(j.yaw), s = Math.sin(j.yaw), yy = Math.min(...[-1, 0, 1].map((e) => { const a = -R.l / 2, b = e * R.w / 2; return H(j.x + s * a + c * b, j.z + c * a - s * b); })) - 0.03; // no lip at the start, whatever the ground does
     place('ex.ramp', j.x, yy, j.z, { rot: j.yaw }); for (let k = 1; k < R.line.length; k++) { const v = [], [a, ha] = R.line[k - 1], [b, hb] = R.line[k]; for (const x of [-1, 1]) v.push(x * R.w / 2, -0.3, a, x * R.w / 2, ha, a, x * R.w / 2, -0.3, b, x * R.w / 2, hb, b);

@@ -32,7 +32,7 @@ export function createSky() {
     uZenith: { value: new THREE.Color() }, uMid: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() },
     uFog: { value: new THREE.Color() }, uGround: { value: new THREE.Color() }, uSunCol: { value: new THREE.Color() },
     uCloudLit: { value: new THREE.Color() }, uCloudDark: { value: new THREE.Color() },
-    uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uTime: { value: 0 }, uNight: { value: 0 }, uDisc: { value: 1 }, uBake: { value: 0 },
+    uSunDir: { value: new THREE.Vector3(0, 1, 0) }, uTime: { value: 0 }, uNight: { value: 0 }, uDisc: { value: 1 }, uBake: { value: 0 }, uOver: { value: 0 }, uFlash: { value: 0 }, // uOver: how much cloud (weather.js)
     uNoise: { value: cloudNoise() },
   };
   const mat = new THREE.ShaderMaterial({
@@ -47,7 +47,7 @@ export function createSky() {
     fragmentShader: /* glsl */`
       varying vec3 vDir;
       uniform vec3 uZenith, uMid, uHorizon, uFog, uGround, uSunCol, uCloudLit, uCloudDark, uSunDir;
-      uniform float uTime, uNight, uDisc, uBake;
+      uniform float uTime, uNight, uDisc, uBake, uOver, uFlash;
       uniform sampler2D uNoise;
       float hash( vec3 p ) { p = fract( p * vec3( 443.897, 441.423, 437.195 ) ); p += dot( p, p.yzx + 19.19 ); return fract( ( p.x + p.y ) * p.z ); }
       float cover( vec2 p ) {
@@ -69,21 +69,21 @@ export function createSky() {
         if ( uNight > 0.01 && y > 0.0 ) {
           vec3 g = floor( d * 190.0 );
           float h = hash( g ), r = length( fract( d * 190.0 ) - 0.5 );
-          c += vec3( 0.85, 0.9, 1.0 ) * step( 0.9965, h ) * smoothstep( 0.34, 0.0, r ) * uNight * smoothstep( 0.02, 0.3, y ) * ( 0.5 + fract( h * 917.0 ) );
+          c += vec3( 0.85, 0.9, 1.0 ) * ( 1.0 - uOver ) * step( 0.9965, h ) * smoothstep( 0.34, 0.0, r ) * uNight * smoothstep( 0.02, 0.3, y ) * ( 0.5 + fract( h * 917.0 ) );
         }
         // Fair-weather cumulus on a flat layer; the second tap toward the sun shades their undersides.
         if ( y > 0.015 ) {
           vec2 p = d.xz / ( y + 0.09 ) * 1.6;
           float a = cover( p ), lit = cover( p + uSunDir.xz * 0.24 );
-          float m = smoothstep( 0.55, 0.72, a ) * smoothstep( 0.015, 0.16, y );
+          float m = smoothstep( 0.55 - uOver * 0.5, 0.72 - uOver * 0.42, a ) * smoothstep( 0.015, 0.16 - uOver * 0.12, y );
           float shade = clamp( 0.62 + ( a - lit ) * 3.4 + ( 0.62 - a ) * 1.3, 0.0, 1.0 );
           vec3 cl = mix( uCloudDark, uCloudLit, shade ) + uSunCol * pow( s, 12.0 ) * 0.28 * ( 1.0 - m * 0.55 );
-          c = mix( c, cl, m * 0.88 );
+          c = mix( c, cl, m * ( 0.88 + uOver * 0.1 ) ); c += vec3( 0.55, 0.62, 0.8 ) * uFlash * ( 0.35 + smoothstep( 0.45, 0.75, a ) );
         }
         // Haze where the far ground fades out, and lit ground below for the light bake.
         c = mix( uFog + uSunCol * pow( s, 5.0 ) * 0.10, c, smoothstep( -0.01, 0.085, y ) );
         if ( uBake > 0.5 ) { // the light in the shade: not pure sky blue, some of it has bounced off pale ground and walls first
-          c = mix( c, uGround, smoothstep( 0.02, -0.12, y ) ); c = mix( c, dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) * vec3( 1.06, 1.0, 0.93 ), 0.62 - 0.27 * uNight );
+          c = mix( c, uGround, smoothstep( 0.02, -0.12, y ) ); c = mix( c, dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) * mix( vec3( 1.06, 1.0, 0.93 ), vec3( 0.95, 1.0, 1.06 ), uOver ), 0.62 - 0.27 * uNight );
         }
         gl_FragColor = vec4( c, 1.0 );
         #include <tonemapping_fragment>

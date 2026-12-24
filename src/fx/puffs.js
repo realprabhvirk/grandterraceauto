@@ -8,20 +8,23 @@ const N = 420;
 const VERT = /* glsl */`
 attribute vec4 aPos;   // xyz, size
 attribute vec4 aLook;  // age 0..1, kind, seed, spin
+attribute vec3 aMore;  // height of the ground under it, density, brightness
+varying vec3 vMore;    // metres above that ground / size, density, brightness
 varying vec2 vP; varying vec4 vLook; varying vec3 vSun; varying float vFog;
 uniform vec3 uSunDir;
 void main() {
   vLook = aLook; vP = position.xy * 2.0;
   float c = cos( aLook.w ), s = sin( aLook.w );
   vec4 mv = viewMatrix * vec4( aPos.xyz, 1.0 );
-  mv.xy += mat2( c, s, -s, c ) * position.xy * aPos.w;
+  vec2 off = mat2( c, s, -s, c ) * position.xy * aPos.w; mv.xy += off;
+  vMore = vec3( ( aPos.y + dot( viewMatrix[ 1 ].xy, off ) - aMore.x ) / aPos.w, aMore.yz );
   vec3 sun = ( viewMatrix * vec4( uSunDir, 0.0 ) ).xyz;
   vSun = vec3( mat2( c, -s, s, c ) * sun.xy, sun.z );
   vFog = -mv.z;
   gl_Position = projectionMatrix * mv;
 }`;
 const FRAG = /* glsl */`
-varying vec2 vP; varying vec4 vLook; varying vec3 vSun; varying float vFog;
+varying vec2 vP; varying vec4 vLook; varying vec3 vSun, vMore; varying float vFog;
 uniform sampler2D uNoise; uniform vec3 uSunCol, uSky, uFogCol; uniform vec2 uFog; 
 void main() {
   float age = vLook.x, kind = vLook.y, r = length( vP );
@@ -43,9 +46,9 @@ void main() {
   } else if ( kind > 1.5 && kind < 2.5 ) {              // flash
     float f = pow( 1.0 - r, 2.0 ) * ( 1.0 - age ); glow = vec3( 1.0, 0.72, 0.4 ) * f * 9.0; col = vec3( 0.0 ); al = 0.0;
   } else {
-    vec3 tone = kind < 1.5 ? vec3( 0.34, 0.32, 0.31 ) : kind < 3.5 ? vec3( 0.52, 0.42, 0.3 ) : kind < 4.5 ? vec3( 0.86, 0.87, 0.9 ) : vec3( 0.05, 0.047, 0.045 );
+    vec3 tone = kind < 1.5 ? vec3( 0.34, 0.32, 0.31 ) : kind < 3.5 ? vec3( 0.63, 0.465, 0.275 ) : kind < 4.5 ? vec3( 0.86, 0.87, 0.9 ) : vec3( 0.05, 0.047, 0.045 );
     al = smoothstep( 0.15 + age * 0.5, 0.75 + age * 0.35, body ) * smoothstep( 0.0, 0.06, age ) * ( 1.0 - smoothstep( 0.45, 1.0, age ) );
-    al *= kind > 3.5 && kind < 4.5 ? 0.55 : 0.85;
+    al *= ( kind > 3.5 && kind < 4.5 ? 0.55 : 0.85 ) * vMore.y * smoothstep( 0.0, 0.42, vMore.x ); tone *= vMore.z; // no hard line where it meets the ground
     col = tone * ( uSunCol * lit * 0.42 + uSky * 0.95 );
   }
   float fog = smoothstep( uFog.x, uFog.y, vFog );
@@ -59,7 +62,8 @@ export function createPuffs(scene, sky) {
   const quad = new THREE.PlaneGeometry(1, 1), g = new THREE.InstancedBufferGeometry();
   g.index = quad.index; g.setAttribute('position', quad.attributes.position);
   const pos = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4).setUsage(THREE.DynamicDrawUsage), look = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4).setUsage(THREE.DynamicDrawUsage);
-  g.setAttribute('aPos', pos); g.setAttribute('aLook', look); g.instanceCount = 0;
+  const more = new THREE.InstancedBufferAttribute(new Float32Array(N * 3), 3).setUsage(THREE.DynamicDrawUsage);
+  g.setAttribute('aPos', pos); g.setAttribute('aLook', look); g.setAttribute('aMore', more); g.instanceCount = 0;
   const U = { uNoise: sky.uNoise, uSunDir: sky.uSunDir, uSunCol: sky.uSunCol, uSky: { value: new THREE.Color() }, uFogCol: { value: new THREE.Color() }, uFog: { value: new THREE.Vector2(90, 700) } };
   const mat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false, fog: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 20; mesh.name = 'puffs'; scene.add(mesh);
@@ -67,9 +71,9 @@ export function createPuffs(scene, sky) {
   const order = []; let next = 0;
   const light = new THREE.PointLight('#ffb066', 0, 90, 1.6); light.castShadow = false; scene.add(light); let lightT = 0, lightMax = 1, lightI = 0;
   const rnd = (a) => (Math.random() - 0.5) * 2 * a;
-  function emit(kind, p, vx, vy, vz, life, size, grow, { drag = 0.8, rise = 0, spin = 0.5 } = {}) {
+  function emit(kind, p, vx, vy, vz, life, size, grow, { drag = 0.8, rise = 0, spin = 0.5, ground = -1e4, thick = 1, tone = 1 } = {}) {
     const q = P[next]; next = (next + 1) % N;
-    q.x = p.x; q.y = p.y; q.z = p.z; q.vx = vx; q.vy = vy; q.vz = vz; q.life = q.max = life; q.size = size; q.grow = grow; q.drag = drag; q.rise = rise; q.kind = kind; q.seed = Math.random(); q.rot = Math.random() * 6.28; q.spin = rnd(spin);
+    q.x = p.x; q.y = p.y; q.z = p.z; q.vx = vx; q.vy = vy; q.vz = vz; q.life = q.max = life; q.size = size; q.grow = grow; q.drag = drag; q.rise = rise; q.kind = kind; q.seed = Math.random(); q.rot = Math.random() * 6.28; q.spin = rnd(spin); q.ground = ground; q.thick = thick; q.tone = tone;
   }
   return {
     mesh, light, emit,
@@ -100,8 +104,8 @@ export function createPuffs(scene, sky) {
       }
       if (!order.length) { if (g.instanceCount) g.instanceCount = 0; mesh.visible = false; return; }
       mesh.visible = true; order.sort((a, b) => b.d - a.d); // far ones first
-      for (let i = 0; i < order.length; i++) { const q = order[i], a = 1 - q.life / q.max; pos.setXYZW(i, q.x, q.y, q.z, q.size * (1 + q.grow * Math.sqrt(a))); look.setXYZW(i, a, q.kind, q.seed, q.rot); }
-      pos.needsUpdate = look.needsUpdate = true; g.instanceCount = order.length;
+      for (let i = 0; i < order.length; i++) { const q = order[i], a = 1 - q.life / q.max; pos.setXYZW(i, q.x, q.y, q.z, q.size * (1 + q.grow * Math.sqrt(a))); look.setXYZW(i, a, q.kind, q.seed, q.rot); more.setXYZ(i, q.ground, q.thick, q.tone); }
+      pos.needsUpdate = look.needsUpdate = more.needsUpdate = true; g.instanceCount = order.length;
       U.uFogCol.value.copy(fog.color); U.uFog.value.set(fog.near, fog.far); U.uSky.value.copy(hemi.color).multiplyScalar(0.55 + hemi.intensity * 0.4);
     },
   };

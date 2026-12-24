@@ -2,6 +2,7 @@
 // knock-out -> hospital respawn -$200), car damage for every car, breakable props, people
 // knocked down by cars. Emits events (pedHit, propBroken, policeDamaged) for the wanted system.
 import * as THREE from 'three';
+import { dentCar } from '../vehicles/dents.js';
 import { damageCar, repairCar, updateCarDamage, BURN_TIME } from './carDamage.js';
 import { DAMAGE, impactDamage, propDamage } from './damageConfig.js';
 
@@ -34,7 +35,7 @@ export function createCombat({ controls, vehicles, traffic, peds, breakables, pa
           const n = m.normal(), s = flipped ? -1 : 1, nx = n.x * s, ny = n.y * s, nz = n.z * s;
           if (t.type === 'terrain' || t.type === 'road' || t.type === 'curb') { reason = 'ground'; return; }
           if (Math.abs(ny) > 0.6) { reason = `upward normal (${t.type})`; return; }
-          if (!best) best = { other, tag: `${t.type}:${t.owner}`, normal: [+nx.toFixed(2), +ny.toFixed(2), +nz.toFixed(2)] };
+          if (!best) best = { other, tag: `${t.type}:${t.owner}`, normal: [+nx.toFixed(2), +ny.toFixed(2), +nz.toFixed(2)], at: m.numSolverContacts() ? m.solverContactPoint(0) : null };
         });
       });
     }
@@ -88,7 +89,7 @@ export function createCombat({ controls, vehicles, traffic, peds, breakables, pa
     /** F3 line for the last damage event. */
     lastDamageText() { const e = damageLog[damageLog.length - 1]; return e ? `DMG ${e.dmg}% ${e.tag} n=(${e.normal.join(',')}) at ${e.kmh} km/h` : 'DMG none'; },
     get state() { return st; },
-    damagePlayer, respawn, restoreHeroCar, damageCar,
+    damagePlayer, respawn, restoreHeroCar, damageCar, repairCar,
     /** Out cold whatever the health was (plane crash). */
     knockOut() { if (!st.ko) { st.hp = 0; st.lastHit = st.t; knockOut(); } },
     on(e, f) { (listeners[e] = listeners[e] || []).push(f); },
@@ -153,7 +154,7 @@ export function createCombat({ controls, vehicles, traffic, peds, breakables, pa
             const carHit = !!k.other, speed = carHit ? Math.max(DAMAGE.minSpeed, Math.min(k.rel || k.peak, k.peak * 2)) : k.peak;
             const dmg = impactDamage(speed, carHit ? DAMAGE.carVsCar : 1);
             k.last = dmg;
-            damageCar(c, dmg);
+            damageCar(c, dmg); { const N = k.contact.normal, hard = Math.min(1, Math.max(0, (speed - 4) / 20)); dentCar(c, { x: -N[0], y: 0, z: -N[2] }, k.contact.at, hard, !carHit); if (carHit) dentCar(k.other, { x: N[0], y: 0, z: N[2] }, k.contact.at, hard); }
             ring(damageLog, { t: +st.t.toFixed(2), car: c.type, player: c === active, dmg: +dmg.toFixed(2), speed: +speed.toFixed(1), dv: +k.peak.toFixed(2), kmh: +(Math.abs(c.body.state.speed) * 3.6).toFixed(0), normal: k.contact.normal, tag: k.contact.tag, pos: [c.position.x, c.position.y, c.position.z].map((q) => +q.toFixed(1)) });
             if (carHit && !k.other.body?.body) { damageCar(k.other, dmg); if (k.other.isPolice && c === active) emit('policeDamaged', { car: k.other }); }
             if (c === active) { audio.crash(Math.min(1, (speed - 3) / 18)); c.crashShake = Math.min(1, 0.25 + dmg / 8); controls.chase.shake?.(Math.min(0.8, dmg / 10)); }
@@ -169,7 +170,7 @@ export function createCombat({ controls, vehicles, traffic, peds, breakables, pa
         for (const it of broken) {
           const v = c.body.body.linvel();
           c.body.body.setLinvel({ x: v.x * 0.82, y: v.y, z: v.z * 0.82 }, true); // lose some speed ploughing through
-          { const pd = propDamage(it.set, c.body.state.speed); damageCar(c, pd); ring(damageLog, { t: +st.t.toFixed(2), car: c.type, player: c === active, dmg: +pd.toFixed(2), speed: +Math.abs(c.body.state.speed).toFixed(1), dv: 0, kmh: +(Math.abs(c.body.state.speed) * 3.6).toFixed(0), normal: [0, 0, 0], tag: `breakable:${it.set.name}`, pos: [it.x, it.y, it.z].map((q) => +q.toFixed(1)) }); }
+          { const pd = propDamage(it.set, c.body.state.speed); damageCar(c, pd); const sg = Math.sign(c.body.state.speed) || 1; dentCar(c, { x: -f.x * sg, y: 0, z: -f.z * sg }, { x: it.x, y: it.y + 0.5, z: it.z }, Math.min(0.5, 0.08 + it.set.carDamage / 60)); ring(damageLog, { t: +st.t.toFixed(2), car: c.type, player: c === active, dmg: +pd.toFixed(2), speed: +Math.abs(c.body.state.speed).toFixed(1), dv: 0, kmh: +(Math.abs(c.body.state.speed) * 3.6).toFixed(0), normal: [0, 0, 0], tag: `breakable:${it.set.name}`, pos: [it.x, it.y, it.z].map((q) => +q.toFixed(1)) }); }
           if (it.set.sparks) particles.sparks(new THREE.Vector3(it.x, it.y + it.set.h * 0.85, it.z));
           audio.snap();
           if (c === active) {
@@ -180,7 +181,7 @@ export function createCombat({ controls, vehicles, traffic, peds, breakables, pa
       }
 
       // --- On foot: falls and being hit by moving cars -----------------------------------------
-      if (mode === 'walk') {
+      if (mode === 'walk' && !controls.player.state.riding) { // (a taxi passenger is safe)
         const pl = controls.player, ps = pl.state, pos = pl.position;
         if (ps.moved) { ps.moved = false; st.airTop = null; }
         if (!ps.grounded && ps.chute?.open > 0.5) st.airTop = pos.y; // hanging under a parachute

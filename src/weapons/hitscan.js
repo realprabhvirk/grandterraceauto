@@ -59,6 +59,7 @@ export function createHitscan({ physics, world, peds, police, vehicles, traffic,
     for (const s of breakables.sets) for (const it of s.items) colMap.set(it.col.handle, { kind: 'prop', item: it });
     for (const u of world.army?.units.list || []) colMap.set(u.col.handle, { kind: 'army', item: u });
     for (const h of world.army?.helis.list || []) colMap.set(h.col.handle, { kind: 'army', item: h });
+    if (world.policeHeli?.on) colMap.set(world.policeHeli.heli.col.handle, { kind: 'army', item: world.policeHeli.heli });
     colMapN = n;
     return colMap;
   }

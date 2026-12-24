@@ -145,7 +145,12 @@ def wheel_rim(L):
     for k in range(m): a, c = 2 * math.pi * k / m, 2 * math.pi * (k + .5) / m; [P.tube([(math.cos(a) * WR, math.sin(a) * WR, s * 1.6), (math.cos(c) * (WR - 3.2), math.sin(c) * (WR - 3.2), 0)], .10, STEEL, 4) for s in (-1, 1)]
     for k in range((36, 24, 12)[L]): a = 2 * math.pi * k / (36, 24, 12)[L]; [P.tube([(math.cos(a) * 2.4, math.sin(a) * 2.4, s * 3.4), (math.cos(a) * (WR - 3.2), math.sin(a) * (WR - 3.2), s * .2)], .07 if L < 2 else .12, STEEL, 4) for s in (-1, 1)]
     return P
-def wheel_lights(L): P = Part(); n = (72, 72, 36)[L]; [P.sphere(.42, (math.cos(a) * (WR + .3), math.sin(a) * (WR + .3), s * 1.7), ('#ffd9a1', '#9adfff')[k % 2] + '@plain', 6, 4) for k, a in enumerate([2 * math.pi * k / n for k in range(n)]) for s in (-1, 1)]; return P
+def wheel_lights(L):
+    """LED tubes on the rim, every spoke pair and a ring of lamps; white here, the game turns the colour through the evening."""
+    P = Part(); n = S(L, 72, 48, 30); m = (36, 24, 18)[L]
+    for r, z, w in ((WR + .5, -1.6, .36), (WR + .5, 1.6, .36), (WR - 3.7, 0, .30)): P.tube([(math.cos(a) * r, math.sin(a) * r, z) for a in [2 * math.pi * k / n for k in range(n)]], w, '#ffffff', S(L, 6, 5, 4), closed=True)
+    for k in range(m): a = 2 * math.pi * k / m; s = 1 if k % 2 else -1; bar(P, (math.cos(a) * 3, math.sin(a) * 3, s * 1.2), (math.cos(a) * (WR - 3.8), math.sin(a) * (WR - 3.8), s * .5), (.07, .10, .16)[L], '#cfd6e6', (5, 4, 3)[L])
+    [P.sphere((.55, .6, .75)[L], (math.cos(a) * (WR + .5), math.sin(a) * (WR + .5), 0), '#ffffff', 7, 5) for a in [2 * math.pi * (k + .5) / m for k in range(m)]]; return P
 def capsule(L):
     """Glass cabin, hangs from its top: floor at y -3.9, 6 m long along x."""
     P = Part(); n = S(L, 22, 12, 7); m = S(L, 10, 8, 8); R = lambda u: 1.55 * math.sqrt(max(0, 1 - abs(u) ** 3.2)); rows = [[(lerp(-3.1, 3.1, i / m), -2.4 + math.sin(t) * R(lerp(-1, 1, i / m)), math.cos(t) * R(lerp(-1, 1, i / m))) for i in range(m + 1)] for t in [2 * math.pi * k / n for k in range(n + 1)]]; low = lambda j: math.sin(2 * math.pi * (j + .5) / n) < -.45
@@ -171,5 +176,17 @@ def pylon(L): P = Part(); P.box((.5, 4.2, .18), (0, 2.1, 0), '#1d2a33@carpaint',
 
 put('dxb.podium', podium); put('dxb.midrise', midrise); put('dxb.office', office); put('dxb.arcade', arcade); put('dxb.windhouse', windhouse)
 for k in range(3): put(f'dxb.stall{k}', lambda L, k=k: stall(L, k), dict(ao=.7, ao_dist=.4, rays=14, ground=0))
+def palm_lights(L):
+    """Strings of little lamps wound round a palm trunk (the trunk of tree.palm in plants.py, scale 1)."""
+    P = Part(); c = lambda t: Vector((1.0 * t ** 2.1, 6.6 * t, .15 * math.sin(t * 2.6))); n = (84, 34, 13)[L]; r = (.042, .058, .09)[L]
+    for i in range(n):
+        t = lerp(.04, .80, i / (n - 1)); a = t * 62; q = c(t) + Vector((math.cos(a), 0, math.sin(a))) * (lerp(.185, .15, t) + .02); P.sphere(r, tuple(q), '#ffdc9c', (6, 4, 4)[L], (4, 3, 2)[L])
+    return P
+def garland(L):
+    """Bulbs on a sagging cable across a lane, 9 m along z, hung at 4.7 m."""
+    P = Part(); n = (13, 9, 6)[L]; [P.sphere((.075, .085, .10)[L], (0, 4.55 - .55 * math.sin(math.pi * (i + .5) / n), lerp(-4.5, 4.5, (i + .5) / n)), '#ffe2ac', (9, 6, 4)[L], (6, 4, 3)[L]) for i in range(n)]; return P
+def garland_wire(L):
+    P = Part(); n = (13, 8, 4)[L]; P.tube([(0, 4.68 - .55 * math.sin(math.pi * i / n), lerp(-4.5, 4.5, i / n)) for i in range(n + 1)], .014, INK, 4); [bar(P, (0, 0, z), (0, 4.75, z), .035, INK, S(L, 8, 5, 4)) for z in (-4.5, 4.5)]; return P
+put('dxb.palmlights', palm_lights, NO); put('dxb.garland', garland, NO); put('dxb.garland.wire', garland_wire, NO)
 put('dxb.villa', villa); put('dxb.pool', pool); put('dxb.deck', deck); put('dxb.pillar', pillar); put('dxb.station', station, angle=40); put('dxb.metro', metro); put('dxb.eye.legs', wheel_legs, NO, angle=40); put('dxb.eye.rim', wheel_rim, NO, angle=50); put('dxb.eye.lights', wheel_lights, NO); put('dxb.eye.cabin', capsule, dict(ao=.6, ao_dist=.5, rays=12, ground=None), angle=45); put('dxb.eye.cabin.glass', capsule_glass, NO, angle=45); put('dxb.club', club); put('dxb.bench', bench, dict(ao=.7, ao_dist=.3, rays=14, ground=0)); put('dxb.kiosk', kiosk, angle=40); put('dxb.valet', valet); put('dxb.pylon', pylon)
 pk.save()

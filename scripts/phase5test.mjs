@@ -898,7 +898,7 @@ try {
       // Automatic day/night cycle.
       g.dayCycle.on = true; g.dayCycle.t = g.dayCycle.period / 2 - 0.05; await wait(400);
       const cycDusk = g.lighting.dusk; g.dayCycle.on = false; g.lighting.setDusk(0);
-      return { c0, c1, birdsDay, birdsNight, z, peds: P.length, originalPeds: P.filter(p=>p.cohort==='original').length, declaredAdded: g.world.rural?.npcSpots.length||0, asleep, inStore, outside, cycDusk, lights: (() => { let n = 0; g.scene.traverse((o) => { if (o.isLight && o.castShadow) n++; }); return n; })() };
+      return { c0, c1, birdsDay, birdsNight, z, peds: P.filter(p=>p.cohort!=='crowd').length, originalPeds: P.filter(p=>p.cohort==='original').length - g.world.extras.npcSpots.length - 5, declaredAdded: (g.world.rural?.npcSpots.length||0) + g.world.extras.npcSpots.length + 5, /* City Plaza (world/extras.js), five at Hoodlands */ asleep, inStore, outside, cycDusk, lights: (() => { let n = 0; g.scene.traverse((o) => { if (o.isLight && o.castShadow) n++; }); return n; })() };
     });
     check('clouds drift', r.c1 > r.c0 || r.c1 < r.c0 - 1000, { c0: r.c0, c1: r.c1 });
     check('birds by day, gone at night', r.birdsDay && !r.birdsNight);

@@ -3,6 +3,7 @@
 // 'Low' skips all of it and draws straight to the canvas.
 import * as THREE from 'three';
 import { VIDEO } from './videoConfig.js';
+import { SURF, PUDDLE } from '../art/surfaceMaterial.js';
 
 const VERT = /* glsl */`varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }`;
 const pass = (uniforms, fragmentShader, defines = {}) => new THREE.ShaderMaterial({ uniforms, vertexShader: VERT, fragmentShader, defines, depthTest: false, depthWrite: false, toneMapped: false });
@@ -91,10 +92,42 @@ void main() {
   s += 2.0 * ( texture2D( tMap, vUv + uTexel * vec2( -1.0, 1.0 ) ).rgb + texture2D( tMap, vUv + uTexel ).rgb + texture2D( tMap, vUv - uTexel ).rgb + texture2D( tMap, vUv + uTexel * vec2( 1.0, -1.0 ) ).rgb );
   gl_FragColor = vec4( s / 12.0, 1.0 );
 }`;
+/** Wet ground mirrors the picture: from the depth alone it finds flat ground, asks where the puddles are and follows the mirrored ray. */
+const WET_FRAG = /* glsl */`
+varying vec2 vUv;
+uniform highp sampler2D tDepth; uniform sampler2D tScene, tGlow; uniform highp sampler2DArray uAlbedo;
+uniform vec2 uTexel, uProj; uniform vec4 uCam; uniform float uWet, uRain, uTime; uniform vec3 uUp, uSky; uniform mat4 uWorld;
+${PUDDLE}
+float viewZ( vec2 uv ) { float d = textureLod( tDepth, uv, 0.0 ).r; return uCam.x * uCam.y / ( uCam.y - d * ( uCam.y - uCam.x ) ); }
+vec3 at( vec2 uv ) { float z = viewZ( uv ); return vec3( ( uv * 2.0 - 1.0 ) * uProj * z, -z ); }
+void main() {
+  gl_FragColor = vec4( 0.0 ); vec3 p = at( vUv ); if ( -p.z > 110.0 ) return;
+  vec3 l = at( vUv - vec2( uTexel.x, 0.0 ) ), r = at( vUv + vec2( uTexel.x, 0.0 ) ), b = at( vUv - vec2( 0.0, uTexel.y ) ), t = at( vUv + vec2( 0.0, uTexel.y ) );
+  vec3 dx = abs( l.z - p.z ) < abs( r.z - p.z ) ? p - l : r - p, dy = abs( b.z - p.z ) < abs( t.z - p.z ) ? p - b : t - p, n = normalize( cross( dx, dy ) );
+  float flatK = smoothstep( 0.95, 0.992, dot( n, uUp ) ); if ( flatK <= 0.0 ) return;
+  vec3 here = texture2D( tScene, vUv ).rgb; float green = smoothstep( 1.03, 1.16, here.g / max( max( here.r, here.b ), 1e-3 ) ); if ( green > 0.98 ) return;   // lawns drink it
+  vec2 w = ( uWorld * vec4( p, 1.0 ) ).xz; float pool = puddleAt( w );
+  vec2 wob = vec2( sin( w.x * 9.0 + uTime * 7.0 ) + sin( w.y * 13.0 - uTime * 9.0 ), cos( w.y * 8.0 + uTime * 8.0 ) + cos( w.x * 11.0 - uTime * 6.0 ) ) * ( 0.0025 + 0.011 * uRain );
+  vec3 m = normalize( uUp + vec3( wob.x, 0.0, wob.y ) ), v = normalize( p ), d = reflect( v, m ); if ( d.z > 0.35 ) return;
+  float F = 0.10 + 0.90 * pow( 1.0 - max( 0.0, dot( -v, m ) ), 3.0 ), noise = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
+  float s = 0.25 + 0.012 * -p.z, last = 0.0, found = -1.0; vec2 uv = vUv;
+  for ( int i = 0; i < 20; i ++ ) {
+    float k = last + s * ( 0.75 + 0.5 * noise ); vec3 q = p + d * k; if ( q.z > -uCam.x ) break; uv = q.xy / ( -q.z * uProj ) * 0.5 + 0.5; if ( uv.x < 0.0 || uv.x > 1.0 || uv.y > 1.0 || uv.y < 0.0 ) break;
+    float gap = -q.z - viewZ( uv ); if ( gap > 0.02 && gap < s * 1.6 + 0.6 ) { found = k; break; } last = k; s *= 1.34;
+  }
+  float base = ( 1.0 - green ) * flatK * smoothstep( 110.0, 70.0, -p.z );
+  if ( found < 0.0 ) { float k = min( 1.0, F * 1.15 ) * base * pool; gl_FragColor = vec4( uSky * k, k ); return; }   // nothing in the way: the sky
+  float lo = last, hi = found;
+  for ( int i = 0; i < 4; i ++ ) { float k = ( lo + hi ) * 0.5; vec3 q = p + d * k; vec2 u = q.xy / ( -q.z * uProj ) * 0.5 + 0.5; if ( -q.z - viewZ( u ) > 0.0 ) { hi = k; uv = u; } else lo = k; }
+  vec2 e = smoothstep( vec2( 0.0 ), vec2( 0.08 ), uv ) * smoothstep( vec2( 0.0 ), vec2( 0.08 ), 1.0 - uv ); float fade = e.x * e.y;
+  // Still water gives the picture itself; merely wet ground only the glow of bright things, smeared.
+  float a = min( 1.0, F * 1.15 ) * base; vec3 clear = mix( uSky, min( texture2D( tScene, uv ).rgb, vec3( 6.0 ) ), fade ), glow = texture2D( tGlow, uv ).rgb;
+  gl_FragColor = vec4( clear * a * pool + glow * 2.4 * fade * a * ( 1.0 - pool ) * uWet, a * pool );
+}`;
 const FINAL_FRAG = /* glsl */`
 varying vec2 vUv;
-uniform sampler2D tScene, tAo, tBloom;
-uniform vec2 uTexel;
+uniform sampler2D tScene, tAo, tBloom, tWet;
+uniform vec2 uTexel; uniform float uMirror;
 uniform vec4 uGrade;             // saturation, contrast, vignette, sharpen
 uniform vec2 uMix;               // ao strength, bloom strength
 void main() {
@@ -111,6 +144,7 @@ void main() {
     float lum = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
     c *= mix( ao, 1.0, 0.45 * smoothstep( 0.35, 1.4, lum ) );
   #endif
+  if ( uMirror > 0.0 ) { vec4 w = texture2D( tWet, vUv ); c = c * ( 1.0 - w.a ) + w.rgb; }
   #ifdef BLOOM
     c += texture2D( tBloom, vUv ).rgb * uMix.y;
   #endif
@@ -136,7 +170,7 @@ export function createPipeline(renderer, { sun, lighting } = {}) {
   const st = { level: V.defaultLevel, auto: true, scale: 1, cap: 1, capT: 0, slow: 0, fast: 0, fps: 60, w: 0, h: 0 };
 
   const hdr = (w, h, extra = {}) => new THREE.WebGLRenderTarget(w, h, { format: THREE.RGBFormat, type: THREE.UnsignedInt101111Type, depthBuffer: false, ...extra });
-  let main = null, ao = null, ao2 = null, bloom = [];
+  let main = null, ao = null, ao2 = null, wet = null, bloom = [];
   const v2 = () => ({ value: new THREE.Vector2() });
   const tex = () => ({ value: null });
   const M = {
@@ -145,13 +179,14 @@ export function createPipeline(renderer, { sun, lighting } = {}) {
     bright: pass({ tMap: tex(), uTexel: v2(), uKnee: { value: new THREE.Vector2(V.bloom.threshold, V.bloom.knee) } }, BRIGHT_FRAG),
     down: pass({ tMap: tex(), uTexel: v2() }, DOWN_FRAG),
     up: pass({ tMap: tex(), uTexel: v2() }, UP_FRAG),
-    final: pass({ tScene: tex(), tAo: tex(), tBloom: tex(), uTexel: v2(), uGrade: { value: new THREE.Vector4() }, uMix: { value: new THREE.Vector2() } }, FINAL_FRAG, { AO: '', BLOOM: '' }),
+    wet: pass({ tDepth: tex(), tScene: tex(), tGlow: tex(), uTexel: v2(), uProj: v2(), uCam: { value: new THREE.Vector4() }, uUp: { value: new THREE.Vector3() }, uSky: { value: new THREE.Color() }, uWorld: { value: new THREE.Matrix4() }, uAlbedo: SURF.uAlbedo, uWet: SURF.uWet, uRain: SURF.uRain, uTime: SURF.uTime }, WET_FRAG),
+    final: pass({ tScene: tex(), tAo: tex(), tBloom: tex(), tWet: tex(), uMirror: { value: 0 }, uTexel: v2(), uGrade: { value: new THREE.Vector4() }, uMix: { value: new THREE.Vector2() } }, FINAL_FRAG, { AO: '', BLOOM: '' }),
   };
   M.final.toneMapped = true;
   M.up.blending = THREE.CustomBlending; M.up.blendSrc = THREE.OneFactor; M.up.blendDst = THREE.OneFactor; M.up.blendEquation = THREE.AddEquation;
 
   const draw = (mat, target) => { quad.material = mat; renderer.setRenderTarget(target); renderer.render(quadScene, cam); };
-  const free = () => { for (const t of [main, ao, ao2, ...bloom]) { t?.depthTexture?.dispose(); t?.dispose(); } main = ao = ao2 = null; bloom = []; };
+  const free = () => { for (const t of [main, ao, ao2, wet, ...bloom]) { t?.depthTexture?.dispose(); t?.dispose(); } main = ao = ao2 = wet = null; bloom = []; };
   const size = new THREE.Vector2();
 
   function allocate() {
@@ -220,8 +255,14 @@ export function createPipeline(renderer, { sun, lighting } = {}) {
         for (let i = 1; i < bloom.length; i++) { const s = bloom[i - 1]; M.down.uniforms.tMap.value = s.texture; M.down.uniforms.uTexel.value.set(1 / s.width, 1 / s.height); draw(M.down, bloom[i]); }
         for (let i = bloom.length - 1; i > 0; i--) { const s = bloom[i]; M.up.uniforms.tMap.value = s.texture; M.up.uniforms.uTexel.value.set(0.5 / s.width, 0.5 / s.height); draw(M.up, bloom[i - 1]); }
       }
+      const mirror = L.mirror && SURF.uWet.value > 0.03; // only while the ground is wet
+      if (mirror) {
+        wet ??= new THREE.WebGLRenderTarget(ao.width, ao.height, { type: THREE.HalfFloatType, depthBuffer: false }); const u = M.wet.uniforms;
+        u.tDepth.value = main.depthTexture; u.tScene.value = main.texture; u.tGlow.value = bloom[1].texture; u.uTexel.value.set(1 / main.width, 1 / main.height); u.uProj.value.copy(M.ao.uniforms.uProj.value); u.uCam.value.set(camera.near, camera.far, 0, 0);
+        u.uUp.value.set(0, 1, 0).transformDirection(camera.matrixWorldInverse); u.uWorld.value.copy(camera.matrixWorld); if (lighting) u.uSky.value.copy(lighting.skyUniforms.uMid.value).lerp(lighting.skyUniforms.uHorizon.value, 0.5); draw(M.wet, wet);
+      }
       const f = M.final.uniforms, night = lighting?.dusk ?? 0;
-      f.tScene.value = main.texture; f.tAo.value = ao2.texture; f.tBloom.value = bloom[0].texture;
+      f.tScene.value = main.texture; f.tAo.value = ao2.texture; f.tBloom.value = bloom[0].texture; f.uMirror.value = mirror ? 1 : 0; f.tWet.value = mirror ? wet.texture : null;
       f.uTexel.value.set(1 / main.width, 1 / main.height);
       f.uGrade.value.set(V.grade.saturation, V.grade.contrast, V.grade.vignette, st.scale < 0.99 ? 0.18 : 0);
       f.uMix.value.set(V.ao.strength, V.bloom.strength + (V.bloom.nightStrength - V.bloom.strength) * night);
@@ -234,7 +275,7 @@ export function createPipeline(renderer, { sun, lighting } = {}) {
       renderer.setRenderTarget(L.post ? main : null);
       const wait = renderer.compileAsync(scene, camera);
       renderer.setRenderTarget(null);
-      await wait;
+      await wait; if (L.mirror) { M.wet.uniforms.tDepth.value = main.depthTexture; M.wet.uniforms.tScene.value = M.wet.uniforms.tGlow.value = main.texture; const t = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false }); draw(M.wet, t); renderer.setRenderTarget(null); t.dispose(); } // the first shower must not stutter either
     },
     dispose: free,
   };

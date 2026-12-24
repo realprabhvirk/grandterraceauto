@@ -33,6 +33,8 @@ export const DUBAI = {
   sign: [0, 86], dining: { u0: 62, v0: 80, nu: 4, nv: 2, du: 8, dv: 12 }, pontoons: [[-320, 2], [-220, 2], [-120, 2], [44, 1]],
   yachts: [[-314.6, 147], [-214.6, 147], [-114.6, 147]], jetskis: [[38, 124], [38, 128], [38, 132], [50, 124], [50, 128], [50, 132]], speedboats: [[-322.8, 131], [-222.8, 131], [-122.8, 131]],
   /** [u, v, yaw, kind, paint] */
+  /** No lamp or palm here, so the cars on show can drive straight out: [u, v, radius]. */
+  clear: [[214, 41, 10], [258, 41, 10], [-259, 41, 8], [-211, 41, 8]],
   supercars: [[208, 36, 0, 'super', '#d8271c'], [214, 36, 0, 'hyper', '#101216'], [220, 36, 0, 'super', '#f0b51e'], [252, 36, 0, 'hyper', '#e9e6de'], [258, 36, 0, 'super', '#2456c8'], [264, 36, 0, 'hyper', '#7a2fb0'], [-262, 37, 0, 'super', '#1f9a5a'], [-256, 37, 0, 'hyper', '#d8a742'], [-214, 37, 0, 'super', '#e8e8ea'], [-208, 37, 0, 'hyper', '#c8322a'], [12, -338, 1.57, 'super', '#101216']],
   /** The designer shop in the mall (left side): what it sells, at mall prices. */
   boutique: [['White silk shirt', 640, { shirt: '#f4f0e6', top: 'shirt' }], ['Black silk shirt', 640, { shirt: '#17181b', top: 'shirt' }], ['Emerald polo', 420, { shirt: '#1f6b4f', top: 'polo' }], ['Wine polo', 420, { shirt: '#6e1f2f', top: 'polo' }], ['Gold patka', 900, { patka: '#d9a62e', patkaTie: null }], ['White patka', 350, { patka: '#f4f0e6', patkaTie: null }], ['Royal blue patka', 350, { patka: '#1f3fa0', patkaTie: null }]],

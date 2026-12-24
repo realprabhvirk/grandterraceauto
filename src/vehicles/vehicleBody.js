@@ -135,7 +135,6 @@ export class VehicleBody {
   update(dt, input) {
     const cfg = this.cfg, ctrl = this.ctrl, body = this.body;
     const st = this.state;
-    this.tameContact(body);
     const speed = ctrl.currentVehicleSpeed();
     st.speed = speed;
     const parked = !input;
@@ -284,7 +283,7 @@ export class VehicleBody {
    * Traffic cars are moved by hand, so to the solver they weigh infinitely much: a car caught against or between them could be shot
    * away at hundreds of km/h. A contact may push a car, but only as hard as a real shunt would (SHUNT).
    */
-  tameContact(body) {
+  tameContact(body = this.body) {
     const v = body.linvel(), l = this.lastVel, was = Math.hypot(l.x, l.y, l.z), now = Math.hypot(v.x, v.y, v.z), room = was < SHUNT.slow ? SHUNT.push : SHUNT.nudge;
     if (now > was + room && !this.dead) { const k = (was + room) / now; body.setLinvel({ x: v.x * k, y: v.y * k, z: v.z * k }, true); this.tamed = (this.tamed || 0) + 1; }
     const w = body.angvel(), s = Math.hypot(w.x, w.y, w.z); if (s > SHUNT.spin) { const k = SHUNT.spin / s; body.setAngvel({ x: w.x * k, y: w.y * k, z: w.z * k }, true); }

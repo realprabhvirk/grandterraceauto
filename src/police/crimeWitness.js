@@ -27,7 +27,7 @@ export function createCrimeWitness({ physics, world, peds, police, traffic, want
   function candidates() {
     const out = [];
     for (const p of peds.peds) {
-      if (p.gone) continue;
+      if (p.gone || p.away) continue;
       out.push({ kind: 'ped', ref: p, x: p.pos.x, y: p.pos.y + WITNESS.eye * (p.scale || 1), z: p.pos.z, yaw: p.yaw, cop: p.role === 'cop', alive: () => p.state !== 'down' && p.state !== 'dead' && !p.gone });
     }
     for (const o of police.foot.officers) {

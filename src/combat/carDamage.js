@@ -1,12 +1,10 @@
 // Per-car damage (player, parked, traffic, police): health 0-100 with visuals.
-//   < 70  loose front bumper (tilted trim bar)        < 50  hood popped up, grey smoke
+//   every crash pushes the panels in where it happened (vehicles/dents.js)   < 50  grey smoke   < 45  windows gone
 //   < 25  black smoke                                  < 20  flames (emissive cones, no light)
 //   0     engine dead, dark wreck; non-hero wrecks despawn after 3 min.
 // Works on any car object with { cfg, model, paintMesh, health? } (+ body for Rapier cars).
 import * as THREE from 'three';
-import { box } from '../utils/geom.js';
-import { MAT } from '../art/materials.js';
-import { PALETTE } from '../art/palette.js';
+import { breakWindows, undent } from '../vehicles/dents.js';
 
 const FLAME = new THREE.MeshBasicMaterial({ color: '#ff7a2a', transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
 
@@ -15,21 +13,15 @@ function ensure(car) {
   const c = car.cfg, zf = c.wheelBase / 2 + c.frontOverhang;
   const col = car.paintMesh.geometry.attributes.color;
   const d = car.dmg = { orig: col.array.slice(), shade: 1, smokeT: 0, wreckT: 0, burnT: 0, parts: new THREE.Group(), zf };
-  const bumper = new THREE.Mesh(box(c.W - 0.1, 0.12, 0.12, 0, 0, 0, PALETTE.cars.trim), MAT.solid);
-  bumper.position.set(0, c.clearance + 0.08, zf + 0.06);
-  bumper.rotation.z = 0.22;
-  const hood = new THREE.Mesh(box(c.W - 0.3, 0.04, 0.7, 0, 0, 0, '#6a6a68'), MAT.solid);
-  hood.position.set(0, c.belt + 0.03, zf - 0.55);
-  hood.rotation.x = -0.32;
   const flames = new THREE.Group();
   for (const dx of [-0.25, 0.2]) {
     const f = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.6, 6).translate(0, 0.3, 0), FLAME);
     f.position.set(dx, c.belt + 0.02, zf - 0.6);
     flames.add(f);
   }
-  bumper.visible = hood.visible = flames.visible = false;
-  d.parts.add(bumper, hood, flames);
-  Object.assign(d, { bumper, hood, flames });
+  flames.visible = false;
+  d.parts.add(flames);
+  Object.assign(d, { flames });
   car.model.add(d.parts);
   return d;
 }
@@ -48,13 +40,13 @@ export function damageCar(car, amount) {
 
 /** Repair (respawned hero car). */
 export function repairCar(car) {
-  car.health = 100; car.dead = false;
+  undent(car); car.health = 100; car.dead = false;
   if (car.body) car.body.dead = false;
   if (!car.dmg) return;
   car.paintMesh.geometry.attributes.color.array.set(car.dmg.orig);
   car.paintMesh.geometry.attributes.color.needsUpdate = true;
   car.dmg.shade = 1;
-  car.dmg.bumper.visible = car.dmg.hood.visible = car.dmg.flames.visible = false;
+  car.dmg.flames.visible = false;
   car.dmg.wreckT = 0; car.dmg.burnT = 0;
 }
 
@@ -74,8 +66,7 @@ export function updateCarDamage(car, dt, particles) {
     col.needsUpdate = true;
     d.shade = shade;
   }
-  d.bumper.visible = h < 70 && !car.cfg.machine;
-  d.hood.visible = h < 50 && !car.cfg.machine;
+  if (breakWindows(car) && particles?.glass) particles.glass(new THREE.Vector3(0, car.cfg.belt + 0.25, 0).applyMatrix4(car.model.matrixWorld));
   if (h <= 0) d.burnT += dt;
   const burning = h <= 0 && d.burnT < BURN_TIME;
   d.flames.visible = (h > 0 && h < 20) || burning;

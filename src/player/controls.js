@@ -243,7 +243,7 @@ export function createControls({ camera, dom, physics, scene, world, spawn, ligh
       // ---- modes ----
       if (mode === 'walk') {
         player.update(dt, input, camera, true);
-        const target = interact.update(player.position, 'walk');
+        const target = interact.update(player.position, player.state.riding ? false : 'walk');
         if (target?.prop || target?.hold?.() || (target?.car && !target.car.hero && !target.car.unlocked)) {
           // Break-in: hold F for 1.2 s.
           if (input.down('KeyF')) {

@@ -17,6 +17,7 @@ export const GROUNDS = {
 };
 /** Places where wild plants never grow (built, mown, farmed or paved). */
 export const KEPT = [
+  { x0: 300, x1: 324, z0: -215, z1: -200 }, { x0: 976, x1: 1000, z0: -410, z1: -395 }, // the two Spray N Pray garages (vehicles/respray.js)
   { x0: T.X[0] - 9, x1: T.X[T.X.length - 1] + 9, z0: T.Z[0] - 9, z1: 62 }, { x0: 600, x1: 1060, z0: 50, z1: 300 },
   { x0: NORTH.X[0] - 9, x1: NORTH.X[3] + 9, z0: NORTH.Z[0] - 9, z1: NORTH.Z[2] + 9 }, { x0: INDUSTRY.X[0] - 9, x1: INDUSTRY.X[3] + 9, z0: INDUSTRY.Z[0] - 9, z1: INDUSTRY.Z[2] + 9 },
   { x0: AP.rwy.x0 - 45, x1: AP.rwy.x1 + 45, z0: AP.rwy.z - 34, z1: AP.rwy.z + 34 }, { x0: AP.twy.x0 - 14, x1: AP.twy.x1 + 14, z0: AP.twy.z - 20, z1: AP.roadZ + 8 }, { x0: 235, x1: 310, z0: -615, z1: -585 },

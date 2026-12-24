@@ -33,6 +33,9 @@ export class ModelSet {
   computeBoundingSphere() {}
 }
 
+/** Every set of one model (street lamps are looked up this way). */
+export const setsNamed = (id) => sets.filter((s) => s.id === id);
+
 /** Stand one model at x, y, z. Returns { set, i } so the caller can move or hide it later. */
 export function place(id, x, y, z, { rot = 0, scale = 1, tint = null, colours, group = null, material = null } = {}) {
   const key = `${id}|${colours ? JSON.stringify(colours) : ''}|${group?.uuid || ''}`;

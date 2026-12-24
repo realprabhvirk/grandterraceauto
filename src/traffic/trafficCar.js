@@ -39,7 +39,7 @@ export class TrafficCar {
     const mk = (geo, mat, shadow = true) => { const m = new THREE.Mesh(geo, mat); m.castShadow = shadow; m.receiveShadow = true; this.model.add(m); return m; };
     this.paintMesh = mk(g.paint, MAT.solid);
     this.health = 100;
-    const glassMesh = mk(g.glass, CAR_MAT.glass, false);
+    const glassMesh = this.glassMesh = mk(g.glass, CAR_MAT.glass, false);
     this.headMesh = mk(g.head, CAR_MAT.headOff, false);
     this.tailMesh = mk(g.tail, CAR_MAT.tailOff, false);
     const rev = mk(g.reverse, CAR_MAT.revOff, false);
@@ -64,7 +64,7 @@ export class TrafficCar {
   }
 
   get position() { return this.pos; }
-  setLights(on) { this.lights = on; this.headMesh.material = on ? CAR_MAT.headOn : CAR_MAT.headOff; this.wash.visible = on; }
+  setLights(on) { this.lights = on; const lit = on && !this.headBroken; this.headMesh.material = lit ? CAR_MAT.headOn : CAR_MAT.headOff; this.wash.visible = lit; }
 
   /** Advance along the lane network. ctx: { lanes, obstacles, honk(car) } */
   update(dt, ctx) {

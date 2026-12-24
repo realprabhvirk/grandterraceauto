@@ -198,3 +198,7 @@ One line per judgment call made during the autonomous build.
 - 023: the light plane and airliners keep their old army response; the owner asked for a softer one for the fighter.
 - 023.8: stunt ramps lift the car's 4.5 m/s climb limit only between the ramp and the landing; everywhere else crests still cannot launch it.
 - 023.8: country fences break when a car hits them, so a chase off the road never ends at a fence.
+- 023.9: the mirror pass finds wet ground from depth and slope, not from a mask: the picture buffer has no spare channel and a bigger one costs more than the pass.
+- 023.9: dents move the car's own copy of its vertices once per crash (a few ms); nothing is simulated afterwards.
+- 023.10: `B` on foot whistles for a taxi (H already opens the help panel).
+- 023.10: Polair's searchlight uses the same spare point light as shops and street lamps, so it costs no extra shader light.

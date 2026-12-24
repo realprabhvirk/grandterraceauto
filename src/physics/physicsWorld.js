@@ -58,7 +58,7 @@ export function createPhysics(world) {
   }
 
   let acc = 0, lastSteps = 0;
-  const listeners = [];
+  const listeners = [], after = [];
   return {
     world: phys,
     RAPIER,
@@ -69,6 +69,8 @@ export function createPhysics(world) {
     STEP,
     /** Register a per-substep callback (vehicles, character). */
     onStep(fn) { listeners.push(fn); },
+    /** Right after the solver, before anybody else changes a speed. */
+    onSolved(fn) { after.push(fn); },
     /** Advance with a fixed step; calls every listener before each world step. */
     step(dt) {
       acc = Math.min(acc + dt, STEP * 5);
@@ -76,6 +78,7 @@ export function createPhysics(world) {
       while (acc >= STEP) {
         for (const fn of listeners) fn(STEP);
         phys.step();
+        for (const fn of after) fn(STEP);
         acc -= STEP;
         lastSteps++;
       }

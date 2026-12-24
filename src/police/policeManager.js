@@ -367,7 +367,7 @@ export function createPolice({ scene, physics, world, traffic, vehicles, control
       }
       wheels.instanceMatrix.needsUpdate = true;
       const radar = world.radar; // aircraft in the sky are followed on radar and by the army
-      wanted.update(dt, { seen: seen || !!radar?.seen, nearest: Math.min(nearest, radar?.nearest ?? Infinity) });
+      wanted.update(dt, { seen: seen || !!radar?.seen || !!world.policeHeli?.sees, nearest: Math.min(nearest, radar?.nearest ?? Infinity) });
       arrests(dt, stars, target);
       foot.update(dt, { target });
       st.bustT = st.stopT;

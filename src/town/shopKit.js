@@ -114,7 +114,7 @@ export function buildKitShops({ parent, rng, spots }) {
       const near = Math.hypot(focus.x - centre.x, focus.z - centre.z) < (door.state.t > 0.02 ? SHOW : 5) + d / 2;
       insideChunk.group.visible = near;
       if (!near) return;
-      keeper.animate({ dt: dtt, speed: 0, grounded: true, crouch: false, action: null, steer: 0 });
+      keeper.animate({ dt: dtt, speed: 0, grounded: true, crouch: false, action: shop.scaredT > 0 ? 'startled' : null, steer: 0 }); // hands up (story/robbery.js)
       for (const e of extras) e.animate({ dt: dtt, speed: 0, grounded: true, crouch: false, action: 'seated', steer: 0 });
     });
   });

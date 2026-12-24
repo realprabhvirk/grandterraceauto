@@ -1,8 +1,8 @@
 // Picture quality levels and the automatic resolution rules (Settings menu, Esc).
 export const VIDEO = {
   levels: {
-    high: { label: 'High', post: true, samples: 4, ao: true, bloom: true, shadow: 2048, range: 150 },
-    medium: { label: 'Medium', post: true, samples: 2, ao: true, bloom: true, shadow: 1536, range: 110 },
+    high: { label: 'High', post: true, mirror: true, samples: 4, ao: true, bloom: true, shadow: 2048, range: 150 },
+    medium: { label: 'Medium', post: true, mirror: true, samples: 2, ao: true, bloom: true, shadow: 1536, range: 110 },
     low: { label: 'Low', post: false, samples: 0, ao: false, bloom: false, shadow: 1024, range: 80 },
   },
   defaultLevel: 'high',

@@ -82,13 +82,19 @@ export class Car {
     this.hasPrev = true;
   }
 
+  /** A fresh coat of paint (vehicles/respray.js). */
+  repaint(color) {
+    const g = buildCarGeometry(this.type, this.cfg, color), old = this.paintMesh.geometry; g.paint.setDrawRange(old.drawRange.start, old.drawRange.count); this.paintMesh.geometry = g.paint; this.spawn.paint = color;
+    if (this.dmg) { this.dmg.orig = g.paint.attributes.color.array.slice(); this.dmg.shade = 1; } old.dispose();
+  }
+
   /** Wheels live in a shared pool, so they have to be put away separately. */
   hideWheels() { _m.makeScale(0, 0, 0); for (let i = 0; i < 4; i++) this.wheels.mesh.setMatrixAt(this.wheels.offset + i, _m); this.wheels.mesh.instanceMatrix.needsUpdate = true; }
 
   setLights(on) {
     this.lights = on;
-    this.headMesh.material = on ? CAR_MAT.headOn : CAR_MAT.headOff;
-    this.beams.visible = on;
+    const lit = on && !this.headBroken; this.headMesh.material = lit ? CAR_MAT.headOn : CAR_MAT.headOff;
+    this.beams.visible = lit;
   }
 
   /** Copy physics transform to the meshes + wheels, update light states. */

@@ -17,6 +17,7 @@ export const SURF = {
   uMacro: { value: LAYERS.map((n) => SPEC[n][4]) },
   uTime: { value: 0 },
   uWind: { value: 1 },
+  uWet: { value: 0 }, uRain: { value: 0 },         // wet ground 0..1, falling rain 0..1 (world/weather.js)
   uSunDir: { value: new THREE.Vector3(0, 1, 0) },  // world space, towards the sun
   uSunFog: { value: new THREE.Color(0, 0, 0) },    // added to the fog when looking at the sun
   uRoomSky: { value: new THREE.Color(1, 1, 1) },   // daylight falling into rooms behind windows
@@ -81,6 +82,7 @@ const FRAG_PARS = /* glsl */`
 uniform highp sampler2DArray uAlbedo;
 uniform highp sampler2DArray uDetail;
 uniform vec3 uSunDir, uSunFog;
+uniform float uWet, uRain, uTime;
 varying vec3 vSurfUv;
 varying vec4 vSurfP;
 varying vec3 vSurfW;
@@ -94,6 +96,12 @@ varying vec2 vSoil;
 varying vec3 vLand;
 #endif
 #include <common>`;
+/** Where water stands (0..1), the same for the ground and for the mirror pass in render/pipeline.js. Needs uAlbedo and uWet. */
+export const PUDDLE = /* glsl */`
+float puddleAt( vec2 p ) {
+  float pool = texture( uAlbedo, vec3( p * 0.0137, 4.0 ) ).g + texture( uAlbedo, vec3( p.yx * 0.0083 + 0.3, 2.0 ) ).g * 0.8 + texture( uAlbedo, vec3( p * 0.061, 2.0 ) ).g * 0.25 - 1.025;
+  return smoothstep( 0.034, 0.066, pool + ( uWet - 1.0 ) * 0.12 ) * uWet;
+}`;
 // Albedo multiplier (0.5 = palette colour), broken up by a slow second sample so tiles never read as tiles.
 const FRAG_MAP = /* glsl */`
   float sMacro = texture( uAlbedo, vec3( ( vSurfW.xz + vSurfW.y * 0.7 ) * 0.041, 0.0 ) ).g
@@ -135,7 +143,28 @@ const FRAG_MAP = /* glsl */`
   vec3 sCol = texture( uAlbedo, vSurfUv ).rgb * 2.0;
   vec3 sDet = texture( uDetail, vSurfUv ).xyz;
 #endif
-  diffuseColor.rgb *= sCol * ( 1.0 + sMacro * vSurfP.w * 6.0 );`;
+  diffuseColor.rgb *= sCol * ( 1.0 + sMacro * vSurfP.w * 6.0 );
+  // Rain: everything that faces the sky turns darker and shiny, low spots fill up and mirror the sky, drops draw rings on them.
+  float wetK = 0.0, puddle = 0.0; vec2 rings = vec2( 0.0 );
+  if ( uWet > 0.001 ) {
+    vec3 wN = normalize( cross( dFdx( vSurfW ), dFdy( vSurfW ) ) ); float flatK = abs( wN.y ), sky = smoothstep( 0.5, 0.9, flatK );
+    #ifdef TERRAIN
+      float hard = 0.25;
+    #else
+      float hard = 1.0;
+    #endif
+    wetK = uWet * ( 0.3 + 0.7 * sky );
+    puddle = hard * smoothstep( 0.985, 0.999, flatK ) * puddleAt( vSurfW.xz );
+    diffuseColor.rgb *= mix( 1.0, mix( 0.80, 0.58, hard ), wetK ) * mix( 1.0, 0.55, puddle );
+    float near = 1.0 - smoothstep( 10.0, 34.0, distance( vSurfW, cameraPosition ) );
+    if ( uRain > 0.01 && near > 0.0 && sky > 0.5 ) {
+      for ( int k = 0; k < 2; k ++ ) {
+        vec2 p = vSurfW.xz * ( k == 0 ? 2.6 : 3.7 ) + float( k ) * 17.3, c = floor( p ); float h1 = fract( sin( dot( c, vec2( 127.1, 311.7 ) ) ) * 43758.5453 ), h2 = fract( h1 * 91.37 ), t = fract( uTime * 1.25 + h1 );
+        vec2 q = fract( p ) - 0.5 - vec2( h1 - 0.5, h2 - 0.5 ) * 0.45; float d = length( q ), w = d - t * 0.46; rings += q / max( d, 0.02 ) * sin( w * 62.0 ) * smoothstep( 0.055, 0.0, abs( w ) ) * ( 1.0 - t ) * step( h2, 0.35 + uRain * 0.65 );
+      }
+      rings *= near * uRain * ( 0.18 + 0.62 * puddle ) * hard;
+    }
+  }`;
 const FRAG_NORMAL = /* glsl */`
   {
     vec2 sN = ( sDet.xy * 2.0 - 1.0 ) * vSurfP.y;
@@ -145,7 +174,7 @@ const FRAG_NORMAL = /* glsl */`
     vec3 sT = qa * s0.x + qb * s1.x, sB = qa * s0.y + qb * s1.y;
     float sDt = max( dot( sT, sT ), dot( sB, sB ) );
     float sSc = sDt == 0.0 ? 0.0 : inversesqrt( sDt );
-    normal = normalize( ( sT * sN.x + sB * sN.y ) * sSc + normal );
+    normal = normalize( ( sT * sN.x + sB * sN.y ) * sSc * ( 1.0 - puddle * 0.92 ) + normal + ( viewMatrix * vec4( rings.x, 0.0, rings.y, 0.0 ) ).xyz );
   }`;
 const FRAG_AO = /* glsl */`
   reflectedLight.indirectDiffuse *= vSurfP.z;
@@ -263,6 +292,14 @@ const FRAG_ROOM = /* glsl */`#include <lights_physical_fragment>
   }
 #endif`;
 
+const WET_ROUGH = /* glsl */`float roughnessFactor = clamp( roughness * sDet.z, 0.045, 1.0 );
+#ifdef TERRAIN
+  roughnessFactor = mix( roughnessFactor, roughnessFactor * 0.78, wetK );
+#else
+  roughnessFactor = mix( roughnessFactor, roughnessFactor * 0.42 + 0.03, wetK );
+#endif
+  roughnessFactor = mix( roughnessFactor, 0.05, puddle );`;
+
 function patch(shader) {
   Object.assign(shader.uniforms, SURF);
   shader.vertexShader = shader.vertexShader
@@ -272,11 +309,11 @@ function patch(shader) {
   // Instanced models with a paint mask (surf.w): the instance colour only tints painted panels.
   if (shader.defines?.TINT_MASK !== undefined || this.defines?.TINT_MASK !== undefined) shader.vertexShader = shader.vertexShader.replace('#include <color_vertex>', THREE.ShaderChunk.color_vertex.replace(/instanceColor(\.\w+)?/g, 'mix( vec3( 1.0 ), instanceColor.rgb, step( 199.5, surf.w ) )') + '\n#ifdef TWO_TINTS\n  if ( surf.w > 99.5 && surf.w < 199.5 ) vColor.rgb *= tintB;\n#endif');
   shader.fragmentShader = shader.fragmentShader
-    .replace('#include <common>', FRAG_PARS)
+    .replace('#include <common>', FRAG_PARS + PUDDLE)
     .replace('void main() {', FRAG_ROOM_FN + 'void main() {')
     .replace('#include <lights_physical_fragment>', FRAG_ROOM)
     .replace('#include <map_fragment>', FRAG_MAP)
-    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp( roughness * sDet.z, 0.045, 1.0 );')
+    .replace('#include <roughnessmap_fragment>', WET_ROUGH)
     .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = max( metalness, vSurfP.x );')
     .replace('#include <normal_fragment_maps>', FRAG_NORMAL)
     .replace('#include <aomap_fragment>', FRAG_AO)

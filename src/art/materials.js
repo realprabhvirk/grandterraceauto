@@ -69,7 +69,7 @@ MAT.instancedNight = new THREE.MeshBasicMaterial({ vertexColors: true }); MAT.in
 // Street light heads and the soft additive pools they throw on the road.
 MAT.streetHead = new THREE.MeshStandardMaterial({ color: '#e9e2cf', emissive: new THREE.Color('#ffd9a0'), emissiveIntensity: 0 });
 MAT.pool = new THREE.MeshBasicMaterial({
-  color: '#ffd7a0', transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
+  color: '#f4d2a6', transparent: true, opacity: 0, blending: THREE.AdditiveBlending,
   depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, fog: true,
 });
 
@@ -88,6 +88,6 @@ export function setGlow(dusk) {
   const s = Math.max(0, (d - 0.35) / 0.65); // street lights come on a little after sunset
   MAT.streetHead.emissiveIntensity = s * 2.4;
   MAT.instancedNight.visible = d > 0.12; MAT.instancedNight.color.setScalar(Math.min(1, d * 1.15));
-  MAT.pool.opacity = s * 0.85;
+  MAT.pool.opacity = s * 0.62;
   MAT.pool.visible = s > 0.01;
 }

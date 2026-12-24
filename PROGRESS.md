@@ -11,6 +11,30 @@ Timestamped log of the autonomous Phase 1 build.
 
 ## CODEX LOG
 
+### 25 Dec 2026 - Task 023.10 (Claude): respray garages, shop robberies, taxis, Polair, streets that fill up around you
+- **Spray N Pray** (vehicles/respray.js, two on the map): drive in, $250, repaired, new colour, stars gone - unless the police are within 60 m and see you.
+- **Hold up a shop** (story/robbery.js): aim at the keeper for 5 s. $90-420 by kind of shop, two stars, an alarm bell, nothing left until the next day.
+- **Taxis** (traffic/taxiRide.js): B whistles for one, E gets in (set a waypoint first), E again skips the ride, F gets out. $8 + 3.5 c per metre.
+- **Polair** (police/policeHeli.js): from three stars a police helicopter circles you, sees over walls, lights you up at night, shoots from four
+  stars and can be shot down.
+- **Population director** (npc/population.js): walkers, cars, taxis and vans left behind move to streets near you, out of sight; up to 44 walkers and
+  14 cars in town, fewer by night and in the rain. Off with `?cam` like the weather. 44 extra walkers in the pool (`cohort: 'crowd'`).
+- The shunt limit now acts right behind the solver (physics.onSolved), so blasts and other deliberate pushes are not cut.
+- New test: `crimetest` (spray, rob, life, taxi, heli).
+
+### 25 Dec 2026 - Task 023.9 (Claude): weather, wet mirrors, dented cars, tyre marks, lamplight, Dubai by night
+- **Weather** (world/weather.js, weatherConfig.js): clear, cloudy, rain, thunderstorm from a seeded forecast in three-hour blocks (the first day rains
+  at 15:00). The sky greys and closes, the sun fades, the ground gets wet and dries, puddles fill, drops draw rings, lightning flashes with thunder
+  after it; less grip; duller sound under a roof; none indoors, always clear in Dubai. Off with `?cam` (tests, pictures) unless `&weather`.
+- **Wet reflections** (render/pipeline.js WET pass, half size, only while wet): puddles mirror buildings, lamps, cars and people; 54-61 fps in a storm.
+- **Crash damage** (vehicles/dents.js): panels are pushed in and scratched where the car was hit, lamps break, windows go below 45 % health; repair
+  restores them. Replaces the two loose boxes that used to stand for a bent bonnet and bumper.
+- **Tyres** (fx/tyreTracks.js, world/groundKind.js): skid marks and smoke on sealed roads, ruts and dust on gravel, sand and grass. Car parks, the
+  runway, City Plaza and all of Dubai now count as sealed (they had the grip of grass).
+- **Lamplight** (world/lampLight.js): the nearest street lamp really lights people, cars, trees and walls (the spare light of the shops, no extra cost).
+- **Dubai at night**: twice the lamps, light strings on the palms, garlands over the souk, colour-changing LEDs on The Eye, stone paving.
+- New tests: `weathertest`, `tracktest`, `lamptest`.
+
 ### 25 Dec 2026 - Task 023.8 (Claude): the map filled up, stunt jumps, a car can no longer be shot away
 - **Ground**: gravel roads have wheel lines, a ridge or grass in the middle and uneven edges (rural/ruralRoads.js). Steep banks show earth, rock and
   scrub instead of stretched grass; sand has ripples (terrain part of art/surfaceMaterial.js). City Plaza has a real paving pattern.

@@ -3,7 +3,8 @@
 import { Car } from './car.js';
 import { buildSpawns } from './spawns.js';
 import { createWheelInstances } from './wheels.js';
-import { ROAD } from '../world/roadNetwork.js';
+import { WEATHER } from '../world/weatherConfig.js';
+import { createGroundKind } from '../world/groundKind.js';
 
 export function createVehicles({ physics, scene, world }) {
   const spawns = buildSpawns(world);
@@ -13,12 +14,8 @@ export function createVehicles({ physics, scene, world }) {
   scene.add(wheels.mesh, wheels.hero);
 
   // Grip: asphalt (roads, turning circles) = 1, everything else (grass) = 0.78.
-  const { index, pads } = world.network;
-  const surfaceAt = (x, z) => {
-    if (index.nearest(x, z, ROAD.halfW + 0.6)) return 1;
-    if (pads.some((p) => Math.hypot(p.x - x, p.z - z) < p.r + 0.6)) return 1;
-    return 0.78;
-  };
+  const kindAt = createGroundKind(world), surfaceAt = (x, z) => { const k = kindAt(x, z); return (k === 'road' || k === 'gravel' ? 1 : 0.78) * (1 - (1 - WEATHER.grip) * (api?.wet || 0)); };
+  let api = null;
 
   let next = 0;
   const cars = spawns.map((s) => new Car(physics, scene, s,
@@ -33,8 +30,9 @@ export function createVehicles({ physics, scene, world }) {
   const focus = { x: 0, z: 0 };
   const asleep = (car) => car !== active && Math.hypot(car.position.x - focus.x, car.position.z - focus.z) > SLEEP_D && Math.abs(car.body.state.speed) < 0.3 && (car.cfg.boat || car.body.stillT > 0.4); // settled on its springs, or it would sleep in mid-air
 
-  return {
-    cars, surfaceAt,
+  return (api = {
+    wet: 0, // how wet the ground is (weather.js): less grip
+    cars, surfaceAt, kindAt,
     get active() { return active; },
     setActive(car) { active = car; if (!car) input = null; },
     setInput(i) { input = i; },
@@ -49,6 +47,8 @@ export function createVehicles({ physics, scene, world }) {
         car.body.update(dt, car === active ? input : null);
       }
     },
+    /** After the solver: no contact may shoot a car away. */
+    solved() { for (const car of cars) if (!car.impounded && !car.sleeping) car.body.tameContact?.(); },
     /** alpha = fraction into the next physics step (render interpolation between the last two poses). */
     sync(alpha = 1) { for (const car of cars) if (!car.impounded && !car.sleeping) car.sync(alpha); },
     setFocus(p) { focus.x = p.x; focus.z = p.z; },
@@ -80,5 +80,5 @@ export function createVehicles({ physics, scene, world }) {
       }
       return best;
     },
-  };
+  });
 }

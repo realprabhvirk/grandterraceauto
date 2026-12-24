@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { CAR_TYPES } from '../vehicles/carTypes.js';
 import { createWheelInstances } from '../vehicles/wheels.js';
 import { PALETTE } from '../art/palette.js';
-import { buildLaneGraph } from './laneGraph.js';
+import { buildLaneGraph, sampleLane } from './laneGraph.js';
+import { repairCar } from '../combat/carDamage.js';
 import { TrafficCar } from './trafficCar.js';
 import { makeRng } from '../utils/rng.js';
 import { addEmergencyKit } from '../vehicles/emergency.js';
@@ -65,8 +66,13 @@ export function createTraffic({ scene, physics, world, vehicles, audio, count = 
     for (let k = 0; k < 4; k++) wheels.setMatrixAt(c.wheelOffset + k, zero);
     wheels.instanceMatrix.needsUpdate = true;
   }
+  /** Move a car that is out of sight to another lane; whatever happened to it is forgotten. */
+  function relocate(c, lane, s) {
+    if (c.dead || c.dents || c.health < 100) repairCar(c); Object.assign(c, { lane, s, v: c.cruise * 0.8, latOff: 0, blockedT: 0, honked: false, wait: 0, pitch: 0, roll: 0, steer: 0, dead: false }); const p = sampleLane(lane, s, {}); c.pos.set(p.x, world.terrain.getHeight(p.x, p.z), p.z);
+    c.body.setTranslation({ x: p.x, y: c.pos.y, z: p.z }, false); c.sync(0);
+  }
   return {
-    cars,
+    cars, relocate,
     graph,
     lights,
     service,

@@ -28,7 +28,7 @@ function updateVisibleMatrices(force) {
   if (this.visible) THREE.Object3D.prototype.updateMatrixWorld.call(this, force);
 }
 
-export function createPedestrians({ scene, physics, world, count = COUNT, townCount = 6, downtownCount = 7 }) {
+export function createPedestrians({ scene, physics, world, count = COUNT, townCount = 6, downtownCount = 7, crowd = 0 }) {
   const rng = makeRng(3131);
   const parkLines = world.town?.parkLines || [];
   const graph = buildFootpaths(world.network, world.layout, world.terrain, [...(world.town?.pedLines || []), ...parkLines]);
@@ -61,15 +61,17 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
   // Append farm workers after the original roster, preserving its seeded outfit/spawn stream.
   const originalCount = specs.length;
   for (const sp of world.rural?.npcSpots || []) specs.push({ role: sp.role, spot: sp });
+  // Extra walkers for the population director (npc/population.js): put away until it needs them.
+  const crowdFrom = specs.length, crowdRng = makeRng(9191); for (let i = 0; i < crowd; i++) specs.push({ role: ['walker', 'shopper', 'walker', 'office', 'walker', 'jogger', 'shopper', 'office'][i % 8], area: 'crowd' });
   const bagGeo = merge([boxB(0.3, 0.32, 0.12, 0, -0.36, 0, '#ffffff'), boxB(0.02, 0.12, 0.02, 0, -0.06, 0, '#3a3a3c')]);
 
   specs.forEach((spec, i) => {
-    const r = spec.area === 'suburb' ? rng : townRng;
+    const r = spec.area === 'crowd' ? crowdRng : spec.area === 'suburb' ? rng : townRng;
     let li = -1, idx = 0, p = spec.spot;
     if (!p) {
-      li = spec.area === 'suburb' ? rng.int(0, graph.suburbLines - 1) : spec.area === 'town' ? (oldTown.length ? oldTown[townRng.int(0, oldTown.length - 1)] : townRng.int(graph.suburbLines, parkStart - 1)) : spec.area === 'downtown' ? dtLines[townRng.int(0, dtLines.length - 1)] : spec.area === 'beach' ? beachLines[townRng.int(0, beachLines.length - 1)] : spec.area === 'north' ? ngLines[townRng.int(0, ngLines.length - 1)] : townRng.int(parkStart, graph.lines.length - 1);
+      li = spec.area === 'crowd' ? crowdRng.int(0, graph.lines.length - 1) : spec.area === 'suburb' ? rng.int(0, graph.suburbLines - 1) : spec.area === 'town' ? (oldTown.length ? oldTown[townRng.int(0, oldTown.length - 1)] : townRng.int(graph.suburbLines, parkStart - 1)) : spec.area === 'downtown' ? dtLines[townRng.int(0, dtLines.length - 1)] : spec.area === 'beach' ? beachLines[townRng.int(0, beachLines.length - 1)] : spec.area === 'north' ? ngLines[townRng.int(0, ngLines.length - 1)] : townRng.int(parkStart, graph.lines.length - 1);
       const line = graph.lines[li];
-      idx = r.int(1, line.length - 2);
+      idx = r.int(1, Math.max(1, line.length - 2));
       p = line[idx];
     }
     const ch = createCharacter(UNIFORM.has(spec.role) ? roleOutfit(spec.role, r) : randomOutfit(r), { name: `ped-${i}`, idlePhase: spec.spot?.idlePhase });
@@ -82,7 +84,7 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
     physics.tag?.(collider, 'ped', `ped-${i}`);
     const jog = spec.role === 'jogger';
     const ped = {
-      id: `ped-${i}`, role: spec.role, cohort: i < originalCount ? 'original' : 'added', area: spec.area || spec.spot?.area || 'spot', home: spec.spot || null, ch, body, collider, scale, flee: 0,
+      id: `ped-${i}`, role: spec.role, cohort: i < originalCount ? 'original' : i < crowdFrom ? 'added' : 'crowd', area: spec.area || spec.spot?.area || 'spot', home: spec.spot || null, ch, body, collider, scale, flee: 0,
       li, idx, dir: r.chance(0.5) ? 1 : -1,
       pos: new THREE.Vector3(p.x, p.y, p.z), yaw: spec.spot ? spec.spot.yaw : 0,
       speed: jog ? r.range(4.6, 5.3) : r.range(1.05, 1.45), cur: 0,
@@ -112,6 +114,7 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
       ch.bones.rElbow.add(bc);
     }
     if (spec.role === 'dogWalker') { ped.dog = buildDog(r); scene.add(ped.dog.group, ped.dog.leash); ped.speed *= 0.9; }
+    if (spec.area === 'crowd') { ped.away = true; ch.root.visible = false; collider.setEnabled(false); }
     peds.push(ped);
   });
   const target = new THREE.Vector3();
@@ -157,6 +160,14 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
     dy = Math.atan2(Math.sin(dy), Math.cos(dy));
     ped.yaw += dy * Math.min(1, dt * 5);
   }
+
+  /** Put a walker on a footpath (somewhere nobody is looking) or away altogether. */
+  function place(ped, li, idx) {
+    const p = graph.lines[li][idx]; ped.li = li; ped.idx = idx; ped.dir = ped.rng.chance(0.5) ? 1 : -1; ped.pos.set(p.x, p.y, p.z); ped.away = false; if (ped.gone || ped.hp < 100) revive2(ped); ped.state = 'walk'; ped.detour = ped.dodge = ped.action = null; ped.flee = ped.cower = 0; ped.cur = ped.speed;
+    const q = graph.lines[li][Math.max(0, Math.min(graph.lines[li].length - 1, idx + ped.dir))]; ped.yaw = Math.atan2(q.x - p.x, q.z - p.z); ped.body.setTranslation({ x: p.x, y: p.y + (HALF + RADIUS) * ped.scale, z: p.z }, false); ped.collider.setEnabled(true);
+  }
+  const revive2 = (ped) => { const li = ped.li, idx = ped.idx, p = ped.pos.clone(); revive(ped); ped.li = li; ped.idx = idx; ped.pos.copy(p); };
+  function sendAway(ped) { ped.away = true; ped.ch.root.visible = false; ped.collider.setEnabled(false); if (ped.dog) ped.dog.group.visible = ped.dog.leash.visible = false; }
 
   const hitListeners = [], scareListeners = [];
   /** Run away from a point (walkers pick the line direction away from it). */
@@ -229,6 +240,7 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
 
   function update(dt, { focus, player, cars }) {
     for (const ped of peds) {
+      if (ped.away) continue;
       const dist = Math.hypot(ped.pos.x - focus.x, ped.pos.z - focus.z);
       const asleep = dist > SLEEP_DIST;
       ped.ch.root.visible = !asleep && !ped.gone;
@@ -395,7 +407,7 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
     update,
     /** Debug: count awake / waving etc. */
     onHit(f) { hitListeners.push(f); },
-    shoot, punch, alarm, revive, brawl: null,
+    shoot, punch, alarm, revive, place, sendAway, brawl: null,
     onScare(f) { scareListeners.push(f); },
     stats() {
       const roles = {}; let original = 0;

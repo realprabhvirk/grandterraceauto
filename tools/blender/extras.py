@@ -131,5 +131,25 @@ def ramp(L):
     return P
 
 
-put('ex.ramp', ramp); put('ex.rail', rail); put('ex.roll', roll); put('ex.stand', stand); [put(f'ex.rock{k}', rock(k)) for k in range(3)]; put('ex.log', log); put('ex.trough', trough); put('ex.cafe', cafe); put('ex.cafe2', lambda L: cafe(L, '#1f6b5a')); put('ex.planter', planter); put('ex.flag', flag, {}); put('ex.sculpture', sculpture, angle=45); put('ex.cart', cart); put('ex.bikerack', bikerack); put('ex.bbq', bbq); put('ex.surf', surf); put('ex.towels', towels); put('ex.castle', castle); put('ex.skip', bins)
+def spray(L):
+    """Respray garage 9 x 12 m, 5.2 m high, bay door 5.2 x 3.9 m in the front (+z), z 0 = middle. The roller door is ex.spray.door."""
+    P = Part(); b = lambda v: BV(L, v); WALL, INN, RED, DK = '#c9b48e@brick', '#e9e4d8@render', '#c8322a@paintedmetal', '#26282c@paintedmetal'
+    for s in (-1, 1): bx(P, s * 4.5 - (.25 if s > 0 else 0), s * 4.5 + (.25 if s < 0 else 0), 0, 4.8, -6, 6, WALL); bx(P, s * 4.24 - .01, s * 4.24 + .01, 0, 4.6, -5.74, 5.74, INN); bx(P, *(sorted((s * 2.6, s * 4.5))), 0, 4.8, 5.72, 6.0, WALL)
+    bx(P, -4.5, 4.5, 0, 4.8, -6, -5.75, WALL); bx(P, -4.24, 4.24, 0, 4.6, -5.76, -5.73, INN); bx(P, -2.6, 2.6, 3.9, 4.8, 5.72, 6.0, WALL); bx(P, -4.7, 4.7, 4.8, 5.0, -6.2, 6.2, '#8d8a84@concrete', b(.03)); [bx(P, *q, '#efe9dd@paintedmetal') for q in ((-4.75, 4.75, 5.0, 5.25, 6.05, 6.25), (-4.75, 4.75, 5.0, 5.25, -6.25, -6.05), (-4.75, -4.55, 5.0, 5.25, -6.05, 6.05), (4.55, 4.75, 5.0, 5.25, -6.05, 6.05))]
+    bx(P, -4.25, 4.25, 0, .03, -5.75, 6.0, '#8a8782@concrete'); [bx(P, s * 2.62 - .08, s * 2.62 + .08, 0, 3.95, 5.66, 6.08, RED, b(.02)) for s in (-1, 1)]; bx(P, -2.7, 2.7, 3.88, 4.04, 5.66, 6.08, RED, b(.02)); [bx(P, s * 2.45 - .06, s * 2.45 + .06, .03, .034, -5, 5.6, '#e2b33a@plain!') for s in (-1, 1)]
+    bx(P, -4.0, 4.0, 4.12, 4.74, 6.0, 6.14, DK, b(.03)); V, F = letters('SPRAY N PRAY', .48); P.add([(x, y + 4.26, 6.15) for x, y in V], F, '#f2c14b@plain!', False)
+    if L < 2:
+        for x in (-2.6, 0, 2.6): bx(P, x - .08, x + .08, 4.42, 4.5, -4.6, 4.6, '#fff6dc@plain!')
+        for k, z in enumerate((-4.4, -2.6, -.8, 1.0)):
+            bx(P, -4.2, -3.75, .9, .94, z - .8, z + .8, STEEL); bx(P, -4.2, -3.75, 1.7, 1.74, z - .8, z + .8, STEEL); [bar(P, (-3.77, 0, z + e), (-3.77, 1.74, z + e), .02, STEEL, 5) for e in (-.78, .78)]
+            for j in range(6): c = ('#c8322a', '#2f6fc0', '#e2b33a', '#2f9a6a', '#f3efe6', '#8a5ac8', '#1d1f22')[(j * 3 + k) % 7]; [P.cyl(.10, .10, .24, (-3.97, y, z - .62 + j * .25), c + '@paintedmetal', S(L, 10, 6)) for y in (.94, 1.74)]
+        P.cyl(.32, .32, 1.1, (3.7, .35, -4.6), RED, S(L, 18, 9), 'x'); P.cyl(.30, .30, .9, (3.75, 0, -3.2), '#2f6fc0@paintedmetal', S(L, 16, 9)); P.tube([(3.7, .7, -4.2), (3.9, 1.3, -3.6), (4.15, 1.9, -2.6), (4.15, 1.5, -1.8)], .03, INK, 6); P.box((.10, .22, .26), (4.12, 1.45, -1.7), STEEL)
+        for z in (2.2, 4.4): P.box((.05, 1.2, .9), (4.2, 1.9, z), ('#f2c14b' if z > 3 else '#59a8e0') + '@paintedmetal')
+    bx(P, -3.4, 3.4, 0, .05, 6.0, 9.4, '#a9a399@concrete'); [P.cyl(.09, .09, 1.0, (s * 3.2, 0, 6.9), '#e2b33a@paintedmetal', S(L, 12, 7)) for s in (-1, 1)]; P.box((1.3, .9, 1.0), (3.6, 5.45, -3.4), '#b9bfc2@paintedmetal', b(.03)); return P
+def spray_door(L):
+    """Roller door 5.2 x 3.9 m, bottom edge at y 0."""
+    P = Part(); n = (20, 10, 5)[L]
+    for k in range(n): y = 3.9 * k / n; bx(P, -2.6, 2.6, y + .01, y + 3.9 / n, -.03 - .02 * (k % 2), .03, '#b9bfc2@paintedmetal')
+    bx(P, -2.6, 2.6, 0, .12, -.07, .07, '#c8322a@paintedmetal'); return P
+put('ex.spray', spray, dict(ao=.8, ao_dist=1.2, rays=20, ground=0)); put('ex.spray.door', spray_door); put('ex.ramp', ramp); put('ex.rail', rail); put('ex.roll', roll); put('ex.stand', stand); [put(f'ex.rock{k}', rock(k)) for k in range(3)]; put('ex.log', log); put('ex.trough', trough); put('ex.cafe', cafe); put('ex.cafe2', lambda L: cafe(L, '#1f6b5a')); put('ex.planter', planter); put('ex.flag', flag, {}); put('ex.sculpture', sculpture, angle=45); put('ex.cart', cart); put('ex.bikerack', bikerack); put('ex.bbq', bbq); put('ex.surf', surf); put('ex.towels', towels); put('ex.castle', castle); put('ex.skip', bins)
 pk.save()

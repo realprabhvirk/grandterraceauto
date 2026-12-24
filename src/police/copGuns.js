@@ -118,6 +118,8 @@ export function createCopGuns({ scene, police, controls, combat, world, physics,
 
   return {
     st, arm,
+    /** One aimed shot from somewhere else (the helicopter). */
+    fireFrom(id, from, who) { const t = playerTarget(); if (police.st.busted || combat.ko) return false; shoot(id, from, t, who); return true; },
     update(dt) {
       const stars = world.wanted?.stars || 0;
       const tinfo = playerTarget();
