@@ -8,6 +8,7 @@ import { PALETTE } from '../art/palette.js';
 import { T } from './townPlan.js';
 import { plantTree } from '../world/plants.js';
 import { place } from '../world/scatter.js';
+import { southLots } from '../districts/southside.js';
 
 const C = PALETTE.town;
 
@@ -53,6 +54,7 @@ export function findWattleSite(network, layout, terrain) {
   for (const pad of network.pads) for (let a = 0; a < Math.PI * 2; a += Math.PI / 12) for (const r of [42, 52, 62, 72]) {
     const x = pad.x + Math.cos(a) * r, z = pad.z + Math.sin(a) * r;
     if (Math.abs(x) > 205 || Math.abs(z) > 205) continue;
+    if (southLots().some((l) => Math.abs(l.x - x) < l.hw + l.fall + 24 && Math.abs(l.z - z) < l.hd + l.fall + 24)) continue; // their flat ground is taken
     const n = network.index.nearest(x, z, 40);
     if (n && n.d < 24) continue;
     if (layout.lots.some((l) => Math.hypot(l.x - x, l.z - z) < (l.kind === 'hero' ? 42 : 30))) continue;

@@ -59,5 +59,5 @@ export const ARMY = {
   spawnMin: 170, spawnMax: 520, dropDist: 900, replace: 11, driveV: 17,
 
   // --- The player's fighter --------------------------------------------------------------------------
-  fighter: { rounds: 500, missiles: 6, flares: 24, rps: 18, roundV: 900, dmg: 13, spread: 0.0035, lockCone: 0.34, lockRange: 1500, lockTime: 0.9, airFirst: 0.22, missileGap: 0.55, flareSet: 3, flareGap: 0.5, rearm: 1.2, aimAssist: 0.05 },
+  fighter: { rounds: 500, missiles: 12, flares: 24, rps: 18, roundV: 900, dmg: 13, spread: 0.0035, lockCone: 0.34, lockRange: 1500, lockTime: 0.9, airFirst: 0.22, missileGap: 0.55, flareSet: 3, flareGap: 0.5, rearm: 1.2, aimAssist: 0.05 },
 };

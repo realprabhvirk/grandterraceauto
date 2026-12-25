@@ -335,7 +335,7 @@ try {
       const walkers = moved.filter((m) => m.awake && m.home === null && ['walker', 'shopper', 'jogger', 'dogWalker'].includes(m.role));
       return {
         stats: g.peds.stats(), cyc: g.cyclists.stats(), cycMoved: g.cyclists.riders.filter((c, i) => c.group.visible && Math.hypot(c.pos.x - c0[i][0], c.pos.z - c0[i][1]) > 3).length,
-        addedExpected: g.world.rural?.npcSpots?.length || 0, later: g.world.extras.npcSpots.length + 5, crowd: P.filter((p) => p.cohort === 'crowd').length, // City Plaza and Hoodlands; the director's spare walkers
+        addedExpected: g.world.rural?.npcSpots?.length || 0, later: g.world.extras.npcSpots.length + 5 + 4, crowd: P.filter((p) => p.cohort === 'crowd').length, // City Plaza, 5 in the Hoodlands, 4 in Bahrs Scrub and Windaroo; the director's spare walkers
         walkers: walkers.length, movedFrac: +(walkers.filter((m) => m.d > 1).length / Math.max(1, walkers.length)).toFixed(2),
         jog: moved.filter((m) => m.role === 'jogger' && m.awake).map((m) => +(m.d / secs).toFixed(1)),
         homeOk: moved.filter((m) => m.home !== null && m.awake).every((m) => m.home < 0.5), homeAwake: moved.filter((m) => m.home !== null && m.awake).length,
