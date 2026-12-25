@@ -20,7 +20,7 @@ export function createFighters({ scene, physics, world, controls, combat, melee,
   const you = { you: true, get pos() { return controls.mode === 'walk' ? P.position : controls.at; }, get inCar() { return controls.mode !== 'walk' ? controls.car : null; } };
 
   function add({ id, team = 'foe', look, x, z, y = null, yaw = 0, hp = F.goon.hp, gun = null, aim = 1, fist = F.goon.fist, action = null, name = null, wake = 0, group = 0, boss = false }) {
-    const f = { id, name, team, group, boss, ch: createCharacter(look, { name: `fighter-${id}` }), pos: new THREE.Vector3(x, y ?? physics.groundAt(x, z), z), yaw, fixedY: y, hp, max: hp, gun: null, weapon: null, aim, fist, action, wake, awake: team === 'crew', state: 'on', away: false, speed: 0, goal: null, face: null, target: null, look: 0, seeT: 0, sees: false,
+    const f = { id, outfit: look, name, team, group, boss, ch: createCharacter(look, { name: `fighter-${id}` }), pos: new THREE.Vector3(x, y ?? physics.groundAt(x, z), z), yaw, fixedY: y, hp, max: hp, gun: null, weapon: null, aim, fist, action, wake, awake: team === 'crew', state: 'on', away: false, speed: 0, goal: null, face: null, target: null, look: 0, seeT: 0, sees: false,
       burst: { t: 0.5 + Math.random(), left: 0 }, aimT: 0, kick: 0, swing: null, cd: 0.6, side: Math.random() < 0.5 ? 1 : -1, sideT: 0, turnT: 0, off: 0, t: 0, car: null, hold: false, onDown: null };
     f.ch.root.position.copy(f.pos); f.ch.root.rotation.y = yaw; scene.add(f.ch.root); list.push(f); st.made++;
     f.boom = { pos: () => f.pos, r: 0.4, dead: () => !alive(f), hit: (k, p, by) => { if (alive(f) && !(team === 'crew' && by === 'player')) damage(f, k, p); } }; booms?.targets.push(f.boom); if (gun) arm(f, gun); return f;
@@ -29,9 +29,10 @@ export function createFighters({ scene, physics, world, controls, combat, melee,
   function arm(f, id) { if (f.gun === id) return; if (f.obj) { scene.remove(f.obj.group); f.obj = null; } f.gun = id; if (id) { f.obj = createGun(id); f.obj.group.visible = false; scene.add(f.obj.group); } }
 
   /** Hurt somebody. from = where it came from. True when that was the end of it. */
-  function damage(f, k, from = null, push = 2) {
+  function damage(f, k, from = null, push = 2, by = null) {
     if (f.state !== 'on' || f.safe) return false; f.hp -= k; f.awake = true; f.hurtT = 0.28; if (f.team === 'foe') for (const o of list) if (o.team === 'foe' && o.group === f.group) o.awake = true;
     if (f.floor && f.hp < f.floor) f.hp = f.floor; if (f.hp > 0) return false;
+    if (f.team === 'foe' && f.group !== 99) st.last = { look: f.outfit, x: f.pos.x, y: f.pos.y, z: f.pos.z, gun: f.gun, by: by || 'harmz', boss: f.boss };
     f.state = 'down'; f.t = 0; f.swing = null; f.goal = null; st.downed++; if (f.obj) f.obj.group.visible = false; const p = from || f.pos, l = flat(f.pos, p) || 1;
     if (!f.car && world.dolls && f.ch.root.visible && !f.ch.limp) world.dolls.fromBlow(f.ch, (f.pos.x - p.x) / l, (f.pos.z - p.z) / l, push, 'fighter'); f.onDown?.(f); return true;
   }
@@ -72,7 +73,7 @@ export function createFighters({ scene, physics, world, controls, combat, melee,
       st.hits++; if (Math.random() < 0.6) fx.tracer(a, b);
       if (T.vehicle) { damageCar(T.vehicle, dmg * 0.4); fx.impact(b, n.copy(d).negate(), 'car'); return; }
       if (T.you) { if (T.inCar) { damageCar(T.inCar, dmg * 0.5); fx.impact(b, n.copy(d).negate(), 'car'); } else combat.damagePlayer(dmg * F.toPlayer, 'bullet'); }
-      else if (T.ch && T.team) { damage(T, dmg, f.pos); fx.impact(b, n.copy(d).negate(), 'body'); } else if (T.ch) world.police.foot.damage(T, dmg); return;
+      else if (T.ch && T.team) { damage(T, dmg, f.pos, 2, f.id); fx.impact(b, n.copy(d).negate(), 'body'); } else if (T.ch) world.police.foot.damage(T, dmg); return;
     }
     b.x += (Math.random() - 0.5) * 2.6; b.z += (Math.random() - 0.5) * 2.6; b.y -= Math.random() * 1.2; d.subVectors(b, a).normalize(); const h = W.castRayAndGetNormal(new RAPIER.Ray(a, d), 80, true, undefined, WALLS);
     if (h) { b.copy(a).addScaledVector(d, h.timeOfImpact); fx.impact(b, n.set(h.normal.x, h.normal.y, h.normal.z), h.collider.shape.type === RAPIER.ShapeType.HeightField ? 'terrain' : 'wall'); if (Math.random() < 0.35) fx.tracer(a, b); }
@@ -95,7 +96,7 @@ export function createFighters({ scene, physics, world, controls, combat, melee,
     }
     if (f.car) return false; f.cd -= dt; const R = F.punch.reach; facing();
     if (T.you && T.inCar) { f.speed = 0; if (l < 3.2 && f.cd <= 0) { f.cd = 1.1; damageCar(T.inCar, 1.5); audio.thud(0.4); } else if (l > 3) step(f, T.pos.x, T.pos.z, v, dt, 2.4); return true; }
-    if (f.swing != null) { f.speed = 0; f.swing += dt / F.punch.wind; if (!f.landed && f.swing > 0.45) { f.landed = true; if (l < R + 0.4) { if (T.you) melee.takeHit(f.pos, f.fist); else if (T.team) { damage(T, f.fist, f.pos, 1.6); audio.thud(0.35 * Math.max(0, 1 - flat(f.pos, controls.focus()) / 30)); } else world.police.foot.damage(T, f.fist); } } if (f.swing >= 1) { f.swing = null; f.cd = F.punch.gap[0] + Math.random() * (F.punch.gap[1] - F.punch.gap[0]); } return true; }
+    if (f.swing != null) { f.speed = 0; f.swing += dt / F.punch.wind; if (!f.landed && f.swing > 0.45) { f.landed = true; if (l < R + 0.4) { if (T.you) melee.takeHit(f.pos, f.fist); else if (T.team) { damage(T, f.fist, f.pos, 1.6, f.id); audio.thud(0.35 * Math.max(0, 1 - flat(f.pos, controls.focus()) / 30)); } else world.police.foot.damage(T, f.fist); } } if (f.swing >= 1) { f.swing = null; f.cd = F.punch.gap[0] + Math.random() * (F.punch.gap[1] - F.punch.gap[0]); } return true; }
     if (l > R) { step(f, T.pos.x, T.pos.z, v, dt, R * 0.8); return true; } f.speed = 0; if (f.cd <= 0) { f.swing = 0; f.landed = false; f.pose = ['jab', 'cross', 'hook'][Math.floor(Math.random() * 3)]; } return true;
   }
   /** The gun in their hands: up when aiming, down otherwise. */

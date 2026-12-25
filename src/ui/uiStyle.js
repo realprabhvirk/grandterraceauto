@@ -22,7 +22,7 @@ export function injectStyles() {
     .gta-key { display: inline-block; min-width: 1.45em; padding: 0 .4em; margin-right: .35em; text-align: center; background: ${UI.paper}; color: ${UI.solid}; font: 700 11px/1.65 ${UI.body}; box-shadow: 0 2px 0 rgba(0,0,0,.55); }
     .gta-fade { transition: opacity .22s ease, transform .22s ease; }
     .gta-hud { transition: opacity .18s ease; }
-    body.gta-menu .gta-hud, body.gta-photo .gta-hud, body.gta-quiet .gta-hud, body.gta-photo .gta-hud-keep { opacity: 0 !important; }
+    body.gta-menu .gta-hud, body.gta-photo .gta-hud, body.gta-quiet .gta-hud, body.gta-photo .gta-hud-keep, body.gta-photo .gta-msg { opacity: 0 !important; }
 
     /* ---- list menus (shops, phone store) ---- */
     .gm { left: 34px; top: 34px; width: 392px; max-width: calc(100vw - 40px); max-height: calc(100vh - 60px); padding: 0; background: none; pointer-events: auto; z-index: 20; flex-direction: column; }

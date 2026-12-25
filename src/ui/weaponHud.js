@@ -14,7 +14,7 @@ export function createWeaponHud() {
     <div data-k="note" class="gta-d" style="font-size:16px;color:${UI.gold};height:18px"></div>`;
   document.body.appendChild(box);
   const $ = (k) => box.querySelector(`[data-k="${k}"]`);
-  const cross = document.createElement('div');
+  const cross = document.createElement('div'); cross.className = 'gta-hud';
   cross.style.cssText = 'position:fixed;left:50%;top:50%;width:0;height:0;z-index:9;pointer-events:none;display:none';
   const tick = (rot) => `<div data-t style="position:absolute;left:-1px;top:-1px;width:2px;height:9px;background:#f6eedf;box-shadow:0 0 2px rgba(0,0,0,.8);transform-origin:1px 1px;transform:rotate(${rot}deg) translateY(6px)"></div>`;
   cross.innerHTML = [0, 90, 180, 270].map(tick).join('') + '<div style="position:absolute;left:-1.5px;top:-1.5px;width:3px;height:3px;border-radius:50%;background:#f6eedf"></div>'

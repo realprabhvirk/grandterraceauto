@@ -345,7 +345,7 @@ renderer.setAnimationLoop(() => {
   timer.update(); if (boot.open && frames > 4 && ++idle % 12) return; // behind the menu the game only ticks over
   const rdt = Math.min(timer.getDelta(), 0.1);
   const paused = mapUI.open || controls.settings.open || boot.open; // the map and the pause menu stop the world
-  const dt = paused ? 0 : rdt * cutscene.timeScale * weapons.wheel.timeScale * stunts.timeScale; // slow motion during the KO cutscene
+  const dt = paused ? 0 : rdt * cutscene.timeScale * weapons.wheel.timeScale * stunts.timeScale * (world.slow || 1); // slow motion during the KO cutscene
   vehicles.setFocus(controls.focus());
   if (!paused) physics.step(dt);
   { const p = controls.plane, s = controls.player.state, c = controls.mode === 'drive' ? controls.car : null; updateViewRange(rdt, p ? p.agl : c?.cfg.air ? c.body.state.agl : s.chute ? controls.player.position.y - world.terrain.getHeight(controls.player.position.x, controls.player.position.z) : 0); }
@@ -374,6 +374,7 @@ renderer.setAnimationLoop(() => {
     for (const c of shopCentres) { const d = Math.hypot(f.x - c.x, f.z - c.z); if (d < c.r && d < bd) { bd = d; best = c; } }
     if (gunShop.open) lampLight.st.k = 0; else if (best) { shopLight.intensity = best.power || 3.6; shopLight.color.set(best.colour || '#ffd9a8'); shopLight.distance = 22; lampLight.st.k = 0; } else if (inside62(f)) shopLight.intensity = 0; else lampLight.update(rdt, f, lighting.dusk); lighting.indoors = !!best && bd < best.r - 5 || inside62(f);
     if (best && !gunShop.open) shopLight.position.set(best.x, world.terrain.getHeight(best.x, best.z) + best.h, best.z);
+    if (story.trip.cinema.active) { const L = world.filmLight; if (L) { shopLight.position.copy(L.p); shopLight.color.set(L.c); shopLight.intensity = L.i; shopLight.distance = L.d; lampLight.st.k = 0; } else if (lighting.dusk > 0.3) { shopLight.position.copy(camera.position); shopLight.position.y += 0.75; shopLight.color.set('#ffe0bd'); shopLight.intensity = 3.4 * lighting.dusk; shopLight.distance = 13; lampLight.st.k = 0; } } // a lamp beside the film camera at night, or the glow of an explosion
   }
   if (controls.input.pressed('KeyN') && (controls.input.down('ShiftLeft') || controls.input.down('ShiftRight'))) { dayCycle.on = !dayCycle.on; statusHud.message(dayCycle.on ? 'Day/night cycle ON' : 'Day/night cycle off', 2); }
   else if (controls.input.pressed('KeyN')) dayCycle.on = false;
