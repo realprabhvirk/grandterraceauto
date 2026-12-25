@@ -20,6 +20,7 @@ Timestamped log of the autonomous Phase 1 build.
 - Dying in a jet outside the map no longer says that you hiked back: straight to the hospital.
 - A drawn weapon scares whoever sees it (`src/npc/gunFear.js`); at gunpoint they put their hands up. Shop customers duck.
 - Claude Pro: SL Cleaner does not mention it any more. Prabh texts with a link to the App Store page; Claude has "How do I get rich?" with places for the map. The opening film no longer mentions the patka.
+- Voices: SL Cleaner, Sunny, all street people and the small parts (82 lines) recorded with Fish Audio, 4,256 of 8,000 credits used (`tools/voices/fish.py`). Big Yahu reads his messages out (64 lines, local Kokoro voice for now), in the evening report he comments on what you did. Harmz is silent everywhere, films too.
 
 ### 25 Dec 2026, 06:45 - Morning state (Claude)
 - **Final run** of 38 test groups on one frozen copy of 023.23 (05:53 to 06:28): 33 passed at once. The other five, looked at one by one:
