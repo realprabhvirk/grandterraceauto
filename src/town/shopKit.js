@@ -119,7 +119,7 @@ export function buildKitShops({ parent, rng, spots }) {
       door.update(dtt);
       const near = Math.hypot(focus.x - centre.x, focus.z - centre.z) < (door.state.t > 0.02 ? SHOW : 5) + d / 2;
       insideChunk.group.visible = near || !!shop.film; // a film may look inside from far away (story/films.js)
-      if (!near && !shop.film) return;
+      if (!near && !shop.film) return; people.visible = shop.film !== 'closed' && !shop.shut; // after closing: nobody in
       keeper.animate({ dt: dtt, speed: 0, grounded: true, crouch: false, action: shop.scaredT > 0 ? 'startled' : null, steer: 0 }); // hands up (story/robbery.js)
       for (const e of crowd) e.animate({ dt: dtt, speed: 0, grounded: true, crouch: false, action: shop.scaredT > 0 || shop.gunT > 0 ? 'cower' : e.act, steer: 0 });
       for (const e of extras) e.animate({ dt: dtt, speed: 0, grounded: true, crouch: false, action: 'seated', steer: 0 });

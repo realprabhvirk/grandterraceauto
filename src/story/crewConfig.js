@@ -74,8 +74,7 @@ export const LINES = {
     meet: [['Prabh', 'This is Haider. From Baghdad. He fixes engines.'], ['Haider', 'I also fix problems. That costs more.'], ['Linky', 'I do not know this guy. I do not trust this guy.'], ['Prabh', 'I do not trust anybody. That is why I am alive.']],
     car: [['Haider', 'There. The silver one. Be gentle with her.']],
     alarm: [['Haider', 'Shit, that was fast. Somebody called before we touched it.'], ['Harmz', 'Jeez, jeez, jeez.']],
-    garage: [['Haider', 'My garage. Nobody will find a car in there.']],
-    end: [['Haider', 'Ask yourself who knew. I met you an hour ago.']],
+    end: [['Haider', 'My garage. Nobody will find a car in there.'], ['Haider', 'Ask yourself who knew. I met you an hour ago.']],
   },
   crew4: {
     start: [['Prabh', 'Cold chain. Meat in, money out. Container under the crane.']],

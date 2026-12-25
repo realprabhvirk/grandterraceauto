@@ -66,7 +66,7 @@ export function buildSouthside({ parent, rng }) {
     for (const s of [-1, 1]) for (const z of [212, 230]) lamp(B.x + s * (B.hw + 1.1), z, -s, 0); for (const [x, z] of [[14, 214], [16, 238], [94, 214], [93, 236], [18, 262], [92, 264], [30, 281], [80, 280]]) tree('gum', x, z, rng.range(0.9, 1.25));
     const sg = frame(B.x + 7.4, 189.2, 0, -1, y); ch.block(sg, 5.4, 1.15, 0.34, 0, 0, 0, '#d9d4c6@render'); ch.box(sg, 5.6, 0.12, 0.44, 0, 1.15, 0, '#8d8a80@concrete'); board(sg, 'BAHRS SCRUB', 0.62);
     for (let k = 0; k < 7; k++) small('lomandra', sg.cx - 2.7 + k * 0.9, sg.cz - 0.8, 0.6);
-    out.places.push({ kind: 'landmark', x: B.x, z: 214, label: 'Bahrs Scrub' }); out.propChunks.push(ch); out.chunks.push(ch.finish(parent)); out.colliders.push(...ch.colliders); out.npcSpots.push({ role: 'walker', x: B.x + 5.4, y: y + 0.05, z: 207, yaw: -1.6, action: 'phone' });
+    out.places.push({ kind: 'crew', x: B.x, z: 214, label: 'Bahrs Scrub' }); out.propChunks.push(ch); out.chunks.push(ch.finish(parent)); out.colliders.push(...ch.colliders); out.npcSpots.push({ role: 'walker', x: B.x + 5.4, y: y + 0.05, z: 207, yaw: -1.6, action: 'phone' });
   }
 
   // ---- Windaroo ---------------------------------------------------------------------------------------------------------------
@@ -101,7 +101,7 @@ export function buildSouthside({ parent, rng }) {
     const C = frame(W.x, 212, 0, 1, y); put(C, 'park.playground', -4, 0.03, 4, { rot: 0.4 }); put(C, 'park.picnic', 6, 0.03, 6); ch.collide(C, 1.9, 0.8, 1.6, 6, 0, 6); put(C, 'bench.park', 8.5, 0.03, -3, { rot: -1.2 }); for (const [x, z, s, k] of [[-14, -8, 1.35, 'gum'], [-9, -13, 1.1, 'shade'], [12, -9, 1.3, 'gum'], [15, 3, 1.15, 'shade'], [-16, 5, 1.2, 'gum'], [-11, 13, 1.0, 'shade'], [11, 14, 1.25, 'gum'], [1, -14, 1.2, 'gum'], [2, 17, 1.05, 'shade'], [-20, -3, 1.0, 'gum'], [20, 10, 1.1, 'gum']]) { const p = C.toW(x, z); if (near(p.x, p.z) > 6 && !taken.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 10.5)) tree(k, p.x, p.z, s); }
     for (let k = 4; k < back.length - 4; k += 15) { const p = back[k], s = k % 2 ? 1 : -1; lamp(p.x + p.nx * s * (W.hw + 0.9), p.z + p.nz * s * (W.hw + 0.9), -p.nx * s, -p.nz * s); } for (const [x, z] of [[-274, 200], [-275, 226], [-272, 262], [-240, 283], [-196, 284], [-150, 282], [-118, 262], [-117, 226], [-118, 200], [-262, 280], [-132, 279]]) if (!taken.some((q) => Math.hypot(q.x - x, q.z - z) < 11)) tree(rng.pick(['gum', 'gum', 'shade']), x, z, rng.range(1.0, 1.45));
     const sg = frame(W.x + 62 - 8.4, 189.4, 0, -1, y); ch.block(sg, 4.6, 1.3, 0.4, 0, 0, 0, '#9c6f55@brick'); ch.box(sg, 4.9, 0.14, 0.5, 0, 1.3, 0, '#d9cdb2@concrete'); board(sg, 'WINDAROO', 0.7);
-    out.places.push({ kind: 'landmark', x: W.x, z: 214, label: 'Windaroo' }); out.lots = lots; out.propChunks.push(ch); out.chunks.push(ch.finish(parent)); out.colliders.push(...ch.colliders);
+    out.places.push({ kind: 'crew', x: W.x, z: 214, label: 'Windaroo' }); out.lots = lots; out.propChunks.push(ch); out.chunks.push(ch.finish(parent)); out.colliders.push(...ch.colliders);
     for (const [x, z, yaw, act] of [[W.x + 5, 217, 2.5, 'bench'], [W.x + 57, 212, 0.2, 'phone'], [W.x - 40, 236, 1, 'look']]) out.npcSpots.push({ role: 'walker', x, y: y + 0.05, z, yaw, action: act === 'bench' ? 'look' : act });
   }
   /** Raised letters on an entry wall. */

@@ -207,7 +207,7 @@ export function createThirdPerson({ physics, scene, spawn }) {
       if (state.faceTo != null) { const d = state.faceTo - state.facing; state.facing += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 10); } // turned to something by a game (basketball)
       state.camHeight += ((state.crouch ? CAM.crouchHeight : CAM.height) - state.camHeight) * Math.min(1, dt * 8);
       character.animate({
-        dt, speed: state.speed, grounded: state.grounded, crouch: state.crouch,
+        dt, speed: state.gait || state.speed, grounded: state.gait ? true : state.grounded, crouch: state.crouch,
         action: seated ? seated.pose || 'seated' : state.strike ? state.strike.pose : state.swim ? 'swim' : state.action || (state.guard && state.speed < 0.6 ? 'guard' : null), k: !seated && state.strike ? state.strike.k : null, hold: seated ? null : state.pose, holdK: state.poseK, steer: seated ? seated.steer : 0, ...(seated?.pose ? { speed: Math.abs(seated.speed) } : null),
       });
       if (!active) return;

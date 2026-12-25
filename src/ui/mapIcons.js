@@ -9,6 +9,7 @@ export const ICON = {
   power: { c:PALETTE.town.yellow,label:'Power station',pri:6 },
   farm: { c: PALETTE.road.signBlade, label: 'Farm', pri: 6 },
   home: { c: '#d86c3d', label: 'House 62', pri: 10 },
+  crew: { c: '#3f8f62', label: 'Crew', pri: 6 },
   police: { c: '#4f7bd8', label: 'Police station', pri: 9 },
   hospital: { c: '#3d8fd1', label: 'Hospital', pri: 9 },
   guns: { c: '#9a4fd0', label: 'Gun shop', pri: 9 },
@@ -48,7 +49,7 @@ export const sortPlaces = (places) => [...places].sort((a, b) => (a.kind === 'gu
 
 // One drawing per kind of place on a 24 x 24 grid, white on the colour of the kind.
 export const GLYPH = {
-  home: 'M12 3L2 12h3v8h5v-6h4v6h5v-8h3z', police: 'M12 2l8 3v6c0 5-3.4 9-8 11-4.600-2-8-6-8-11V5zM12 7l-1.300 3H7.500l2.600 2-1 3.200 2.900-2 2.900 2-1-3.200 2.600-2h-3.200z', hospital: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z', chemist: 'M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z',
+  home: 'M12 3L2 12h3v8h5v-6h4v6h5v-8h3z', crew: 'M12 3L2 12h3v8h5v-6h4v6h5v-8h3z', police: 'M12 2l8 3v6c0 5-3.4 9-8 11-4.600-2-8-6-8-11V5zM12 7l-1.300 3H7.500l2.600 2-1 3.200 2.900-2 2.900 2-1-3.200 2.600-2h-3.200z', hospital: 'M9 3h6v6h6v6h-6v6H9v-6H3V9h6z', chemist: 'M10 4h4v6h6v4h-6v6h-4v-6H4v-4h6z',
   guns: 'M2 7h18l2 2v3h-9l-1 3H9l-2 6H3l2-9H2z', store: 'M4 8h16l-1 13H5zM8 8a4 4 0 0 1 8 0h-2a2 2 0 0 0-4 0z', shop: 'M3 4h18l1 6h-2v10H4V10H2zM7 12v5h4v-5zM13 12v8h4v-8z', food: 'M5 2h2v6h1V2h2v6h1V2h2v7a3 3 0 0 1-2.500 3V22h-3V12A3 3 0 0 1 5 9zM16 2c3 1 4 5 3 11h-1v9h-2z',
   clothes: 'M8 3l4 2 4-2 6 4-3 5-2-1v10H7V11l-2 1-3-5z', petrol: 'M4 3h10v9h2a2 2 0 0 1 2 2v3h1V9l-3-3 1.500-1.500L21 8v9a2.500 2.500 0 0 1-5 0v-3h-2v7H4zM6 5v5h6V5z', park: 'M12 2l6 8h-3l4 6h-6v6h-2v-6H5l4-6H6z', landmark: 'M12 2l10 5v2H2V7zM4 10h3v8H4zM10.500 10h3v8h-3zM17 10h3v8h-3zM2 19h20v3H2z',
   hotel: 'M2 5h2.500v7H11V8h7a4 4 0 0 1 4 4v8h-2.500v-3.500h-15V20H2zM7.700 7a2 2 0 1 0 .01 0z',

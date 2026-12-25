@@ -130,8 +130,8 @@ export function createFighters({ scene, physics, world, controls, combat, melee,
         }
         const busy = f.awake && !f.calm && far < 220 && fight(f, dt); if (!busy) { f.swing = null; if (f.goal) { const l = step(f, f.goal.x, f.goal.z, f.goal.v || F.goon.walk, dt, f.goal.r || 0.4); if (l <= (f.goal.r || 0.4)) { const g = f.goal; f.goal = null; g.done?.(f); } } else if (think && f.team === 'crew') think(f, dt); else f.speed = 0; if (!f.goal && f.speed === 0 && f.face != null) f.yaw += wrap(f.face - f.yaw) * Math.min(1, dt * 6); }
         if (!f.car) { spread(f, dt); const g = f.fixedY ?? ground(f.pos.x, f.pos.z, f.pos.y); f.pos.y += (g - f.pos.y) * Math.min(1, dt * 14); root.position.copy(f.pos); root.rotation.set(0, f.yaw, 0); root.visible = far < 170; }
-        const act = f.car ? 'seated' : f.hurtT > 0 && !f.gun ? 'hurt' : f.swing != null ? f.pose : busy && (!f.gun || f.fists) && f.speed < 0.2 ? 'guard' : f.speed > 0.2 ? null : f.action;
-        if (root.visible) { f.ch.animate({ dt, speed: f.car ? 0 : f.speed, grounded: true, crouch: false, action: act, steer: 0, k: f.swing != null ? Math.min(1, f.swing) : f.hurtT > 0 ? 1 - f.hurtT / 0.28 : null }); carry(f); } else if (f.obj) f.obj.group.visible = false;
+        const act = f.car ? 'seated' : f.hurtT > 0 && !f.gun ? 'hurt' : f.swing != null ? f.pose : f.gait ? null : busy && (!f.gun || f.fists) && f.speed < 0.2 ? 'guard' : f.speed > 0.2 ? null : f.action;
+        if (root.visible) { f.ch.animate({ dt, speed: f.car ? 0 : f.gait || f.speed, grounded: true, crouch: false, action: act, steer: 0, k: f.swing != null ? Math.min(1, f.swing) : f.hurtT > 0 ? 1 - f.hurtT / 0.28 : null }); carry(f); } else if (f.obj) f.obj.group.visible = false;
       }
     },
   };

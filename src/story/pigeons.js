@@ -67,7 +67,7 @@ export function createPigeons({ scene, physics, world, particles, puffs, audio, 
         if (p.state === 'perch') {
           const want = Math.atan2(player.x - p.pos.x, player.z - p.pos.z) - 0.9; let e = Math.atan2(Math.sin(want - p.yaw), Math.cos(want - p.yaw)); if (d < 80) p.yaw += e * Math.min(1, dt * 4); // it turns its camera eye on him
           const bob = p.t % 3 < 0.5 ? Math.sin((p.t % 3) * Math.PI * 4) * 0.25 : 0; p.root.position.copy(p.pos); p.root.rotation.set(Math.max(0, bob), p.yaw, 0);
-          if (d < C.spook && !p.d.shy) flee(p, player); else if (p.t < -28 && d > 60) flee(p, player); if (d < C.near && (!watching || d < watching.dist)) watching = { p, dist: d };
+          if (d < C.spook && !p.d.shy) flee(p, player); else if (p.t < -28 && d > 60) flee(p, player); if (d < C.near * (world.mole ? 1.7 : 1) && (!watching || d < watching.dist)) watching = { p, dist: d };
           if (d < 70 && (p.beep -= dt) <= 0) { p.beep = 0.5 + d / 28; tone(p, p.d.gold ? 2900 : 2300, p.d.gold ? 2700 : 2250, 0.09, 0.22); }
         } else if (p.state === 'fly') {
           p.air += dt; tmp.subVectors(p.goal, p.pos); const flat = Math.hypot(tmp.x, tmp.z), tired = p.air > C.tired && !p.d.gold, v = tired ? C.speed * 0.6 : p.d.gold ? C.dash : C.speed; tmp.y += Math.min(14, flat * 0.28); tmp.normalize().multiplyScalar(v);

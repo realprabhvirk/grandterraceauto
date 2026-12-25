@@ -65,6 +65,22 @@ for (const [k, id] of [['job1', 'crew1'], ['job2', 'crew2'], ['job3', 'crew3'], 
   const r = await play(id, JOBS[id]), x = await E(() => ({ fistShots: window.fistShots, fought: window.fought, stars: window.stars, gone: window.gone, shots4: window.shots4, prabhDown: window.prabhDown, haider: window.haider, tailed: window.tailed, foes5: window.foes5, bossCalm: window.bossCalm, bossOn: window.bossOn, trust: C.d.trust, out: { ...C.d.out }, offers: S.apps.list().map((m) => [m.id, m.state]) }));
   check(`${id}: from start to end`, r.done && r.foes === 0 && r.props === 0 && !r.muted, r); if (id === 'crew2') check('the police come, Linky and the car are gone', x.stars === 3 && x.gone, x); if (id === 'crew4') check('Prabh goes down, Haider comes', x.prabhDown === 'down' && x.haider?.[0] && x.trust >= 1, x); if (id === 'crew6') check('Linky is out of it for good, Haider is in', x.out.linky === 1 && x.trust === 2 && x.bossCalm === true && x.bossOn, x);
 }
+if (run('check')) { // every checkpoint of every job puts the step together again; a real death offers it; Enter takes it; the arrows point the way
+  const r = await E(async () => {
+    const g = __gta, out = { steps: {}, bad: [] }; for (const id of C.IDS) C.known(id); for (const q of S.crewJobs.ORDER) { Q.done[q] = 1; S.st.flags[q] = 1; }
+    for (const m of S.crewJobs.ORDER.map((q) => Q.defs.get(q))) for (let i = 0; i < m.steps.length; i++) if (m.steps[i].check) {
+      g.combat.setHp(100); g.wanted.clear(true); Q.st.retry = { m, i, t: 60 }; const ok = Q.resume(); await wait(900); const s = m.steps[i], f = W.foes().length, text = typeof s.text === 'function' ? s.text(Q.st.run || { d: {} }) : s.text, need = /left\*/.test(text || ''), row = [ok, Q.active === m.id, step() >= i, !need || f > 0, C.with.length]; out.steps[`${m.id} ${i}`] = [...row, f, S.objectives.st.word || '']; if (row.slice(0, 4).some((q) => !q)) out.bad.push(`${m.id} ${i}`); Q.quit(); await wait(250); if (W.foes().length || g.world.muted) out.bad.push(`${m.id} ${i} not cleaned up`);
+    }
+    return out;
+  });
+  check('every checkpoint can be gone back to', Object.keys(r.steps).length >= 9 && !r.bad.length, r);
+  const d = await E(async () => {
+    const g = __gta, out = {}, m = Q.defs.get('crew2'), i = m.steps.findIndex((s) => s.check); g.combat.setHp(100); Q.st.retry = { m, i, t: 60 }; Q.resume(); await wait(900); go(778, -343); await wait(500); out.goal = S.objectives.goal.e.style.display; out.word = S.objectives.st.word; out.marks = S.objectives.st.foes; const l = W.foes().slice(0, 3); for (const f of l) W.damage(f, 9999, me()); await wait(600); out.few = S.objectives.st.foes; g.combat.knockOut(); await until(() => !Q.active, 6); out.failed = !Q.active; out.offer = !!Q.st.retry; return out;
+  });
+  await E(() => until(() => S.objectives.st.retry && document.body.innerText.includes('Back to the checkpoint'), 20)); await shot('checkpoint'); await p.keyboard.press('Enter');
+  Object.assign(d, await E(async () => { const back = await until(() => Q.active === 'crew2', 4); await wait(700); const o = { back, foes: W.foes().filter((f) => f.awake).length, hp: __gta.combat.hp }; Q.quit(); await wait(300); o.quitNoOffer = !Q.st.retry; return o; }));
+  check('a death offers the checkpoint, Enter takes it, enemies are back', d.failed && d.offer && d.back && d.foes === 6 && d.few >= 1 && d.few <= 4 && d.quitNoOffer, d);
+}
 if (run('keep')) { // it is still so after a reload, and nobody offers Linky any more
   await E(() => { for (const q of S.crewJobs.ORDER) { Q.done[q] = 1; S.st.flags[q] = 1; } for (const id of C.IDS) C.known(id); C.gone('linky'); C.d.trust = 2; S.save.flush(); }); await load(''); const r = await E(async () => { const out = { out: { ...C.d.out }, join: C.join('linky'), trust: C.d.trust }; S.phone.show('crew'); await wait(300); out.text = document.querySelector('.ph .ph-b').innerText; S.phone.close(); const { ASK } = await import('/src/story/errands.js'); void ASK; let l = 0; for (let k = 0; k < 40; k++) { S.errands.st.ask = null; S.errands.ask(); if (S.errands.st.ask?.who === 'linky') l++; } out.asked = l; return out; });
   check('after a reload Linky is still gone, Haider is family', r.out.linky === 1 && r.join === false && r.trust === 2 && /Family/.test(r.text) && !/Linky/.test(r.text) && r.asked === 0, r);

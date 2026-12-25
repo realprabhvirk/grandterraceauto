@@ -5,6 +5,7 @@ import { UI } from './uiStyle.js';
 /** First match wins: [name, x0, x1, z0, z1]. Anywhere else the nearest known place within reach gives the name. */
 export const AREAS = [
   ['Hoodlands', 300, 405, 50, 160], ['Terrace Town Centre', 300, 612, -245, 75], ['Terrace Beach', 612, 1010, 40, 190], ['Downtown', 612, 1010, -245, 40],
+  ['Bahrs Scrub', 8, 100, 184, 290], ['Windaroo', -282, -110, 184, 292],
   ['Northgate', 300, 640, -505, -245], ['Industrial Estate', 640, 1010, -505, -245], ['Grand Terrace', -250, 255, -130, 170],
 ];
 export const PLACE = { settle: 1.1, show: 5, reach: 190, big: { airport: 340, army: 280 }, kinds: ['farm', 'airport', 'flight', 'plane', 'army', 'wind', 'power', 'lake', 'jetty'], wild: 'Terrace Valley', cash: 2.6 };

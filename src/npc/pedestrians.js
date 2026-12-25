@@ -270,7 +270,8 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
     for (const ped of peds) {
       if (ped.away) continue;
       const dist = Math.hypot(ped.pos.x - focus.x, ped.pos.z - focus.z);
-      const asleep = dist > SLEEP_DIST; if (rain > 0.3 !== !!ped.wet && !asleep) { ped.wet = rain > 0.3; ped.hasBrolly ??= ped.role !== 'jogger' && !ped.dog && !ped.workTool && !ped.ch.bones.lElbow.children.length && ped.rng.chance(0.62); }
+      const Q = world.quiet, asleep = dist > SLEEP_DIST || (!!Q && Math.hypot(ped.pos.x - Q.x, ped.pos.z - Q.z) < Q.r); // world.quiet: the story has cleared this place
+      if (rain > 0.3 !== !!ped.wet && !asleep) { ped.wet = rain > 0.3; ped.hasBrolly ??= ped.role !== 'jogger' && !ped.dog && !ped.workTool && !ped.ch.bones.lElbow.children.length && ped.rng.chance(0.62); }
       ped.ch.root.visible = !asleep && !ped.gone;
       if (ped.dog) ped.dog.group.visible = ped.dog.leash.visible = !asleep;
       if (asleep) { if (ped.doll) { letGo(ped); if (ped.state === 'down') { ped.state = ped.home ? 'home' : 'walk'; ped.outFor = 0; ped.collider.setEnabled(true); } } continue; }

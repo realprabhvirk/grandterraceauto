@@ -90,7 +90,7 @@ export function createCrew({ world, controls, physics, fighters, story, camera, 
     /** Everybody goes back to where they came from (a job ended, Harmz flew away). */
     all(on) { for (const id of IDS) if (st.on[id] !== on && api.joined(id)) (on ? join(id, { quiet: true }) : leave(id, { quiet: true })); },
     photos,
-    update(dt) {
+    update(dt) { world.mole = !!st.on.linky && !d.out.linky; /* he tells Yahu where you are */
       if (dt <= 0) return; aunty.show(api.joined('haider')); const abroad = story.inDubai();
       if (clock.day !== d.day) { if (d.day) d.wear++; d.day = clock.day; save.touch(); } // a fresh suit for a new day
       for (const id of IDS) {
