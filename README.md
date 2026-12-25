@@ -65,7 +65,8 @@ inspired by Woodlands Estate, Waterford QLD, built around the hero house
     gold, dinner, jet cabin. No police, no guns, no crime. After the mission you can also fly your own aircraft east to get there.
   - **Hoodlands** (west of the stadium) and Harmz's rides: the black Kurrawa RS and a quad bike outside 62, more in Hoodlands. Test: `ridetest`.
   - **Fighter jet**: easy flying (J turns it off). W to roll and go, A / D to turn, let go to fly level, S low down to land. Tests: `jettest`, `jetsim`.
-  - **Weather**: seeded forecast with clouds, rain and thunderstorms; wet roads mirror the city and have less grip.
+  - **Weather**: seeded forecast with clear and cloudy days. Rain and thunderstorms are switched off (`wet` in `src/world/weatherConfig.js`), they cost frames.
+  - **Police**: caught with one star = $100 fine, two stars = $300, from three stars you are arrested. Parked cars and running people over: no stars. Taking a car from its driver: one star.
   - **Crime**: hold up shops (aim at the keeper), lose the police at **Spray N Pray**; from three stars a police helicopter hunts you.
   - **Taxis**: **B** whistles for one, set a waypoint on the map, **E** gets in and skips the ride, **F** gets out.
   - **Surf FM**: drive for a minute and the radio starts talking, also about you.

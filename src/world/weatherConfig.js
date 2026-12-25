@@ -1,5 +1,6 @@
 // Weather numbers (src/world/weather.js).
 export const WEATHER = {
+  wet: false,                                           // false: it never rains on its own (it costs frames); true: rain and storms are back
   kinds: { clear: { over: 0, rain: 0 }, cloudy: { over: 0.62, rain: 0 }, rain: { over: 0.92, rain: 0.7 }, storm: { over: 1, rain: 1, storm: true } },
   block: 3, firstRain: 15,                              // hours one kind lasts; the first day stays dry until then
   odds: { clear: 0.56, cloudy: 0.74, rain: 0.92 },      // running total; the rest are thunderstorms

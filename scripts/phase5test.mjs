@@ -278,7 +278,25 @@ try {
   }
 
   // ------------------------------------------------------------ 1h + 1i: arrests + BUSTED cutscene
-  if (run('arrest')) {
+  if (run('fine')) { // one and two stars: a fine on the spot (wantedConfig.js fines), in the car and on foot; small things are nobody's business
+    await load(); await fresh();
+    const r = await ev(async () => {
+      const g = window.__gta, d = g.debug, wait = (ms) => new Promise((q) => setTimeout(q, ms)), out = {}; g.wallet.set(5000);
+      const caught = async () => { const cash0 = g.wallet.cash, f0 = g.police.st.fines, b0 = g.police.st.busts, t0 = performance.now(); let film = false; while (performance.now() - t0 < 20000 && g.police.st.fines === f0 && g.police.st.busts === b0) { film = film || g.cutscene.active; await wait(50); } await wait(600); return { cash: g.wallet.cash - cash0, fines: g.police.st.fines - f0, busts: g.police.st.busts - b0, film: film || g.cutscene.active, stars: g.wanted.stars, mode: g.controls.mode, moved: 0 }; };
+      for (const [n, heat] of [[1, 30], [2, 70]]) {
+        d.teleport(470, -92, Math.PI); g.police.reset(); g.wanted.clear(true); await wait(300); const p0 = { ...g.controls.player.position }; g.wanted.add('test', heat); d.placeCop(500, -82.8, -Math.PI / 2); const q = await caught(), p = g.controls.player.position; q.moved = +Math.hypot(p.x - p0.x, p.z - p0.z).toFixed(1); out[`foot${n}`] = q;
+      }
+      g.police.reset(); g.wanted.clear(true); const i = g.vehicles.cars.findIndex((c) => !c.hero && !c.dead && !c.impounded); d.enter(i); await wait(1400); const car = g.controls.car; car.stolen = true; car.body.teleport(470, g.world.terrain.getHeight(470, -83), -83, Math.PI / 2); await wait(500); g.wanted.add('test', 70); d.placeCop(465, -83, Math.PI / 2); out.car = await caught(); out.car.impounded = !!car.impounded; out.car.same = g.controls.car === car;
+      await wait(2500); out.left = g.police.foot.alive.filter((o) => o.state !== 'return').length; g.police.reset();
+      const C = g.crimes; C.st.forceWitness = true; g.wanted.clear(true); for (const k of ['theft', 'runOver', 'footpathScare']) C.report(k, car.position); await wait(2200); out.small = [g.wanted.stars, g.wanted.heat];
+      for (let k = 0; k < 4; k++) g.wanted.add('carjack'); out.jack = g.wanted.stars; g.wanted.add('shootCiv'); out.then = g.wanted.stars; g.wanted.clear(true); C.st.forceWitness = false; return out;
+    });
+    check('one star: $100, two stars: $300, on foot; no arrest, no cutscene, you stay where you are', r.foot1.cash === -100 && r.foot2.cash === -300 && [r.foot1, r.foot2].every((q) => q.fines === 1 && !q.busts && !q.film && q.stars === 0 && q.moved < 3), r);
+    check('in a car: the fine through the window, you keep the car', r.car.cash === -300 && r.car.mode === 'drive' && r.car.same && !r.car.impounded && !r.car.busts && !r.left, r.car);
+    check('a parked car, running somebody over, the footpath: no stars', r.small[0] === 0 && r.small[1] === 0, r.small); check('taking cars from drivers: one star, however many; something worse still counts', r.jack === 1 && r.then === 2, r);
+    check('no page errors (fine)', errors.length === 0, errors.slice(0, 3));
+  }
+  if (run('arrest')) { // from three stars
     await load();
     await fresh();
     const r = await ev(async () => {
@@ -289,7 +307,7 @@ try {
       car.body.teleport(470, g.world.terrain.getHeight(470, -83), -83, Math.PI / 2);
       await new Promise((q) => setTimeout(q, 500));
       const cash0 = g.wallet.cash, busts0 = g.police.st.busts;
-      g.wanted.add('test', 70);
+      g.wanted.add('test', 130);
       d.placeCop(465, -83, Math.PI / 2);
       const t0 = performance.now(); let officer = null, pullAt = null, csStart = null, csMax = 0, locked = false;
       while (performance.now() - t0 < 20000) {
@@ -328,7 +346,7 @@ try {
     const f = await ev(async () => {
       const g = window.__gta, d = g.debug;
       d.teleport(470, -92, Math.PI);
-      g.wanted.add('test', 30);
+      g.wanted.add('test', 130);
       const busts0 = g.police.st.busts;
       d.placeCop(500, -82.8, -Math.PI / 2); // on Terrace Pde (the old spot is behind the Phase 6 enterable chemist)
       const t0 = performance.now(); let officer = null, cs = null;
@@ -402,7 +420,7 @@ try {
       return out;
     });
     check('town props: police bay, ambulance, car park + petrol cars', (r.kinds.police || 0) >= 3 && r.kinds.ambulance === 1 && (r.kinds.civ || 0) >= 10, r.kinds);
-    const H = { police: 60, ambulance: 30, civ: 25 };
+    const H = { police: 60, ambulance: 30, civ: 0 }; // an empty parked car is nobody's business (wantedConfig.js ignored)
     for (const s of r.steals) {
       check(`steal ${s.kind}: hold F -> driving it, prop hidden, collider off`, /break in/i.test(s.prompt || '') && s.mode === 'drive' && s.hidden && s.collider === false, s);
       check(`steal ${s.kind}: witnessed heat`, s.heat === (s.witnessed ? H[s.kind] : 0), s);
@@ -963,7 +981,7 @@ try {
         g.wanted.clear(true); g.police.reset(); C.clear();
         setup();
         await wait(150);
-        const n = C.report('theft', car.position);
+        const n = C.report('test', car.position, { amount: 25 });
         await wait(800);
         const early = g.wanted.heat;
         if (mid) mid();

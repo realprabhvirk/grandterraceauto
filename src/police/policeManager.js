@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { CAR_TYPES } from '../vehicles/carTypes.js';
 import { createWheelInstances } from '../vehicles/wheels.js';
 import { PoliceCar } from './policeCar.js';
+import { WANTED_CFG } from './wantedConfig.js';
 import { createCopsOnFoot } from './copsOnFoot.js';
 import { sampleLane } from '../traffic/laneGraph.js';
 import { groups, GROUP } from '../physics/physicsWorld.js';
@@ -56,7 +57,7 @@ export function createPolice({ scene, physics, world, traffic, vehicles, control
   scene.add(wheels);
   const cars = [];
   const foot = createCopsOnFoot({ scene, world });
-  const st = { bustT: 0, busted: false, bustSeq: 0, spawnT: 0, replanT: 0, siren: 0, seen: false, nearest: Infinity, contactTime: 0, contacts: 0, stopT: 0, pull: null, bustCar: null, busts: 0 };
+  const st = { bustT: 0, busted: false, bustSeq: 0, spawnT: 0, replanT: 0, siren: 0, seen: false, nearest: Infinity, contactTime: 0, contacts: 0, fines: 0, stopT: 0, pull: null, bustCar: null, busts: 0 };
   const listeners = [];
   // Flattened lane points for nearest queries.
   const pts = [];
@@ -154,9 +155,16 @@ export function createPolice({ scene, physics, world, traffic, vehicles, control
   }
   function closeDoor() { if (doorFx) { doorFx.car.model.remove(doorFx.pivot); doorFx.pivot.children[0].geometry.dispose(); doorFx = null; } }
 
+  // ---- A fine: one or two stars are paid on the spot (wantedConfig.fines) --------------------
+  function fine(officer = null) {
+    const stars = wanted.stars, n = WANTED_CFG.fines[stars]; if (!n) return false;
+    if (officer) { const p = controls.player.position; officer.yaw = Math.atan2(p.x - officer.pos.x, p.z - officer.pos.z); officer.action = 'point'; officer.role = null; }
+    wallet.add(-n); st.fines++; wanted.clear(true); world.crimes?.clear(); st.stopT = 0; st.pull = null; listeners.forEach((f) => f('fined', n));
+    hud.message(`Fined $${n}`, 3.2, '#7fb0ff'); audio.ding?.(520); return true;
+  }
   // ---- BUSTED -----------------------------------------------------------------------------
   function bust(grabber = null) {
-    if (st.busted) return;
+    if (st.busted || fine(grabber)) return;
     st.busted = true; st.bustSeq = 0; st.busts++;
     if (controls.mode === 'drive' && controls.car?.stolen) st.bustCar = controls.car;
     listeners.forEach((f) => f('busted'));
@@ -255,6 +263,7 @@ export function createPolice({ scene, physics, world, traffic, vehicles, control
         if (o.role === 'puller' && o.state === 'approach') {
           o.goal = door; o.goalStop = 0.25;
           if (Math.hypot(door.x - o.pos.x, door.z - o.pos.z) < 0.5 && pSpeed < ARREST.carStopSpeed) {
+            if (fine(o)) break; // through the window; you stay in the car
             o.state = 'hold'; o.action = 'grab';
             st.pull = { t: 0, officer: o };
             if (car.stolen) st.bustCar = car;
@@ -297,7 +306,7 @@ export function createPolice({ scene, physics, world, traffic, vehicles, control
 
   return {
     cars, st, foot,
-    nearestLanePoint, routeTo, spawnOne, despawn, reset, bust,
+    nearestLanePoint, routeTo, spawnOne, despawn, reset, bust, fine,
     onEvent(f) { listeners.push(f); },
     /** Obstacles for traffic. */
     movers() { return cars.map((c) => ({ x: c.pos.x, z: c.pos.z, speed: c.v, len: c.cfg.L, siren: wanted.stars > 0 && !c.crewOut && !c.dead })); },

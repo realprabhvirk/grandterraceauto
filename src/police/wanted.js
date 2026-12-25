@@ -23,8 +23,8 @@ export function createWanted(hud) {
     /** Add heat for a (witnessed) crime: stars solid, grace restarts. */
     add(kind, amount = HEAT[kind] || 0) {
       if (kind === 'pedHit') { amount = st.t - st.lastPedHit < 10 ? HEAT.pedHitRepeat : HEAT.pedHit; st.lastPedHit = st.t; }
-      const before = st.stars;
-      st.heat += amount;
+      const before = st.stars, most = W.most[kind];
+      st.heat = most ? Math.max(st.heat, Math.min(most, st.heat + amount)) : st.heat + amount;
       st.stars = Math.max(st.stars, starsFor(st.heat));
       if (st.stars) { st.phase = 'solid'; st.grace = W.grace; st.hidden = 0; st.flashT = 0; }
       if (st.stars !== before) listeners.forEach((f) => f(st.stars, before, kind));

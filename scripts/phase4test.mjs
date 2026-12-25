@@ -202,7 +202,8 @@ try {
     await wait(1400);
     let s = await ev(() => window.__gta.debug.state());
     check('hold F breaks into a parked car', s.mode === 'drive' && s.stolen, { prompt: pre.prompt, mode: s.mode, stolen: s.stolen });
-    check('witnessed theft -> wanted >= 1 star', s.stars >= 1, { stars: s.stars, heat: s.heat });
+    check('taking a parked car: no stars, even when somebody sees it', s.stars === 0 && s.heat === 0, { stars: s.stars, heat: s.heat });
+    await ev(() => window.__gta.wanted.raiseTo(3, 'test')); // three stars: an arrest
     await wait(7000);
     s = await ev(() => window.__gta.debug.state());
     check('police spawn and pursue', s.police.length >= 2 && s.police.some((p) => p.mode === 'route' || p.mode === 'chase'), s.police);

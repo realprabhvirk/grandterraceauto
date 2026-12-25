@@ -7,13 +7,14 @@
 //   A witnessed crime is reported after a 1.5 s reaction (the witness looks startled); if every
 //   witness is knocked out / killed during that delay, the report is cancelled.
 import { groups, GROUP } from '../physics/physicsWorld.js';
+import { WANTED_CFG } from './wantedConfig.js';
 
 export const WITNESS = { civRange: 30, copRange: 60, near: 5, cone: 140, delay: 1.5, eye: 1.6, target: 1.0 };
 const STATIC_ONLY = groups(GROUP.PLAYER, GROUP.STATIC);
 
 export function createCrimeWitness({ physics, world, peds, police, traffic, wanted }) {
   const pending = [];
-  const st = { reported: 0, cancelled: 0, unwitnessed: 0, forceWitness: false, last: null };
+  const st = { ignored: 0, reported: 0, cancelled: 0, unwitnessed: 0, forceWitness: false, last: null };
   const cosHalf = Math.cos((WITNESS.cone / 2) * Math.PI / 180);
 
   function los(a, b) {
@@ -77,6 +78,7 @@ export function createCrimeWitness({ physics, world, peds, police, traffic, want
    */
   function report(kind, pos, opts = {}) {
     if (world.muted) return null; // a job of the crew in a place where nobody calls the police (story/crewJobs.js)
+    if (WANTED_CFG.ignored.includes(kind)) { st.ignored++; return 0; }
     // Flagged exceptions (shooting a police officer): known at once - no witness, no delay.
     if (opts.alwaysKnown) {
       st.last = { kind, witnesses: 'always' }; st.reported++;

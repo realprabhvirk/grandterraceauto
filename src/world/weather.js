@@ -11,6 +11,7 @@ const hash = (a, b) => { let h = Math.imul(a + 11, 374761393) ^ Math.imul(b + 7,
 /** What the forecast says for a day and an hour (seeded: every player gets the same week). */
 export function forecast(day, hour) {
   const b = Math.floor(hour / C.block); if (day === 1 && hour < C.firstRain) return 'clear';
+  if (!C.wet) return hash(day, b) < C.odds.clear + 0.2 ? 'clear' : 'cloudy';
   if (day === 1 && hour < C.firstRain + C.block) return 'rain'; // everybody sees it rain once on the first day
   const r = hash(day, b); return r < C.odds.clear ? 'clear' : r < C.odds.cloudy ? 'cloudy' : r < C.odds.rain ? 'rain' : 'storm';
 }
