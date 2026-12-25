@@ -38,7 +38,7 @@ export function createTheft({ scene, controls, vehicles, traffic, peds, police, 
   controls.hooks.onCarjack = (t) => {
     const p = t.pos, yaw = Math.atan2(t.fwd.x, t.fwd.z);
     traffic.removeCar(t);
-    takeOver({ type: t.type, cfg: typeOf(t.type) || t.cfg, paint: t.paint || '#8a8f96', x: p.x, y: p.y, z: p.z, yaw, driver: { outfit: driverOutfit(t) }, livery: t.service || null });
+    takeOver({ type: t.type, cfg: typeOf(t.type) || t.cfg, paint: t.paint || '#8a8f96', x: p.x, y: p.y, z: p.z, yaw, driver: t.noDriver ? null : { outfit: driverOutfit(t) }, livery: t.service || null });
   };
   const rng = makeRng(4711);
   /** Swap something the world was driving for a drivable copy and get in. driver: { outfit | role } is pulled out first. */

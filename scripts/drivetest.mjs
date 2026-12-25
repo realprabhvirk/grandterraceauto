@@ -26,6 +26,8 @@ const only = process.argv.slice(2).map(Number); for (let i = 0; i < routes.lengt
   // Cul-de-sacs: simple centreline driving, physics-only pass condition (Phase 3 change).
   const simple = i > 0;
   // Phase 5: a wrecked car ejects the driver, so every route starts with a repaired car.
+  // The town is alive now: he may have been arrested or thrown out on the way. Clean slate, back in the car.
+  await page.evaluate(async () => { const g = window.__gta, wait = (ms) => new Promise((r) => setTimeout(r, ms)); g.wanted.clear(true); g.combat.setHp(100); for (let k = 0; k < 40 && g.cutscene?.active; k++) await wait(250); if (g.controls.mode !== 'drive') { g.debug.enter(); await wait(1200); } });
   await page.evaluate(() => { const c = window.__gta.controls.car; if (c) { c.health = 100; c.dead = false; c.body.dead = false; } });
   await page.evaluate(([i, simple]) => { window.__run = window.__gta.debug.drive(i, { speed: simple ? 9 : 15, timeout: simple ? 60 : 160, simple }).then((r) => (window.__runResult = r)); window.__runResult = null; }, [i, simple]);
   const slug = routes[i].name.toLowerCase().replace(/\s+/g, '-');

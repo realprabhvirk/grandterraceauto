@@ -220,7 +220,7 @@ See [the world plan](docs/WORLD_PLAN.md) and [street list](docs/STREETS.md).
 ## Self-tests (Playwright driving the installed Microsoft Edge - no browser download)
 
 ```powershell
-.\dev.cmd node scripts/storytest.mjs     # the story (parts: clock phone yahu voice cleaner jobs camera dubai)
+.\dev.cmd node scripts/storytest.mjs     # the story (parts: clock phone yahu voice cleaner jobs camera dubai bank)
 .\dev.cmd node scripts/menutest.mjs      # loading screen, slideshow, start menu, save and continue, pause menu
 .\dev.cmd node scripts/camtest.mjs       # every vehicle camera on six kinds of vehicle
 .\dev.cmd node scripts/vehicletest.mjs   # drive and take everything (parts: drive take arms); boats are in watertest
@@ -235,7 +235,10 @@ See [the world plan](docs/WORLD_PLAN.md) and [street list](docs/STREETS.md).
 .\dev.cmd node scripts/armytest.mjs       # garrison, fighter, missiles, flares, the army's response (parts: base steal guns flares war pilots plane foot)
 .\dev.cmd node scripts/mototest.mjs       # the motorbike: speed, lean, jumps, being thrown off
 .\dev.cmd node scripts/dolltest.mjs       # ragdolls: walkers, officers, Harmz
-.\dev.cmd node scripts/crimetest.mjs      # respray, robbery, street life, taxi, police helicopter
+.\dev.cmd node scripts/crimetest.mjs      # street systems (parts: spray tune rob life taxi heli boom snatch property chatter hoops chase rage radio rescue club patkas tyres drops side van calls brolly)
+.\dev.cmd node scripts/guntest.mjs       # sniper rifle and rocket launcher (parts: look sniper rocket)
+.\dev.cmd node scripts/racetest.mjs      # street races (parts: grid rivals win leave, and lap [dash north long]: whole races, 3 to 4 minutes each)
+.\dev.cmd node scripts/monkey.mjs 90 7   # random keys for 90 s (seed 7): errors, impossible positions, stalls
 .\dev.cmd node scripts/weathertest.mjs    # weather, wet roads, crash dents, windows
 .\dev.cmd node scripts/tracktest.mjs      # skid marks, smoke, dust on every ground
 .\dev.cmd node scripts/lamptest.mjs       # street lamps light you

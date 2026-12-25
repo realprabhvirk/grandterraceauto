@@ -11,6 +11,17 @@ Timestamped log of the autonomous Phase 1 build.
 
 ## CODEX LOG
 
+### 25 Dec 2026, 06:45 - Morning state (Claude)
+- **Final run** of 38 test groups on one frozen copy of 023.23 (05:53 to 06:28): 33 passed at once. The other five, looked at one by one:
+  - `storytest yahu`: the first pigeon could not be hit from the test's fixed spot in that run; passes when repeated (it depends on which pole it sits).
+  - `crimetest tyres ... van`: the tyre section removed all traffic, so the cash van was gone; the test leaves the traffic alone now, passes.
+  - `dolltest`: 42 fps where 45 are asked for, once; passes when repeated.
+  - `drivetest`: Harmz was pulled out of the car on the way (road rage, police) and the autopilot waited for ever; the test gets back in now, passes.
+  - `perfscenes`: Terrace Pde 37 to 38 fps in the queue right after arriving, 52 fps when the script runs alone. This street is the heaviest of the
+    game (2.9 million triangles with shadows) and the first place to save something next.
+- Knocking out an angry driver leaves the car to you: it can be taken, and nobody else climbs out of it.
+- New loading tips. `worldtest drive` and the full `vehicletest` were not run tonight (longer than the time limits used).
+
 ### 25 Dec 2026 - Task 023.23 (Claude): road rage, Sunny texts about the bank
 - **Road rage** (traffic/roadRage.js): hit somebody's car at 10 to 50 km/h and now and then the driver stops, gets out, shouts and comes for you, at
   your car door or on foot. Drive off and they get back in; knock them out and the car stays, empty. Test: `crimetest rage`.

@@ -22,7 +22,8 @@ export function createRoadRage({ traffic, peds, combat, controls, wanted, missio
       st.wait -= dt; const o = st.on; if (!o || dt <= 0) return; o.k += dt; const { t, q } = o, p = controls.focus();
       if (t.dead || !traffic.cars.includes(t)) { if (q) q.event = false; t.busy = false; t.extraTarget = null; st.on = null; st.wait = C.again; return; }
       if (o.phase === 'stop') { if (t.v < 0.5 && o.k > C.out) { if (getOut(o)) { o.phase = 'angry'; o.k = 0; } else { free(t); st.on = null; st.wait = C.again; } } return; }
-      if (q.state === 'dead' || q.state === 'down') { q.event = false; o.k = 0; if (o.phase !== 'out') o.phase = 'out'; if (Math.hypot(t.pos.x - p.x, t.pos.z - p.z) > 90) { free(t); st.on = null; } st.wait = C.again; return; }
+      if (q.state === 'dead' || q.state === 'down') { q.event = false; o.k = 0; if (o.phase !== 'out') { o.phase = 'out'; t.noJack = t.keepJack; } // nobody in it: help yourself
+        if (Math.hypot(t.pos.x - p.x, t.pos.z - p.z) > 90) { free(t); st.on = null; } st.wait = C.again; return; }
       if (o.phase === 'out') { free(t); st.on = null; return; }
       if (o.phase === 'angry' && (q.state !== 'fight' || Math.hypot(q.pos.x - t.pos.x, q.pos.z - t.pos.z) > C.leave)) { q.state = 'fight'; q.fight = { t: 0, cd: 9, swing: null, back: 'walk', rage: true, goal: door(t) }; o.phase = 'back'; o.k = 0; return; }
       if (o.phase === 'back' && (q.fight?.arrived || q.state !== 'fight' || o.k > C.back)) { q.event = false; q.fight = null; q.state = 'walk'; peds.sendAway(q); audio.snap?.(); free(t); st.on = null; st.wait = C.again; }
