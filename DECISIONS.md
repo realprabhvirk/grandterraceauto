@@ -206,3 +206,5 @@ One line per judgment call made during the autonomous build.
 - 023.10: Polair's searchlight uses the same spare point light as shops and street lamps, so it costs no extra shader light.
 - 023.11: wrecks explode now. The old 'no explosions' rule was already lifted by the owner's army tasks; still no gore.
 - 023.11: ragdolls use the collision group of aircraft (hits buildings and cars), so walls and the player's own capsule need no new rules.
+- Claude 024 (2026-12-25): the GPS may start and end on either side of a road (you can turn the car round yourself), but never crosses the motorway barrier; a turn costs as much as 30 m.
+- Claude 024 (2026-12-25): right click no longer fires missiles in the fighter; one button fires whatever 1 or 2 has picked.

@@ -18,14 +18,15 @@ export function createWounds({ scene, puffs, ear }) {
   }
   return {
     list,
-    add(p, n) {
-      if (!marks) init(); const size = rng.range(...W.size), w = (list[next] ??= { p: new THREE.Vector3(), n: new THREE.Vector3(), t: 0, e: 0 }); w.p.copy(p); w.n.set(n.x, n.y, n.z); w.t = W.burn; w.e = 0;
-      _q.setFromUnitVectors(Z, w.n); spin.setFromAxisAngle(Z, rng.range(0, 6.28)); marks.setMatrixAt(next, _m.compose(_p.copy(p).addScaledVector(w.n, 0.55), _q.multiply(spin), _s.set(size, size, 1))); marks.instanceMatrix.needsUpdate = true; next = (next + 1) % W.max;
-      for (let k = 0; k < BITS; k++) { const b = B[bn]; bn = (bn + 1) % B.length; b.t = 9; b.p.copy(p).addScaledVector(w.n, 0.6); b.v.set(w.n.x * rng.range(3, 14) + rng.range(-6, 6), rng.range(1, 11), w.n.z * rng.range(3, 14) + rng.range(-6, 6)); b.r.set(rng.range(0, 6), rng.range(0, 6), 0); b.s = rng.range(0.25, 1.1); b.floor = null; }
+    /** room = how wide the wall is there (m). */
+    add(p, n, room = W.size[1]) {
+      if (!marks) init(); const size = Math.min(room, rng.range(...W.size)), small = Math.min(1, size / W.size[0]), w = (list[next] ??= { p: new THREE.Vector3(), n: new THREE.Vector3(), t: 0, e: 0 }); w.p.copy(p); w.n.set(n.x, n.y, n.z); w.t = W.burn; w.e = 0; w.k = 0.45 + 0.55 * small;
+      _q.setFromUnitVectors(Z, w.n); spin.setFromAxisAngle(Z, rng.range(0, 6.28)); marks.setMatrixAt(next, _m.compose(_p.copy(p).addScaledVector(w.n, 0.1 + 0.45 * small), _q.multiply(spin), _s.set(size, size, 1))); marks.instanceMatrix.needsUpdate = true; next = (next + 1) % W.max;
+      for (let k = 0; k < BITS; k++) { const b = B[bn]; bn = (bn + 1) % B.length; b.t = 9; b.p.copy(p).addScaledVector(w.n, 0.6); b.v.set(w.n.x * rng.range(3, 14) + rng.range(-6, 6), rng.range(1, 11), w.n.z * rng.range(3, 14) + rng.range(-6, 6)); b.r.set(rng.range(0, 6), rng.range(0, 6), 0); b.s = rng.range(0.25, 1.1) * (0.5 + 0.5 * small); b.floor = null; }
     },
     update(dt) {
       if (!marks) return; const e = ear(); let moving = false;
-      for (const w of list) if (w && w.t > 0) { w.t -= dt; if ((w.e -= dt) > 0 || w.p.distanceTo(e) > 1100) continue; w.e = 0.09 + (1 - w.t / W.burn) * 0.18; _p.copy(w.p).addScaledVector(w.n, 0.7); _p.x += rng.range(-1.3, 1.3); _p.y += rng.range(-1, 1); _p.z += rng.range(-1.3, 1.3); puffs.smoke(_p, true, 1.9); if (w.t > W.burn * 0.35) puffs.flame(_p, 1.3); }
+      for (const w of list) if (w && w.t > 0) { w.t -= dt; if ((w.e -= dt) > 0 || w.p.distanceTo(e) > 1100) continue; w.e = 0.09 + (1 - w.t / W.burn) * 0.18; _p.copy(w.p).addScaledVector(w.n, 0.7); _p.x += rng.range(-1.3, 1.3) * w.k; _p.y += rng.range(-1, 1) * w.k; _p.z += rng.range(-1.3, 1.3) * w.k; puffs.smoke(_p, true, 1.9 * w.k); if (w.t > W.burn * 0.35) puffs.flame(_p, 1.3 * w.k); }
       for (let k = 0; k < B.length; k++) { const b = B[k]; if (b.t <= 0) continue; moving = true; b.t -= dt; if (b.floor === null) b.floor = this.ground(b.p.x, b.p.z); if (b.p.y > b.floor + b.s * 0.3) { b.v.y -= 9.8 * dt; b.p.addScaledVector(b.v, dt); b.r.x += b.v.x * dt * 0.5; b.r.y += b.v.z * dt * 0.5; if (b.p.y <= b.floor + b.s * 0.3) { b.p.y = b.floor + b.s * 0.3; b.v.set(0, 0, 0); } } _q.setFromEuler(b.r); bits.setMatrixAt(k, b.t > 0 ? _m.compose(b.p, _q, _s.setScalar(b.s * Math.min(1, b.t))) : HIDE); }
       if (moving) bits.instanceMatrix.needsUpdate = true;
     },

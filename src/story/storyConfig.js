@@ -8,6 +8,7 @@ export const STORY = {
     sunny: { name: 'Sunny (Promoter)', photo: 'sunny', color: '#d8a33a' },
     farmer: { name: 'Redbank Farm', photo: 'redbank-farm', color: '#8a6a3a' },
     pizza: { name: 'Pizza Napoli', photo: 'pizza-napoli', color: '#c4473a' },
+    prabh: { name: 'Prabh', photo: 'prabh', color: '#d97757' },
     lake: { name: 'Lake Runners', photo: 'lake-runners', color: '#2a6f98' },
   },
   claudePro: 34,

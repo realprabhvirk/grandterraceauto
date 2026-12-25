@@ -54,7 +54,8 @@ export const ARMY = {
   ],
   /** Offence points: a missile or a cannon round into a building, a car or a person hit, one of theirs shot at (at most every armyGap s). */
   offence: { building: 2.5, round: 0.12, car: 1, person: 1, army: 1, armyGap: 1.2 },
-  wounds: { max: 24, burn: 45, size: [9, 13] }, // marks and fires on buildings you hit: how many, s, m
+  wounds: { max: 48, burn: 45, size: [9, 13], least: 2.6 }, // marks and fires on buildings that are hit: how many, s, m (smaller where the wall is smaller)
+  tallest: 160,         // m above sea level: below this a missile or round looks for walls
   spawnMin: 170, spawnMax: 520, dropDist: 900, replace: 11, driveV: 17,
 
   // --- The player's fighter --------------------------------------------------------------------------

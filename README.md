@@ -165,7 +165,7 @@ Click the game once: that captures the mouse (Esc releases it) and unlocks the a
 | **- / =** | lower / raise music volume |
 | **\\ / ;** | shuffle / cycle repeat off, all, one |
 | **Flying** | **W/S** power and brake, **Shift** afterburner (jet), mouse or arrows steer (up lifts the nose), **A/D** roll, **Q/E** rudder, **G** wheels, **I** swap up/down, **C** camera, **V** look around, **F** get out or bail out |
-| **Fighter jet** | left click or **Space** cannon, right click missile (hold the target near the nose to lock), **X** flares; park at the garrison to reload |
+| **Fighter jet** | **1** cannon, **2** missiles, left click or **Space** fires (hold the target near the nose to lock a missile), **X** flares; park at the garrison to reload |
 | F2 | debug free-fly camera (WASD, Space/E up, Ctrl/Q down, Shift fast, 1-7 camera presets) |
 | F3 | FPS / draw calls / triangles overlay, plus the last car-damage cause (e.g. `DMG 2.1% building: n=(0,0,1)`) |
 | F4 | show physics colliders |
@@ -235,7 +235,8 @@ See [the world plan](docs/WORLD_PLAN.md) and [street list](docs/STREETS.md).
 .\dev.cmd node scripts/armytest.mjs       # garrison, fighter, missiles, flares, the army's response (parts: base steal guns flares war pilots plane foot)
 .\dev.cmd node scripts/mototest.mjs       # the motorbike: speed, lean, jumps, being thrown off
 .\dev.cmd node scripts/dolltest.mjs       # ragdolls: walkers, officers, Harmz
-.\dev.cmd node scripts/crimetest.mjs      # street systems (parts: spray tune rob life taxi heli boom snatch property chatter hoops chase rage radio rescue club patkas tyres drops side van calls brolly)
+.\dev.cmd node scripts/crimetest.mjs      # street systems (parts: spray tune rob life taxi heli boom snatch property chatter fear hoops chase rage radio rescue club patkas tyres drops side van calls brolly)
+.\dev.cmd node scripts/gpstest.mjs        # GPS routes against the shortest possible way
 .\dev.cmd node scripts/guntest.mjs       # sniper rifle and rocket launcher (parts: look sniper rocket)
 .\dev.cmd node scripts/racetest.mjs      # street races (parts: grid rivals win leave, and lap [dash north long]: whole races, 3 to 4 minutes each)
 .\dev.cmd node scripts/monkey.mjs 90 7   # random keys for 90 s (seed 7): errors, impossible positions, stalls

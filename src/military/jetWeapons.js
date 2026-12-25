@@ -3,10 +3,10 @@
 import * as THREE from 'three';
 import { ARMY as C } from './militaryConfig.js';
 
-const W = C.fighter, _d = new THREE.Vector3(), _f = new THREE.Vector3(), _p = new THREE.Vector3(), _r = new THREE.Vector3(), _u = new THREE.Vector3();
+const PICK = [['Digit1', 'cannon'], ['Digit2', 'missile']], W = C.fighter, _d = new THREE.Vector3(), _f = new THREE.Vector3(), _p = new THREE.Vector3(), _r = new THREE.Vector3(), _u = new THREE.Vector3();
 
 export function createJetWeapons({ flight, ordnance, booms, controls, sound, world, onFire }) {
-  const pilot = flight.pilot, input = controls.input, st = { gunT: 0, gapT: 0, flareT: 0, lockT: 0, target: null, locked: false, fired: 0, launched: 0, rearmT: 0 };
+  const pilot = flight.pilot, input = controls.input, st = { gunT: 0, gapT: 0, flareT: 0, lockT: 0, target: null, locked: false, fired: 0, launched: 0, rearmT: 0, pick: 'cannon' };
   const inc = [], incoming = [], shown = [], aim = new THREE.Vector3();
   const armsOf = (b) => (b.arms ??= { rounds: W.rounds, missiles: W.missiles, flares: W.flares });
   /** How good a target is: in front, close to the nose, in range. Lower is better, Infinity = no. */
@@ -23,6 +23,9 @@ export function createJetWeapons({ flight, ordnance, booms, controls, sound, wor
     if (b.cfg.class !== 'fighter' || b.dead) { s.arms = null; return; }
     const a = armsOf(b); st.gunT -= dt; st.gapT -= dt; st.flareT -= dt;
 
+    // 1 the cannon, 2 the missiles; the left button fires what is picked.
+    const free = !input.locked && !world.cutscene?.active; if (free) for (const [key, id] of PICK) if (input.pressed(key) && st.pick !== id) { st.pick = id; pilot.say(id === 'cannon' ? 'CANNON' : 'MISSILES', 1); }
+
     // Pick what to lock: whatever sits nearest to the nose; hold it there for a moment.
     let best = null, bs = Infinity; shown.length = 0;
     for (const t of booms.targets) { if (!t.enemy || t.dead?.()) continue; if (t.pos().distanceTo(b.pos) < W.lockRange * 1.3) shown.push(t); const k = score(b, t); if (k < bs) { bs = k; best = t; } }
@@ -30,10 +33,9 @@ export function createJetWeapons({ flight, ordnance, booms, controls, sound, wor
 
     // Where the rounds will go; with a target in front, where to aim to hit it.
     _p.copy(b.pos).addScaledVector(_u, b.cfg.yC); const T = st.target, dist = T ? T.pos().distanceTo(_p) : 500, eta = dist / (W.roundV + b.speed);
-    if (T && dist < 1100) { aim.copy(T.pos()); if (T.vel) aim.addScaledVector(T.vel, eta); } else aim.copy(_p).addScaledVector(_f, 500);
+    if (T && dist < 1100 && st.pick === 'cannon') { aim.copy(T.pos()); if (T.vel) aim.addScaledVector(T.vel, eta); } else aim.copy(_p).addScaledVector(_f, 500);
 
-    const free = !input.locked && !world.cutscene?.active;
-    if (free && (input.down('Mouse0') || input.down('Space')) && a.rounds > 0) {
+    if (free && st.pick === 'cannon' && (input.down('Mouse0') || input.down('Space')) && a.rounds > 0) {
       while (st.gunT <= 0) {
         st.gunT += 1 / W.rps; a.rounds--; st.fired++; b.point(...b.cfg.guns[0], _p); _d.copy(_f);
         const to = _u.subVectors(aim, _p).normalize(); if (T && to.angleTo(_f) < W.aimAssist) _d.copy(to); // a small nudge onto the target
@@ -42,7 +44,7 @@ export function createJetWeapons({ flight, ordnance, booms, controls, sound, wor
       if ((st.soundT = (st.soundT || 0) - dt) <= 0) { st.soundT = 0.06; sound.cannon(_p, b.pos, 1.3); } controls.shake(0.12); onFire?.('cannon');
     } else st.gunT = Math.max(0, st.gunT);
 
-    if (free && input.pressed('Mouse2') && st.gapT <= 0) {
+    if (free && st.pick === 'missile' && (input.pressed('Mouse0') || input.pressed('Space')) && st.gapT <= 0) {
       if (!a.missiles) pilot.say('NO MISSILES LEFT', 1.4);
       else {
         st.gapT = W.missileGap; const k = b.cfg.rails.length - a.missiles; a.missiles--; st.launched++; b.point(...b.cfg.rails[k % b.cfg.rails.length], _p); if (b.m.stores?.[k]) b.m.stores[k].visible = false;
@@ -58,7 +60,7 @@ export function createJetWeapons({ flight, ordnance, booms, controls, sound, wor
     if (home && (a.rounds < W.rounds || a.missiles < W.missiles || a.flares < W.flares || b.hp < b.cfg.hp)) {
       st.rearmT += dt; pilot.say('REARMING', 0.4); if (st.rearmT > W.rearm) { st.rearmT = 0; a.rounds = Math.min(W.rounds, a.rounds + 100); a.flares = Math.min(W.flares, a.flares + 6); b.hp = Math.min(b.cfg.hp, b.hp + 25); if (a.missiles < W.missiles) { a.missiles++; const k = b.cfg.rails.length - a.missiles; if (b.m.stores?.[k]) b.m.stores[k].visible = true; } }
     } else st.rearmT = 0;
-    s.arms = a; s.targets = shown; s.target = st.target; s.locked = st.locked; s.lockT = st.lockT; s.aim = aim;
+    s.arms = a; s.pick = st.pick; s.targets = shown; s.target = st.target; s.locked = st.locked; s.lockT = st.lockT; s.aim = aim;
   };
   return { st, armsOf };
 }

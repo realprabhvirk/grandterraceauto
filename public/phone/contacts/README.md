@@ -10,6 +10,7 @@ Drop a square picture here with one of these names and it replaces the drawn pla
 | Sunny (Promoter) | `sunny.png` |
 | Redbank Farm | `redbank-farm.png` |
 | Pizza Napoli | `pizza-napoli.png` |
+| Prabh | `prabh.png` |
 | Lake Runners | `lake-runners.png` |
 
 The `.svg` files are the placeholders. Leave them: they are used whenever there is no picture.

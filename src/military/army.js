@@ -40,7 +40,7 @@ export function createArmy(ctx) {
   /** The same, but only while somebody knows where that is. */
   const seen = () => (st.aware > 0 ? live : null);
 
-  const ordnance = createOrdnance({ scene, physics, world, puffs, booms, sound, controls, peds, police, vehicles, traffic, particles, quarry: () => live, onCivil: (kind, p, n) => { if (kind === 'building' && n) wounds.add(p, n); offence(C.offence[kind] || 0); } });
+  const ordnance = createOrdnance({ scene, physics, world, puffs, booms, sound, controls, peds, police, vehicles, traffic, particles, quarry: () => live, onCivil: (kind) => offence(C.offence[kind] || 0), onScar: (p, n, room) => wounds.add(p, n, room) }); world.scar = ordnance.scar;
   const wounds = createWounds({ scene, puffs, ear }); wounds.ground = ground;
   const units = createUnits({ physics, world, booms, puffs, onHurt: () => raise(2) });
   const arms = createJetWeapons({ flight, ordnance, booms, controls, sound, world });

@@ -1,0 +1,88 @@
+GRAND TERRACE AUTO 62 - HOW TO RUN THE GAME
+===========================================
+
+
+START THE GAME
+--------------
+
+1. Open this folder in File Explorer (the one with dev.cmd in it).
+
+2. Click the address bar at the top, type   powershell   and press Enter.
+   A blue or black window opens, already in the right folder.
+
+3. Type this and press Enter:
+
+       .\dev.cmd npm run dev
+
+4. Wait until you see this line (usually under 30 seconds):
+
+       Local:   http://127.0.0.1:5173/
+
+5. Open that address in Edge or Chrome:
+
+       http://127.0.0.1:5173/
+
+Keep the PowerShell window open while you play. Closing it stops the game.
+
+
+STOP THE GAME
+-------------
+
+Click the PowerShell window and press Ctrl + C.
+If it asks "Terminate batch job (Y/N)?", type Y and press Enter.
+
+
+IF SOMETHING GOES WRONG
+-----------------------
+
+"Port 5173 is already in use"
+    The game is already running. Just open http://127.0.0.1:5173/
+
+The page will not load
+    The server is not running. Do the steps above again.
+
+The game looks old or broken after an update
+    Press Ctrl + F5 in the browser.
+
+"'vite' is not recognized", or a package cannot be found
+    Type this once, wait for it to finish, then start the game again:
+
+       .\dev.cmd npm install
+
+"dev.cmd is not recognized"
+    PowerShell is in the wrong folder. Do step 1 and 2 again, and
+    keep the .\ at the front of the command.
+
+
+ON ANOTHER COMPUTER (FOR FRIENDS)
+---------------------------------
+
+This computer has its own copy of Node inside the .tools folder. That
+folder is not on GitHub, so on another computer:
+
+1. Install Node.js 22.12 or newer from https://nodejs.org
+2. Get the game from https://github.com/realprabhvirk/grandterraceauto
+   (green Code button > Download ZIP, then unzip it)
+3. Open PowerShell in that folder and type:
+
+       .\dev.cmd npm install
+       .\dev.cmd npm run dev
+
+4. Open http://127.0.0.1:5173/
+
+The address only works on the computer that is running the game.
+
+
+ADD YOUR OWN SONGS
+------------------
+
+Put the audio files in the "Car Music" folder, then type:
+
+       .\dev.cmd npm run music
+
+
+MORE
+----
+
+Controls:                 README.md
+Guide to everything new:  docs\tasks\023.md

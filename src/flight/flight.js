@@ -127,8 +127,8 @@ export function createFlight(ctx) {
       const s = controls.player.state, open = controls.mode === 'walk' && s.chute ? s.chute.open : 0; canopy.visible = open > 0.01;
       if (canopy.visible) { if (!wasOpen) sound.flap(); const p = controls.player.position; canopy.position.set(p.x, p.y + 1.35, p.z); canopy.rotation.set(0, s.facing, Math.sin(performance.now() * 0.0012) * 0.05); canopy.scale.set(0.15 + 0.85 * open, 0.35 + 0.65 * open, 0.3 + 0.7 * open); }
       wasOpen = canopy.visible;
-      // Came down outside the map: walk back in.
-      if (controls.mode === 'walk') { const p = controls.player.position, g = world.farLand.inRegion(p.x, p.z) ? null : world.farLand.groundAt(p.x, p.z); if (g != null && p.y < g + 0.3) { const M = world.farLand.inside(p.x, p.z); controls.player.teleport({ x: M.x, y: world.terrain.getHeight(M.x, M.z) + 0.1, z: M.z }, s.facing); s.chute = null; hud.message('You hiked back to town', 3); } }
+      // Came down outside the map: walk back in. Knocked out there: lie where you are (there is no floor out there), the hospital comes next.
+      if (controls.mode === 'walk') { const p = controls.player.position, g = world.farLand.inRegion(p.x, p.z) ? null : world.farLand.groundAt(p.x, p.z); if (g != null && combat.ko) { controls.player.character.limp?.drop(); if (p.y < g) controls.player.teleport({ x: p.x, y: g + 0.05, z: p.z }, s.facing); } else if (g != null && p.y < g + 0.3) { const M = world.farLand.inside(p.x, p.z); controls.player.teleport({ x: M.x, y: world.terrain.getHeight(M.x, M.z) + 0.1, z: M.z }, s.facing); s.chute = null; hud.message('You hiked back to town', 3); } }
       if (controls.mode !== 'pilot') pilot.idle(dt);
     },
     /** Aircraft rolling on the ground, for people to run from. */

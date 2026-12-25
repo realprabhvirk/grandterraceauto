@@ -11,6 +11,16 @@ Timestamped log of the autonomous Phase 1 build.
 
 ## CODEX LOG
 
+### Claude 024 (2026-12-25, morning): GPS, jet, fright, Prabh
+
+- `0 - HOW TO RUN THE GAME.txt` in the main folder: starting and stopping the server, what to do when it does not start, on another computer.
+- GPS (`src/ui/routeFinder.js`): the old one began and ended on the nearest lane even when it ran the wrong way, forgot where a road was joined, and had no price on a turn. Measured over 6,774 trips between places: 31 % less driving, 2.0 turns instead of 4.9. `scripts/gpstest.mjs`: 892 random trips, 2.6 % longer than the shortest possible way, none too long.
+- Loading pictures: quad and suit mirrored (person right, title left; the Hoodlands sign still reads properly, `tools/dev/flipslides.py`), so both also show behind the menu. The picture with the purple patka is out of the slideshow (file kept).
+- Fighter: 1 cannon, 2 missiles, left click fires, X flares. Every building takes missile damage: before, only big single pieces did (297 of 2,240 building colliders) and nothing above about 90 m. The mark fits the wall it is on. Rocket launcher and army missiles leave marks too.
+- Dying in a jet outside the map no longer says that you hiked back: straight to the hospital.
+- A drawn weapon scares whoever sees it (`src/npc/gunFear.js`); at gunpoint they put their hands up. Shop customers duck.
+- Claude Pro: SL Cleaner does not mention it any more. Prabh texts with a link to the App Store page; Claude has "How do I get rich?" with places for the map. The opening film no longer mentions the patka.
+
 ### 25 Dec 2026, 06:45 - Morning state (Claude)
 - **Final run** of 38 test groups on one frozen copy of 023.23 (05:53 to 06:28): 33 passed at once. The other five, looked at one by one:
   - `storytest yahu`: the first pigeon could not be hit from the test's fixed spot in that run; passes when repeated (it depends on which pole it sits).

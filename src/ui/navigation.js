@@ -1,10 +1,10 @@
-// Waypoint + route: A* over the traffic lane graph from the lane point nearest the player to
-// the lane point nearest the waypoint (then a straight bit to the pin). Shown ONLY on the maps
+// Waypoint + route: the shortest drive over the traffic lanes (routeFinder.js), then a straight bit to the pin. Shown ONLY on the maps
 // (Phase 6: no world beacon, no on-screen chip). Progress along the route is tracked: the part
 // behind you fades out over FADE m and is then dropped. Re-routes every ~2 s if you're >30 m off
 // it, clears within 15 m. The waypoint persists in localStorage.
 import * as THREE from 'three';
 import { injectStyles, UI } from './uiStyle.js';
+import { findRoute } from './routeFinder.js';
 
 const KEY = 'gta-waypoint';
 export const NAV = { reroute: 30, check: 2, arrive: 15, fade: 60 };
@@ -12,44 +12,7 @@ export const NAV = { reroute: 30, check: 2, arrive: 15, fade: 60 };
 export function createNavigation({ scene, camera, traffic, terrain }) {
   injectStyles();
   const lanes = traffic.graph.lanes;
-  const pts = [];
-  for (const L of lanes) L.pts.forEach((p, i) => pts.push({ L, i, x: p.x, z: p.z }));
-  const nearest = (x, z) => { let b = null, bd = Infinity; for (const p of pts) { const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < bd) { bd = d; b = p; } } return b; };
   const st = { wp: null, route: [], checkT: 0, reroutes: 0, arrived: 0 };
-
-  /** A* over lanes. Returns a polyline [{x,z}] (empty if no route). */
-  function astar(from, to) {
-    const a = nearest(from.x, from.z), b = nearest(to.x, to.z);
-    if (!a || !b) return [];
-    if (a.L === b.L && b.i >= a.i) return [...a.L.pts.slice(a.i, b.i + 1).map((p) => ({ x: p.x, z: p.z })), { x: to.x, z: to.z }];
-    const goalL = b.L, h = (L) => { const e = L.pts[L.pts.length - 1]; return Math.hypot(e.x - b.x, e.z - b.z); };
-    const g = new Map([[a.L.id, 0]]), prev = new Map(), enter = new Map([[a.L.id, a.i]]), open = [{ id: a.L.id, f: h(a.L) }], closed = new Set();
-    while (open.length) {
-      open.sort((p, q) => p.f - q.f);
-      const { id } = open.shift();
-      if (closed.has(id)) continue;
-      closed.add(id);
-      if (id === goalL.id) break;
-      const L = lanes[id], from0 = enter.get(id) || 0;
-      const edges = [...L.exits.map((e) => ({ lane: e.lane, at: L.pts.length - 1 })), ...L.branches.map((br) => ({ lane: br.lane, at: Math.max(0, L.pts.findIndex((p) => p.s >= br.atS)) }))];
-      for (const e of edges) {
-        if (e.at < from0) continue; // can't take a turn-off we've already passed
-        const seg = (L.pts[e.at].s ?? e.at) - (L.pts[from0].s ?? from0);
-        const nd = g.get(id) + Math.max(0.1, seg);
-        if (nd < (g.get(e.lane) ?? Infinity)) { g.set(e.lane, nd); prev.set(e.lane, { id, at: e.at }); enter.set(e.lane, 0); open.push({ id: e.lane, f: nd + h(lanes[e.lane]) }); }
-      }
-    }
-    if (!g.has(goalL.id)) return [];
-    const seq = [];
-    for (let id = goalL.id, guard = 0; guard < 5000; guard++) { const p = prev.get(id); seq.unshift({ id, p }); if (!p) break; id = p.id; }
-    const out = [];
-    for (let k = 0; k < seq.length; k++) {
-      const L = lanes[seq[k].id], s0 = k === 0 ? a.i : 0, s1 = k + 1 < seq.length ? seq[k + 1].p.at : b.i;
-      for (let i = s0; i <= Math.min(s1, L.pts.length - 1); i++) out.push({ x: L.pts[i].x, z: L.pts[i].z });
-    }
-    out.push({ x: to.x, z: to.z });
-    return out;
-  }
 
   function offRoute(p) {
     let bd = Infinity;
@@ -87,10 +50,11 @@ export function createNavigation({ scene, camera, traffic, terrain }) {
     FADE: NAV.fade,
     /** Another country's way finder: (from, to) -> points. */
     abroad: null,
-    astar,
+    /** From lane to lane, always with the traffic (the street races are laid out with this). */
+    astar: (from, to) => findRoute(lanes, from, to, { exact: true }),
     set(x, z, label = null, from = null) {
       st.wp = { x, z, label };
-      st.route = !from ? [] : x < 4000 ? astar(from, st.wp) : api.abroad?.(from, st.wp) ?? [];
+      st.route = !from ? [] : x < 4000 ? findRoute(lanes, from, st.wp) : api.abroad?.(from, st.wp) ?? [];
       measure();
       st.checkT = from ? NAV.check : 0;
       save();
@@ -105,7 +69,7 @@ export function createNavigation({ scene, camera, traffic, terrain }) {
       st.checkT -= dt;
       if (st.checkT <= 0) {
         st.checkT = NAV.check;
-        if ((st.wp.x < 4000 || api.abroad) && (st.wp.x < 4000) === (p.x < 4000) && (!st.route.length || offRoute(p) > NAV.reroute)) { st.route = st.wp.x < 4000 ? astar(p, st.wp) : api.abroad(p, st.wp); measure(); st.reroutes++; }
+        if ((st.wp.x < 4000 || api.abroad) && (st.wp.x < 4000) === (p.x < 4000) && (!st.route.length || offRoute(p) > NAV.reroute)) { st.route = st.wp.x < 4000 ? findRoute(lanes, p, st.wp) : api.abroad(p, st.wp); measure(); st.reroutes++; }
       }
       if (st.route.length > 1) {
         const pr = project(p);

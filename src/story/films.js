@@ -44,7 +44,7 @@ export function createFilms({ scene, cinema, controls, people, physics, world, v
   function intro() {
     const h0 = clock.hour, focus = controls.focus, home = orbit(5.4, 38, him, { r0: 15, r1: 3.1, h0: 8, h1: 1.5, up: 1.35, yaw: P.state.yaw + 0.5, turn: -0.7 }), e = home.enter;
     return { h0, focus, shots: [
-      fly(4.6, 46, 6.3, [690, 13, 152], [768, 8, 134], [830, 10, 20], [822, 13, 0], ['Harmz', 'has a patka and a plan']), fly(4.4, 50, 9.2, [704, 44, 34], [700, 26, -66], [700, 6, -150], [702, 9, -214], ['SL Cleaner', 'owes thirty-four dollars']),
+      fly(4.6, 46, 6.3, [690, 13, 152], [768, 8, 134], [830, 10, 20], [822, 13, 0], ['Harmz', 'has a plan']), fly(4.4, 50, 9.2, [704, 44, 34], [700, 26, -66], [700, 6, -150], [702, 9, -214], ['SL Cleaner', 'owes thirty-four dollars']),
       fly(4.4, 42, 12.6, [396, 0.4, -84], [456, -1.8, -82.5], [510, -1.4, -80], [530, -0.8, -79], ['Big Yahu', 'sees everything, understands little']), fly(4.4, 44, 17.9, [329, 2.2, 37], [337, -0.6, 45], [342, 0.2, 60], [343, 0.4, 62], ['Sunny', 'knows somebody in Dubai']),
       fly(4.6, 48, 20.6, [745, 2.6, 46], [745, 12, 58], [745, 12, -20], [745, 22, -40], ['Terrace Police', 'would like a word']),
       { ...home, enter() { clock.set(h0); controls.focus = focus; e(); title.innerHTML = logoSvg(); const id = ++live; setTimeout(() => { if (id !== live) return; title.style.opacity = '1'; title.style.transform = 'translate(-50%,-50%)'; }, 1900); }, leave() { title.style.opacity = '0'; title.style.transform = 'translate(-50%,-50%) scale(1.08)'; } },

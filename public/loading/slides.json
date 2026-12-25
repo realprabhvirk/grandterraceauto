@@ -1,11 +1,10 @@
 {
  "slides": [
   {"back": "art-1-car.jpg"},
-  {"back": "art-2-quad.jpg", "title": "right"},
+  {"back": "art-2-quad.jpg"},
   {"back": "art-3-surrounded.jpg"},
-  {"back": "art-4-suit.jpg", "title": "right"},
+  {"back": "art-4-suit.jpg"},
   {"back": "art-5-plaza.jpg"},
-  {"back": "art-6-loyalty.jpg", "title": "right"},
   {"back": "art-7-handshake.jpg"}
  ],
  "spare": [

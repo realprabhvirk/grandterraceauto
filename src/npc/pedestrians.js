@@ -181,14 +181,17 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
     const L = graph.lines[o.li], a = L[Math.min(L.length - 1, o.idx + 1)], b = L[Math.max(0, o.idx - 1)];
     o.dir = Math.hypot(a.x - from.x, a.z - from.z) > Math.hypot(b.x - from.x, b.z - from.z) ? 1 : -1;
   }
+  /** One person has reason to be afraid: some duck, most run. */
+  function frighten(o, from) {
+    if (o.rng.next() < 0.3) { o.cower = 3 + o.rng.next() * 2; o.action = null; if (o.home?.route) o.workT = 0; } else fleeFrom(o, from);
+  }
   /** Gunfire nearby: people within radius cower (some) or run (most). */
   function alarm(pos, radius = 40) {
     for (const o of peds) {
       if (o.state === 'dead' || o.state === 'down' || o.state === 'fight' || o.gone) continue;
       if (Math.hypot(o.pos.x - pos.x, o.pos.z - pos.z) > radius) continue;
       if (o.flee > 2 || o.cower > 0) continue;
-      if (o.rng.next() < 0.3) { o.cower = 3 + o.rng.next() * 2; o.action = null; if (o.home?.route) o.workT = 0; }
-      else fleeFrom(o, pos);
+      frighten(o, pos);
     }
   }
   /** Shot by the player: hp down; at 0 they drop (no gore) and fade out later. Returns true if killed. */
@@ -440,7 +443,7 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
     update,
     /** Debug: count awake / waving etc. */
     onHit(f) { hitListeners.push(f); },
-    shoot, punch, alarm, revive, place, sendAway, blow, brawl: null,
+    shoot, punch, alarm, frighten, revive, place, sendAway, blow, brawl: null,
     onScare(f) { scareListeners.push(f); },
     stats() {
       const roles = {}; let original = 0;
