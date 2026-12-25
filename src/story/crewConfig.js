@@ -4,7 +4,7 @@ const DARK = '#17181b', FACE = { build: 'p', skin: '#b98258', skinShade: '#b9825
 
 export const CREW = {
   prabh: {
-    id: 'prabh', name: 'Prabh', job: 'Burgers', weapon: 'pistol', hp: 260, aim: 1.15, fist: 26,
+    id: 'prabh', name: 'Prabh', job: 'Burgers', weapon: 'pistol', hp: 260, aim: 2.1, fist: 26,
     // The loading picture: black suit, white shirt, black tie, sunglasses, clipped sides, chin beard, steel watch. He changes now and then.
     look: { ...FACE, top: 'suit', shirt: DARK, shirtTrim: '#0e0f11', shorts: DARK, legs: DARK },
     wardrobe: [
@@ -20,7 +20,7 @@ export const CREW = {
     look: { skin: '#e0ab84', skinShade: '#e0ab84', hair: '#6e3a1c', hairStyle: 'curls', eyes: '#5a4630', top: 'bigtee', shirt: '#ece9e1', shirtTrim: '#dedbd2', shorts: '#1b1c20', legs: '#1b1c20', belt: '#111113', socks: '#efe9de', shoes: '#eeece6', soles: '#d9d5cb' },
   },
   haider: {
-    id: 'haider', name: 'Haider', job: 'Engines', weapon: 'smg', hp: 260, aim: 1.1, fist: 24,
+    id: 'haider', name: 'Haider', job: 'Engines', weapon: 'smg', hp: 260, aim: 1.8, fist: 24,
     look: { skin: '#c08d63', skinShade: '#c08d63', hair: '#17120f', hairStyle: 'swept', eyes: '#3a2a1c', top: 'jacket', shirt: '#4a5138', shirtTrim: '#1f2124', shorts: '#2b3444', legs: '#2b3444', belt: '#2a1d14', socks: '#1a1b1d', shoes: '#3d2a1c', soles: '#17130f', feet: 'boot', extras: ['face.beard.m'] },
   },
   /** The Esplanade Boys: hoodies, tracksuits, no plan. */

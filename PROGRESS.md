@@ -11,6 +11,16 @@ Timestamped log of the autonomous Phase 1 build.
 
 ## CODEX LOG
 
+### Claude 025 (2026-12-25): the crew
+
+- **Prabh, Linky, Haider** (`src/story/crew*.js`, `fighters.js`, `talk.js`): six jobs and a dinner, started by texts. Linky sells the crew to Yahu, is found out and is gone; Haider takes his place. They walk along, ride in your car, shoot from it, fight, go down and get up. New clothes for Prabh every day.
+- **Films**: every serious talk has black bars. Gunfights end with the last shot in slow motion ("Final kill"), then they walk away from the explosions without looking round. 82 lines recorded with Fish Audio (3,176 credits, 568 left), two of Yahu's with the local voice. Harmz stays silent.
+- **On the screen**: a marker with one word and the metres over the goal, an arrow at the edge when it is out of view, red marks on the last four enemies. **Checkpoints** (12): after a death or a failure press Enter to go back to the last one.
+- **Homes**: Bahrs Scrub and Windaroo south of Grand Terrace, Haider and his aunty in the Hoodlands flats. Angry Jack's on Bridge St (used to be the diner).
+- **Errands** both ways, from the Crew app on the phone and from texts. Sometimes one goes wrong and has to be sorted out.
+- Harmz starts with $678. Profile pictures on the phone are photos taken in the game. He says "jeez" a lot.
+- Tests: `scripts/crewtest.mjs` (new), `docs/tasks/025.md`.
+
 ### Claude 024 (2026-12-25, morning): GPS, jet, fright, Prabh
 
 - `0 - HOW TO RUN THE GAME.txt` in the main folder: starting and stopping the server, what to do when it does not start, on another computer.

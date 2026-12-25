@@ -47,7 +47,11 @@ export function createFighters({ scene, physics, world, controls, combat, melee,
     if ((f.turnT -= dt) <= 0) { // look where there is room, and keep going round the same side
       f.turnT = 0.1; const reach = Math.min(F.probe, l), s = f.off < 0 ? -1 : 1; let best = null;
       for (const o of TRY) { const w = want + o * s; a.set(f.pos.x, f.pos.y + 0.55, f.pos.z); d.set(Math.sin(w), 0, Math.cos(w)); const t = W.castRay(new RAPIER.Ray(a, d), reach, true, undefined, SOLID); if (!t || t.timeOfImpact > reach - 0.05) { if (ground(f.pos.x + d.x, f.pos.z + d.z, f.pos.y) - f.pos.y < 0.9) { best = o * s; break; } } }
-      f.off = best ?? f.off; f.shut = best === null;
+      if (best === null) { // boxed in: take the longest way out for a moment, whatever direction that is; out of a wall if they got into one
+        let bt = 0; for (let k = 0; k < 12; k++) { const w = k * 0.5236; a.set(f.pos.x, f.pos.y + 0.55, f.pos.z); d.set(Math.sin(w), 0, Math.cos(w)); const t = W.castRay(new RAPIER.Ray(a, d), 5, true, undefined, SOLID)?.timeOfImpact ?? 5; if (t > bt && ground(f.pos.x + d.x * Math.min(1, t), f.pos.z + d.z * Math.min(1, t), f.pos.y) - f.pos.y < 0.9) { bt = t; best = w; } }
+        if (bt > 0.6) { f.off = wrap(best - want); f.shut = false; f.turnT = Math.min(0.9, (bt - 0.35) / v); }
+        else { a.set(f.pos.x, f.pos.y + 0.55, f.pos.z); const h = W.projectPoint(a, false, undefined, SOLID); if (h) { const s = h.isInside ? 1 : -1, x = (h.point.x - a.x) * s, z = (h.point.z - a.z) * s, l2 = Math.hypot(x, z) || 1; f.pos.x += x / l2 * 0.12; f.pos.z += z / l2 * 0.12; } f.shut = true; }
+      } else { f.off = best; f.shut = false; }
     }
     const w = want + f.off, s = f.shut ? 0 : Math.min(v * dt, Math.max(0, l - stop * 0.5)); f.pos.x += Math.sin(w) * s; f.pos.z += Math.cos(w) * s; f.speed = f.shut ? 0 : v; f.yaw += wrap(w - f.yaw) * Math.min(1, dt * F.turn); return l;
   }
@@ -85,7 +89,7 @@ export function createFighters({ scene, physics, world, controls, combat, melee,
     if (f.gun && !f.fists) {
       const range = F.range[f.gun], can = f.sees && l < range && !f.quiet;
       if (!f.car) {
-        if (l > range * 0.8 || !f.sees) { if (!f.hold) step(f, T.pos.x, T.pos.z, v, dt, 4); else f.speed = 0; }
+        if (l > range * 0.8 || !f.sees) { if (!f.hold) step(f, T.pos.x, T.pos.z, v, dt, f.sees ? 4 : 0.6); else f.speed = 0; }
         else { // keep moving sideways a little, not too close, not too far
           if ((f.sideT -= dt) <= 0) { f.sideT = 1.4 + Math.random() * 2; f.side = Math.random() < 0.4 ? 0 : Math.random() < 0.5 ? 1 : -1; } const k = l < F.keep[0] ? -1 : l > F.keep[1] ? 0.7 : 0, w = Math.atan2(T.pos.x - f.pos.x, T.pos.z - f.pos.z), x = Math.sin(w) * k + Math.cos(w) * f.side * 0.8, z = Math.cos(w) * k - Math.sin(w) * f.side * 0.8;
           if (!f.hold && (x || z)) step(f, f.pos.x + x * 3, f.pos.z + z * 3, F.goon.walk, dt); else f.speed = 0; facing();

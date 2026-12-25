@@ -208,3 +208,8 @@ One line per judgment call made during the autonomous build.
 - 023.11: ragdolls use the collision group of aircraft (hits buildings and cars), so walls and the player's own capsule need no new rules.
 - Claude 024 (2026-12-25): the GPS may start and end on either side of a road (you can turn the car round yourself), but never crosses the motorway barrier; a turn costs as much as 30 m.
 - Claude 024 (2026-12-25): right click no longer fires missiles in the fighter; one button fires whatever 1 or 2 has picked.
+- Claude 025 (2026-12-25): the burger shop is called Angry Jack's, not the real chain: a trademark, and the repo is public.
+- Claude 025 (2026-12-25): Prabh's house follows the photo without its number; Windaroo has the feel of the map picture, not its real streets, and nothing says whose real house it is.
+- Claude 025 (2026-12-25): Linky's end is a boat a long way out: no blood, like everything else in the game.
+- Claude 025 (2026-12-25): a checkpoint is a mission step with `check()`, which puts everything in its place; giving a job up yourself offers none.
+- Claude 025 (2026-12-25): Prabh speaks with an official Fish Audio voice, not with the "Prabh" voice in the owner's account: that may be a real person, and the recordings are public.
