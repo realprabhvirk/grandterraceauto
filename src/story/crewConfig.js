@@ -48,7 +48,7 @@ export const SEATS = {
 
 export const JOBS = {
   pay: { crew1: 1500, crew2: 2200, crew3: 3000, crew4: 1800, crew5: 2500, crew6: 15000 }, again: 0.4, // $; share for playing it again
-  wait: { crew1: 45, crew2: 100, crew3: 110, crew4: 110, tea: 40, crew5: 60, crew6: 45 },                     // s of play after the job before it until the next text comes
+  wait: { crew1: 6, crew2: 30, crew3: 40, crew4: 40, tea: 20, crew5: 30, crew6: 20 },                     // s of play after the job before it until the next text comes
   tail: { near: 17, far: 125, warn: 26, lose: 95, patience: 5, top: 46 },   // m, s, km/h
   chase: { top: 92, far: 240, smoke: 45 }, record: 7, boss: 2,
 };

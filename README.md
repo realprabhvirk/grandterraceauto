@@ -221,7 +221,7 @@ See [the world plan](docs/WORLD_PLAN.md) and [street list](docs/STREETS.md).
 
 ```powershell
 .\dev.cmd node scripts/storytest.mjs     # the story (parts: clock phone yahu voice cleaner jobs camera dubai bank)
-.\dev.cmd node scripts/crewtest.mjs     # the crew (parts: with phone favour send job1..job6 tea check keep; CREW_FILM=1 keeps a picture of every second of the films)
+.\dev.cmd node scripts/crewtest.mjs     # the crew (parts: find with phone favour send job1..job6 tea check keep; CREW_FILM=1 keeps a picture of every second of the films)
 .\dev.cmd node scripts/shopmousetest.mjs # every row of the gun shop under the mouse, four window sizes; body armour bought with a click
 .\dev.cmd node scripts/menutest.mjs      # loading screen, slideshow, start menu, save and continue, pause menu
 .\dev.cmd node scripts/camtest.mjs       # every vehicle camera on six kinds of vehicle

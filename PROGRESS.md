@@ -19,6 +19,7 @@ Timestamped log of the autonomous Phase 1 build.
 - **Homes**: Bahrs Scrub and Windaroo south of Grand Terrace, Haider and his aunty in the Hoodlands flats. Angry Jack's on Bridge St (used to be the diner).
 - **Errands** both ways, from the Crew app on the phone and from texts. Sometimes one goes wrong and has to be sorted out.
 - Harmz starts with $678. Profile pictures on the phone are photos taken in the game. He says "jeez" a lot.
+- The crew was too hard to find (only a text, and only after SL Cleaner's job). Now Prabh writes after six seconds, and whoever waits with a crew job has a marker with their name and the metres, a place on the map and a route; walking in starts the job. Shorter waits between jobs. `crewtest find`.
 - Body armour could not be bought with the mouse: the box under the list changed height with the row, so the list jumped away under the pointer. Shared shop menu (`src/ui/listMenu.js`) keeps still now; `scripts/shopmousetest.mjs`.
 - The fighter carries 12 missiles, two on every pylon.
 - Fixed on the way: Wattle Park had moved onto Creek Valley Rd because of the new flat ground; fighters stuck behind walls.

@@ -227,8 +227,12 @@ export function addCrewJobs({ story, crew, fighters, talk, leads, world, control
   return {
     st, AT, ORDER, saloon, clean, get boss() { return boss; },
     update(dt) {
-      if (dt <= 0 || story.inDubai() || missions.active) return; const T = story.st.t.s, next = ORDER.find((id) => !missions.isDone(id)); if (!next || F[next]) return;
-      if (next === 'crew1' && !missions.isDone('cleaner')) return; d.last ??= T; if (T - d.last < J.wait[next]) return; F[next] = 1; save.touch(); const [who, text] = TEXTS[next]; phone.text(who, { text });
+      if (dt <= 0) return; if (story.inDubai()) { missions.offer(null); return; } if (missions.active) { st.shown = null; st.left = false; return; } const T = story.st.t.s, next = ORDER.find((id) => !missions.isDone(id)); if (!next) { missions.offer(null); return; }
+      if (!F[next]) { d.last ??= T; if (T - d.last < J.wait[next]) return; F[next] = 1; save.touch(); const [who, text] = TEXTS[next]; phone.text(who, { text }); }
+      // Somebody is waiting: their name over the place, on the map and with a route to it; walk in and it starts.
+      const m = missions.defs.get(next), at = m.steps[0].at, p = typeof at === 'function' ? at({ d: {} }) : at, who = TEXTS[next][0], name = CREW[who].name; missions.offer({ x: p.x, z: p.z, r: 2.6, label: `${name}: ${m.name}`, who: name });
+      if (st.shown !== next && (st.wait = (st.wait ?? 0) + dt) > 3 && !stage.talking) { st.shown = next; st.wait = 0; story.objectives.st.hint = 120; stage.banner(`${name} is waiting`, `Follow the marker with ${name}'s name`, { sec: 4.5 }); if (!nav.waypoint) nav.set(p.x, p.z, `${name}: ${m.name}`, focus()); }
+      if (controls.mode === 'walk' && !wanted.stars && !combat.ko && !world.cutscene?.active && !phone.open) { const l = Math.hypot(me().x - p.x, me().z - p.z); if (l > 9) st.left = true; else if (l < 3.2 && st.left !== false) missions.start(next); } // given up on the spot: walk away first
     },
   };
 }
