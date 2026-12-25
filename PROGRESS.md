@@ -11,6 +11,12 @@ Timestamped log of the autonomous Phase 1 build.
 
 ## CODEX LOG
 
+### 25 Dec 2026 - Task 023.22 (Claude): the radio talks
+- **Surf FM** (audio/radioHost.js): in a car the host, adverts for the shops in town and the news come up every one to three minutes, the music steps
+  back meanwhile. The news knows about chases, the bank, pigeons, jets, races, explosions, the club, the cash van and Dubai; the host about the hour
+  and the weather. 27 lines in three new voices. `tools/voices/make.mjs --new` records only what is missing. Test: `crimetest radio`.
+- The guide to everything new is `docs/tasks/023.md`.
+
 ### 25 Dec 2026 - Task 023.21 (Claude): Club Saffron, and a bug the monkey found
 - **Club Saffron** on King Street (districts/nightclub.js, story/clubNight.js): neon front with a doorman and a queue at night; inside a dance floor of
   63 tiles that follow the beat, a light wall behind the DJ, mirror ball, moving beams, nine dancers, booths and a bar. The house beat is synthesised

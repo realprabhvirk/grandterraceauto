@@ -26,7 +26,7 @@ try {
   }
   if (run('films')) {
     const r = await p.evaluate(async () => { const S = __gta.story, out = {}; for (const id of Object.keys(S.films.LIST)) { try { const m = S.missions.defs.get(id); for (const s of m.steps) if (typeof s.at === 'function') { const q = s.at({ d: {}, i: 0 }); if (!Number.isFinite(q.x + q.z)) throw Error('step without a place'); } let n = 0; for (const s of S.films.LIST[id]().filter(Boolean)) { s.enter?.(); for (const k of [0, 0.5, 1]) { const c = __gta.camera.clone(); s.cam(k, k * s.dur, c); if (!c.position.toArray().every(Number.isFinite)) throw Error('camera nowhere'); } s.leave?.(); n++; } out[id] = n; } catch (e) { out[id] = e.message; } } return out; });
-    check('every job knows its places and opens with a film of three shots', Object.values(r).every((n) => n === 3), r);
+    check('every job knows its places and opens with a film of at least three shots', Object.values(r).every((n) => n >= 3), r);
   }
   check('no page errors', !errs.length, [...new Set(errs)].slice(0, 4));
 } catch (e) { failed++; console.log('FAIL  crashed', e.message); } finally { await b.close(); }

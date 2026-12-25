@@ -124,7 +124,8 @@ export function createMusicPlayer({ master, playlistUrl = '/music/playlist.json'
   audio.addEventListener('loadedmetadata', metadata);
   mix();
 
-  const setRoom = (g) => { roomGain += (g - roomGain) * 0.06; };
+  /** Something else wants to be heard (key: 'club', 'host'): the music goes down to g. The quietest wish counts. */
+  const rooms = {}, setRoom = (g, key = 'club') => { rooms[key] = g; };
   const api = {
     setRoom,
     get state() { return st; },
@@ -163,6 +164,7 @@ export function createMusicPlayer({ master, playlistUrl = '/music/playlist.json'
       driving = !!inCar;
       const elapsed = Number.isFinite(dt) ? Math.max(0, dt) : 0;
       carGain = approach(carGain, allowed() ? 1 : 0, elapsed / MUSIC.carFade);
+      roomGain += (Math.min(1, ...Object.values(rooms)) - roomGain) * Math.min(1, elapsed * 4);
       duckGain = approach(duckGain, cutscene ? MUSIC.duckGain : 1, elapsed / MUSIC.duckFade);
       mix();
       if (!allowed() && carGain === 0) { if (!audio.paused) audio.pause(); clearLoadTimer(); }

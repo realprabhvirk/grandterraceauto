@@ -68,6 +68,7 @@ inspired by Woodlands Estate, Waterford QLD, built around the hero house
   - **Weather**: seeded forecast with clouds, rain and thunderstorms; wet roads mirror the city and have less grip.
   - **Crime**: hold up shops (aim at the keeper), lose the police at **Spray N Pray**; from three stars a police helicopter hunts you.
   - **Taxis**: **B** whistles for one, set a waypoint on the map, **E** gets in and skips the ride, **F** gets out.
+  - **Surf FM**: drive for a minute and the radio starts talking, also about you.
   - **Club Saffron** on King Street: dance floor, DJ, a bar (E). Best after dark.
   - **Golden patkas**: ten are hidden around Terrace; listen for the hum.
   - **Side jobs**: press **E** at a standstill in a taxi, an ambulance or a patrol car.
