@@ -68,6 +68,7 @@ export function createHitscan({ physics, world, peds, police, vehicles, traffic,
     const out = [];
     for (const p of peds.peds) if (p.ch.root.visible && p.state !== 'dead' && p !== exclude) out.push({ kind: 'ped', ref: p, ch: p.ch, scale: p.scale || 1, pos: p.pos, down: p.state === 'down' });
     for (const o of police.foot.officers) if (o.state !== 'dead' && o !== exclude && !o.cutscene) out.push({ kind: 'officer', ref: o, ch: o.ch, scale: 1, pos: o.pos });
+    for (const f of world.fighters?.list || []) if (f.state === 'on' && !f.car && !f.away && f.ch.root.visible && f !== exclude) out.push({ kind: 'fighter', ref: f, ch: f.ch, scale: 1, pos: f.pos });
     for (const s of world.army?.troops.list || []) if (s.state !== 'dead' && s.ch.root.visible && s !== exclude) out.push({ kind: 'soldier', ref: s, ch: s.ch, scale: 1, pos: s.pos });
     return out;
   }

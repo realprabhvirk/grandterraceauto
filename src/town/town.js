@@ -22,6 +22,7 @@ import { buildBeach } from '../districts/beach.js';
 import { buildNorthgate } from '../districts/northgate.js';
 import { buildIndustrial } from '../districts/industrial.js';
 import { buildHoodlands } from '../districts/hoodlands.js';
+import { buildSouthside } from '../districts/southside.js';
 import { buildAirport } from '../airport/airport.js';
 
 import { VIEW } from '../render/viewRange.js';
@@ -165,6 +166,10 @@ export function buildTown(scene, { network, layout, plan, terrain, wattleSite })
   const hood = buildHoodlands({ parent: group, rng: rng.fork(62) });
   out.chunks.push(...hood.chunks); out.colliders.push(...hood.colliders); out.places.push(...hood.places); out.npcSpots.push(...hood.npcSpots); out.trunks.push(...hood.trunks);
   for (const ch of hood.propChunks) for (const p of ch.props) { out.propCars.push(p); out.toggles.push(p.toggle); }
+  // Bahrs Scrub and Windaroo, south of the valley road.
+  const south = buildSouthside({ parent: group, rng: rng.fork(4207) });
+  out.chunks.push(...south.chunks); out.colliders.push(...south.colliders); out.places.push(...south.places); out.npcSpots.push(...south.npcSpots); out.trunks.push(...south.trunks);
+  for (const ch of south.propChunks) for (const p of ch.props) { out.propCars.push(p); out.toggles.push(p.toggle); }
   // Terrace Airport (Phase 6.1) north of Northgate.
   const apt = buildAirport({ parent: group, rng: rng.fork(14) });
   out.airport = apt;

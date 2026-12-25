@@ -13,7 +13,7 @@ export function createStoryPeople({ scene, physics, controls, peds }) {
   return {
     list,
     add({ id, look, x, z, yaw = 0, action = null, label, onTalk, y = null, range = 2.6 }) {
-      const ch = createCharacter({ ...randomOutfit(rng.fork(list.length + 1)), ...(LOOKS[look] || {}) }, { name: `story-${id}` }), p = { id, ch, pos: new THREE.Vector3(x, y ?? physics.groundAt(x, z), z), yaw, action, on: true, speed: 0, path: null, i: 0, fixedY: y, label, onTalk, done: null }; ch.root.position.copy(p.pos); ch.root.rotation.y = yaw; scene.add(ch.root); list.push(p);
+      const ch = createCharacter({ ...randomOutfit(rng.fork(list.length + 1)), ...(typeof look === 'object' ? look : LOOKS[look] || {}) }, { name: `story-${id}` }), p = { look: typeof look === 'object' ? look : LOOKS[look], id, ch, pos: new THREE.Vector3(x, y ?? physics.groundAt(x, z), z), yaw, action, on: true, speed: 0, path: null, i: 0, fixedY: y, label, onTalk, done: null }; ch.root.position.copy(p.pos); ch.root.rotation.y = yaw; scene.add(ch.root); list.push(p);
       controls.interact.register({ id: `talk-${id}`, key: 'E', range, position: () => p.pos, enabled: () => p.on && !p.path && !!p.onTalk && ch.root.visible, label: () => `Press E to ${typeof p.label === 'function' ? p.label() : p.label}`, action: () => { p.yaw = Math.atan2(controls.player.position.x - p.pos.x, controls.player.position.z - p.pos.z); p.onTalk(p); } });
       p.run = (path, speed, done) => { p.path = path; p.i = 0; p.speed = speed; p.done = done; }; p.stop = () => { p.path = null; p.v = 0; }; p.show = (on) => { p.on = on; }; p.moveTo = (nx, nz, ny = null) => { p.fixedY = ny; p.pos.set(nx, ny ?? physics.groundAt(nx, nz), nz); }; return p;
     },

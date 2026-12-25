@@ -16,7 +16,7 @@ import { busShelter } from '../town/townProps.js';
 export const DOWNTOWN = { iFrom: 3, x0: 610, x1: 970, plaza: { i: 4, j: 1 }, carpark: { i: 6, j: 1 } };
 const WALLS = ['#b9c0c6', '#cfc6b6', '#9fa9b0', '#d8d2c6', '#a8a196', '#c4cbc4', '#8f979e'];
 const GLASS = ['#3f5a6e', '#4a6478', '#36505f', '#58707e'];
-const NEON = [['TERRACE COLA', '#1a1a1e', '#ff4f6a'], ['NOODLE BAR', '#1a1a1e', '#4fe0ff'], ['DINER 24H', '#1a1a1e', '#ffd84f'], ['COCKTAILS', '#1a1a1e', '#ff6ad8'], ['CINEMA', '#1a1a1e', '#8aff6a'], ['PIZZA', '#1a1a1e', '#ff8a3a']];
+const NEON = [['TERRACE COLA', '#1a1a1e', '#ff4f6a'], ['NOODLE BAR', '#1a1a1e', '#4fe0ff'], ['ANGRY JACK\'S', '#7d1c16', '#ffd84f'], ['COCKTAILS', '#1a1a1e', '#ff6ad8'], ['CINEMA', '#1a1a1e', '#8aff6a'], ['PIZZA', '#1a1a1e', '#ff8a3a']];
 const ADS = [['SURF FM 101.7', '#2f6fc0', '#ffffff'], ['BIG BANK - LOANS', '#1f6a4a', '#f4f1e8'], ['TERRACE COLA', '#c8322a', '#ffffff'], ['FLY QANTARA', '#e2c25a', '#1f1f22'], ['GRAND HOTEL', '#26282c', '#e2c25a']];
 
 /**

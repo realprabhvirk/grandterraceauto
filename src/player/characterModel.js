@@ -19,6 +19,7 @@ export function piecesOf(O) {
   if (O.hairStyle !== 'bald') list.push(`hair.${O.hairStyle || 'short'}.${sex}`);
   if (O.hairStyle === 'cap') list.push(`hat.${O.hat || 'cap'}.${sex}`);
   if (top === 'uniform' || top === 'shirt') list.push(`belt.${top === 'uniform' ? 'kit' : 'plain'}.${sex}`);
+  if (O.extras) list.push(...O.extras); // glasses, a beard, a watch: whatever the pack has by that name
   return list;
 }
 
@@ -28,6 +29,7 @@ function coloursOf(O) {
   return {
     skin: O.skin, legs: O.legs || O.skin, lip: mix(O.skin, '#a2483f', 0.38), lipline: mix(O.skin, '#3a1512', 0.6), brow: mix(O.hair, '#120c08', 0.35), hair: O.hair,
     iris: O.eyes === '#2b2420' ? '#4a3222' : O.eyes, eyewhite: '#e6e3dc', shirt: O.shirt, shirtTrim: O.shirtTrim, shorts: O.shorts, belt: O.belt, socks: O.socks, shoes: O.shoes, soles: O.soles,
+    fadeA: mix(O.skin, O.hair, 0.22), fadeM: mix(O.skin, O.hair, 0.52), fadeB: mix(O.skin, O.hair, 0.8), apron: O.apron || '#a8281f',
     patka: O.patka || O.shirt, patkaTie: O.patkaTie || mix(O.patka || O.shirt, '#101114', 0.3),
     laces: mix(O.shoes, '#f4f1e8', O.feet === 'boot' ? 0.1 : 0.6), cap: O.cap || O.shirt, capband: mix(O.cap || O.shirt, '#101114', 0.45), capunder: mix(O.cap || O.shirt, '#101114', 0.6),
   };

@@ -553,19 +553,20 @@ def pump(L):
     return P
 
 
-pk = Pack('build')
-AO = dict(ao=.85, ao_dist=1.1, rays=26, ground=0)
-def put(mid, fn, ao=AO, **meta):
-    lods = []
-    for L in (0, 1, 2): R.seed(sum(map(ord, mid))); room_seed(sum(map(ord, mid))); lods.append(bake(fn(L), 32, **(ao if L == 0 else {**ao, 'rays': 14} if L == 1 else {})))
-    if any(s.split('@')[0] in ('home', 'office', 'shop') for b in lods for s in b['slots']): meta['rooms'] = True
-    pk.add(mid, lods, meta)
+if __name__ == '__main__':
+    pk = Pack('build')
+    AO = dict(ao=.85, ao_dist=1.1, rays=26, ground=0)
+    def put(mid, fn, ao=AO, **meta):
+        lods = []
+        for L in (0, 1, 2): R.seed(sum(map(ord, mid))); room_seed(sum(map(ord, mid))); lods.append(bake(fn(L), 32, **(ao if L == 0 else {**ao, 'rays': 14} if L == 1 else {})))
+        if any(s.split('@')[0] in ('home', 'office', 'shop') for b in lods for s in b['slots']): meta['rooms'] = True
+        pk.add(mid, lods, meta)
 
-F = dict(ao=.8, ao_dist=.35, rays=20)
-put('house.0', house0); put('house.1', house1); put('house.2', house2); put('house.3', house3)
-put('win.office', officewin, F); put('win.heritage', lambda L: heritage(1.35, 1.6, L), F)
-put('shop.front.wide', lambda L: shopfront(16.6, L), AO); put('shop.front.slim', lambda L: shopfront(13, L), AO)
-put('shop.top.a', lambda L: topA(16.6, L), F); put('shop.top.b', lambda L: topB(16.6, L), F); put('shop.top.c', lambda L: topC(16.6, L), F); put('shop.top.d', lambda L: topD(13, L), F)
-put('lobby', lobby); put('roof.plant', plantroom); put('roof.hut', stairhut); put('roof.tank', tank)
-put('dock', dock, F); put('container', container, dict(ao=.6, ao_dist=.3, rays=16)); put('fence.palisade', palisade, {}); put('pallets', pallets, dict(ao=.8, ao_dist=.3, rays=16, ground=0)); put('pump', pump, F)
-pk.save()
+    F = dict(ao=.8, ao_dist=.35, rays=20)
+    put('house.0', house0); put('house.1', house1); put('house.2', house2); put('house.3', house3)
+    put('win.office', officewin, F); put('win.heritage', lambda L: heritage(1.35, 1.6, L), F)
+    put('shop.front.wide', lambda L: shopfront(16.6, L), AO); put('shop.front.slim', lambda L: shopfront(13, L), AO)
+    put('shop.top.a', lambda L: topA(16.6, L), F); put('shop.top.b', lambda L: topB(16.6, L), F); put('shop.top.c', lambda L: topC(16.6, L), F); put('shop.top.d', lambda L: topD(13, L), F)
+    put('lobby', lobby); put('roof.plant', plantroom); put('roof.hut', stairhut); put('roof.tank', tank)
+    put('dock', dock, F); put('container', container, dict(ao=.6, ao_dist=.3, rays=16)); put('fence.palisade', palisade, {}); put('pallets', pallets, dict(ao=.8, ao_dist=.3, rays=16, ground=0)); put('pump', pump, F)
+    pk.save()

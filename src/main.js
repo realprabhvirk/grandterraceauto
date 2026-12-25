@@ -87,6 +87,7 @@ import { createGunShopMenu } from './ui/gunShopMenu.js';
 import { createShopMenu } from './ui/shopMenu.js';
 import { makeGunIcons } from './ui/gunIcons.js';
 import { setDishRenderer } from './ui/dishIcons.js';
+import { setPortraitRenderer } from './ui/portraits.js';
 import { createAmbience } from './audio/ambience.js';
 import { createFarmAudio } from './audio/farmAudio.js';
 import { POWER_AUDIO } from './audio/powerAudioConfig.js';
@@ -131,9 +132,9 @@ document.getElementById('app').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.25, 2000);
 
-{ const jobs = [loadSurfaces(renderer), ...['cars', 'people', 'plants', 'guns', 'build', 'props', 'movers', 'army', 'works', 'boats', 'food', 'story', 'shops', 'dubai', 'dubai2', 'home', 'rides', 'extras'].map((n) => loadPack(n))]; let n = 0; await Promise.all(jobs.map((j) => j.then(() => boot.progress(0.05 + 0.55 * ++n / jobs.length)))); }
+{ const jobs = [loadSurfaces(renderer), ...['cars', 'people', 'plants', 'guns', 'build', 'props', 'movers', 'army', 'works', 'boats', 'food', 'story', 'shops', 'dubai', 'dubai2', 'home', 'rides', 'extras', 'suburbs'].map((n) => loadPack(n))]; let n = 0; await Promise.all(jobs.map((j) => j.then(() => boot.progress(0.05 + 0.55 * ++n / jobs.length)))); }
 const breathe = () => (boot.skip ? null : new Promise((r) => setTimeout(r, 30))); await breathe(); // let the loading screen draw between the heavy steps
-makeGunIcons(renderer); setDishRenderer(renderer);
+makeGunIcons(renderer); setDishRenderer(renderer); setPortraitRenderer(renderer);
 const lighting = createLighting(scene, renderer);
 const pipeline = createPipeline(renderer, { sun: lighting.sun, lighting });
 boot.progress(0.64); await breathe(); const world = buildWorld(scene);
@@ -304,7 +305,7 @@ window.addEventListener('resize', () => {
 world.traffic = traffic; world.puffs = puffs; world.blast = (p, r, power, by = 'car') => flight.booms.blast(p, r, power, by);
 const weather = createWeather({ scene, lighting, physics, camera, audio, vehicles }); const tuning = createTuning({ lampLight, controls, wallet, combat, audio, hud: statusHud, vehicles }); tuning.restore(); const respray = createRespray({ tuning, scene, physics, world, controls, wanted, police, wallet, hud: statusHud, audio, combat }), robbery = createRobbery({ world, controls, weapons, wanted, wallet, hud: statusHud, audio, clock: story.clock, subtitles: (who, text) => story.stage.say(who, text) });
 const taxi = createTaxiRide({ world, controls, traffic, police, nav, wallet, hud: statusHud, wanted, clock: story.clock, audio, combat });
-const calls = addContacts({ phone: story.phone, controls, vehicles, traffic, world, wallet, wanted, police, combat, arsenal: weapons.arsenal, taxi, hud: statusHud, dubai: story.inDubai });
+const calls = addContacts({ phone: story.phone, controls, vehicles, traffic, world, wallet, wanted, police, combat, arsenal: weapons.arsenal, taxi, hud: statusHud, dubai: story.inDubai }); story.addErrands(calls);
 const polair = world.policeHeli = createPoliceHeli({ scene, physics, world, controls, wanted, copGuns, puffs, audio, lampLight, lighting, combat });
 const life = createPopulation({ peds, traffic, camera, world, weather, physics }); const property = world.property = createProperty({ world, controls, wallet, hud: statusHud, save: story.save, clock: story.clock, stage: story.stage });
 const chatter = createChatter({ peds, controls, weapons, voice: story.voice, world, audio, camera });
@@ -392,7 +393,7 @@ renderer.setAnimationLoop(() => {
   puffs.update(dt, camera, scene.fog, lighting.hemi);
   world.farLand.update(camera.position); world.water.update(camera.position, scene.fog.far); world.meadow.update(camera);
   statusHud.update(dt, { health: combat.hp, carHealth: controls.mode === 'drive' && controls.car ? controls.car.health : null, cash: wallet.cash, stars: world.wanted?.stars || 0, searching: world.wanted?.searching || false, armour: combat.armour, clock: story.st.on ? story.clock.text() : '' });
-  { const mc = movingCars(), ctx = { focus: controls.focus(), player: controls.mode === 'walk' ? controls.player.position : null, cars: mc, drama: wanted.stars > 0 && wanted.stars < 4, rain: weather.st.rain }; peds.update(dt, ctx); farmAnimals.update(dt, ctx); cyclists.update(dt, { focus: ctx.focus, cars: mc }); }
+  { const mc = (world.movers = movingCars()), ctx = { focus: controls.focus(), player: controls.mode === 'walk' ? controls.player.position : null, cars: mc, drama: wanted.stars > 0 && wanted.stars < 4, rain: weather.st.rain }; peds.update(dt, ctx); farmAnimals.update(dt, ctx); cyclists.update(dt, { focus: ctx.focus, cars: mc }); }
   const lit = controls.car && controls.car.lights ? controls.car : vehicles.cars.find((c) => c.lights) || null;
   headlights.update(dt, lit, lighting.dusk);
   const film = story.trip.cinema.active && filmEye.y > -1e8; // sky and shadows go where the film camera was a frame ago

@@ -81,6 +81,7 @@ export function createPlayerWeapons({ scene, camera, controls, physics, world, p
     if (h.kind === 'animal') { world.rural?.animals?.hit(h.ref); return false; } // scatter only: no injury, impact/decal or hit score
     if (h.kind === 'army') { h.ref.target.hit(W.dmg * CAR_DMG, player.position, 'player'); fx.impact(h.point, h.normal, 'car'); return false; } // armour: a rifle only scratches it
     if (h.kind === 'robot') { fx.impact(h.point, h.normal, 'metal'); hud.hit(world.spyBirds.hit(h.ref, hitDamage(W, 'body', h.dist), player.position)); st.hits++; return true; } // Big Yahu's pigeons
+    if (h.kind === 'fighter') { if (h.ref.team === 'crew') return false; const down = world.fighters.damage(h.ref, hitDamage(W, h.zone, h.dist), player.position, 2.6); fx.impact(h.point, h.normal, 'body'); st.hits++; hud.hit(down); return true; } // the story's own people
     if (h.kind === 'soldier') {
       const killed = world.army.troops.hurt(h.ref, hitDamage(W, h.zone, h.dist)); fx.impact(h.point, h.normal, 'body');
       world.crimes?.report(killed ? 'killCop' : 'shootCop', player.position, { alwaysKnown: true, minStars: 5 }); st.hits++; hud.hit(killed); return true;
@@ -250,7 +251,7 @@ export function createPlayerWeapons({ scene, camera, controls, physics, world, p
         trig = !wheel.st.open && input.down('Mouse0'); trigP = !wheel.st.open && input.pressed('Mouse0'); rel = input.pressed('KeyR');
       }
       const W = arsenal.weapon, armed = walk && arsenal.armed;
-      const aimHeld = armed && input.down('Mouse2');
+      const aimHeld = armed && (input.down('Mouse2') || !!st.force); // force: a point he aims at in a film (story/crewJobs.js)
       st.aimBlend += ((aimHeld ? 1 : 0) - st.aimBlend) * Math.min(1, dt * 10);
       st.armedBlend += ((armed ? 1 : 0) - st.armedBlend) * Math.min(1, dt * 8);
       // Through the scope: the view, the sway and the dark tube round it.
@@ -264,7 +265,7 @@ export function createPlayerWeapons({ scene, camera, controls, physics, world, p
         const skip = Math.max(0, playerChest().sub(camera.position).dot(camFwd));
         origin.copy(camera.position).addScaledVector(camFwd, skip);
         const h = hitscan.cast(origin, camFwd, Math.max(150, W.range));
-        aimPoint.copy(h.point);
+        aimPoint.copy(st.force || h.point);
       }
       // ---- weapon logic -------------------------------------------------------------------
       const before = arsenal.ammo.mag;

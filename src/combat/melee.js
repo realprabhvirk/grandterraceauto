@@ -15,6 +15,7 @@ export function createMelee({ controls, combat, peds, police, army, vehicles, tr
   function* people() {
     for (const o of peds.peds) if (seen(o)) yield { ref: o, pos: o.pos, kind: o.role === 'cop' ? 'cop' : 'ped' };
     for (const o of police.foot.officers) if (o.state !== 'dead') yield { ref: o, pos: o.pos, kind: 'officer' };
+    for (const o of world.fighters?.list || []) if (o.team === 'foe' && o.state === 'on' && o.ch.root.visible) yield { ref: o, pos: o.pos, kind: 'fighter' };
     for (const o of army.troops.list) if (!o.dead && o.pos) yield { ref: o, pos: o.pos, kind: 'soldier' };
   }
   function nearest(range, arc, yaw) {
@@ -32,6 +33,7 @@ export function createMelee({ controls, combat, peds, police, army, vehicles, tr
     const m = st.move, p = player.position, v = nearest(m.reach, C.arc, ps.facing);
     if (v) {
       st.landed++; const fx = Math.sin(ps.facing), fz = Math.cos(ps.facing); audio.thud(0.35 + m.dmg / 60); controls.shake(0.12 + m.push * 0.05); puffs.dust(_p.set(v.pos.x - fx * 0.2, v.pos.y + 1.45, v.pos.z - fz * 0.2), 0.35);
+      if (v.kind === 'fighter') { if (world.fighters.damage(v.ref, m.dmg * 1.5, p, 1.4 + m.push * 0.35)) { st.knocked++; hud.message('Knocked out', 1.2, '#f3d27a'); } return; }
       if (v.kind === 'officer') { const down = police.foot.damage(v.ref, m.dmg); world.crimes?.report('policeDamage', p, { alwaysKnown: true, minStars: 2 }); if (down) st.knocked++; return; }
       if (v.kind === 'soldier') { army.troops.hurt(v.ref, m.dmg); world.crimes?.report('policeDamage', p, { alwaysKnown: true, minStars: 3 }); return; }
       const out = peds.punch(v.ref, m.dmg, { x: p.x, y: p.y, z: p.z, fx, fz, push: m.push }, { down: C.down, stagger: C.stagger, fights: v.kind === 'cop' || v.ref.rng.next() < C.brawler, giveUp: C.npc.giveUp, tough: C.npc.tough });

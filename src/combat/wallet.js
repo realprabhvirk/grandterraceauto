@@ -1,10 +1,10 @@
-// Cash: starts at $10,000, persisted in localStorage ('gta-save'). Never below 0.
+// Cash: Harmz starts with $678 in the bank (tests and photographs, ?cam=..., with $10,000), persisted in localStorage ('gta-save'). Never below 0.
 const KEY = 'gta-save';
 
 export function createWallet() {
-  let cash = 10000;
-  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && Number.isFinite(s.cash)) cash = s.cash; } catch { /* defaults */ }
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ cash })); } catch { /* ignore */ } };
+  const start = new URLSearchParams(location.search).has('cam') ? 10000 : 678; let cash = start;
+  try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s && Number.isFinite(s.cash)) cash = s.cash === 10000 && !s.v ? start : s.cash; /* never spent any of the old $10,000 */ } catch { /* defaults */ }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ cash, v: 2 })); } catch { /* ignore */ } };
   const listeners = [];
   return {
     get cash() { return cash; },

@@ -76,6 +76,7 @@ export function createCrimeWitness({ physics, world, peds, police, traffic, want
    * Returns the number of witnesses (0 = nobody saw it: no heat, no report).
    */
   function report(kind, pos, opts = {}) {
+    if (world.muted) return null; // a job of the crew in a place where nobody calls the police (story/crewJobs.js)
     // Flagged exceptions (shooting a police officer): known at once - no witness, no delay.
     if (opts.alwaysKnown) {
       st.last = { kind, witnesses: 'always' }; st.reported++;

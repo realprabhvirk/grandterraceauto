@@ -24,7 +24,7 @@ export const MENUS = {
   takeaway: food(['Spring rolls', 8, 10], ['Fried rice', 14, 20], ['Family box', 20, 25]),
   bottle: food(['Bottled water', 8, 10], ['Sports drink', 10, 14], ['Iced coffee', 12, 16]),
   noodle: food(['Miso soup', 8, 10], ['Ramen', 16, 22], ['Laksa', 18, 25]),
-  diner: food(['Milkshake', 9, 12], ['Burger', 15, 20], ['Diner platter', 20, 25]),
+  diner: food(['Milkshake', 9, 12], ['Burger', 15, 20], ['Family box', 20, 25]),
   pizza: food(['Garlic bread', 8, 10], ['Slice', 10, 14], ['Whole pizza', 20, 25]),
   juice: food(['Orange juice', 8, 10], ['Green smoothie', 12, 16], ['Acai bowl', 16, 20]),
   mart: food(['Chips', 8, 10], ['Chocolate bar', 9, 12], ['Sandwich', 14, 18]),
@@ -40,7 +40,7 @@ export const MAP_KIND = (kind) => (kind === 'bank' ? 'bank' : kind === 'chemist'
 export const PDE_KIT = { 0: 'cafe', 1: 'bakery', 2: 'chemist', 3: 'barber', 6: 'fashion', 7: 'bank', 8: 'takeaway', 9: 'bottle' };
 const DOWNTOWN_KIT = [
   { i: 3, j: 0, kind: 'noodle', name: 'NOODLE BAR', bg: '#1a1a1e', fg: '#4fe0ff' },
-  { i: 3, j: 1, kind: 'diner', name: 'DINER 24H', bg: '#1a1a1e', fg: '#ffd84f' },
+  { i: 3, j: 1, kind: 'diner', name: 'ANGRY JACK\'S', label: 'Angry Jack\'s', bg: '#a8281f', fg: '#ffd84f' },
   { i: 4, j: 0, kind: 'mart', name: 'CITY MART', bg: '#2f6fc0', fg: '#ffffff' },
   { i: 5, j: 0, kind: 'boutique', name: 'MODA BOUTIQUE', bg: '#26262a', fg: '#f0c8e0' },
   { i: 5, j: 1, kind: 'pizza', name: 'PIZZA NAPOLI', bg: '#c8322a', fg: '#ffffff' },
@@ -59,7 +59,7 @@ export function kitShopSpots(SHOPS, walls, awnings) {
     // Pde tower and the outer tower (a ~37 m gap).
     const bx0 = T.X[s.i] + T.front, z0 = T.Z[s.j] + T.front, z1 = T.Z[s.j + 1] - T.front;
     const zMid = s.j === 0 ? (z0 + 34 + (z1 - 40)) / 2 : (z0 + 40 + (z1 - 34)) / 2;
-    out.push({ id: `shop-${s.kind}`, name: s.name, kind: s.kind, F: frame(bx0, zMid, -1, 0, T.h + 0.06), w: 13, d: 12, storeys: 1, wall: '#cfc6b6', awning: s.bg, bg: s.bg, fg: s.fg });
+    out.push({ id: `shop-${s.kind}`, name: s.name, label: s.label, kind: s.kind, F: frame(bx0, zMid, -1, 0, T.h + 0.06), w: 13, d: 12, storeys: 1, wall: '#cfc6b6', awning: s.bg, bg: s.bg, fg: s.fg });
   }
   return out;
 }
@@ -111,7 +111,7 @@ export function buildKitShops({ parent, rng, spots }) {
     out.toggles.push(...door.toggles);
     out.targets.push(door.target);
     const c = F.toW(1.2, cz + 0.75), dp = F.toW(0, 1.5), centre = F.toW(0, -d / 2);
-    const label = s.name.replace(/\b\w+/g, (t) => t[0] + t.slice(1).toLowerCase());
+    const label = s.label || s.name.replace(/\b\w+/g, (t) => t[0] + t.slice(1).toLowerCase());
     const shop = { id: s.id, name: s.name, label, kind: s.kind, menu: MENUS[s.kind], counter: { x: c.x, y: F.y, z: c.z }, door: dp, centre, inside: insideChunk.group, keeper, F };
     out.shops.push(shop);
     out.places.push({ kind: MAP_KIND(s.kind), x: dp.x, z: dp.z, label });
