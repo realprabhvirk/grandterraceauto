@@ -327,6 +327,7 @@ export function createPedestrians({ scene, physics, world, count = COUNT, townCo
       if (ped.home) {
         const h = ped.home;
         let speed = 0, action = null;
+        if (ped.flee > 0 && h.shopId) { finishPed(ped, dt, dist, 0, 'cower'); continue; } // behind a counter there is nowhere to run (they used to go through the back wall)
         if (ped.flee > 0 && ped.fleeFrom) {
           const ax = ped.pos.x - ped.fleeFrom.x, az = ped.pos.z - ped.fleeFrom.z, al = Math.hypot(ax, az) || 1;
           const tx = ped.pos.x + (ax / al) * 3, tz = ped.pos.z + (az / al) * 3;
