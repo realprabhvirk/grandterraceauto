@@ -165,6 +165,7 @@ export function createCombat({ dolls = null, controls, vehicles, traffic, peds, 
             k.last = dmg;
             damageCar(c, dmg); { const N = k.contact.normal, hard = Math.min(1, Math.max(0, (speed - 4) / 20)); dentCar(c, { x: -N[0], y: 0, z: -N[2] }, k.contact.at, hard, !carHit); if (carHit) dentCar(k.other, { x: N[0], y: 0, z: N[2] }, k.contact.at, hard); }
             ring(damageLog, { t: +st.t.toFixed(2), car: c.type, player: c === active, dmg: +dmg.toFixed(2), speed: +speed.toFixed(1), dv: +k.peak.toFixed(2), kmh: +(Math.abs(c.body.state.speed) * 3.6).toFixed(0), normal: k.contact.normal, tag: k.contact.tag, pos: [c.position.x, c.position.y, c.position.z].map((q) => +q.toFixed(1)) });
+            if (carHit && c === active) emit('carHit', { car: k.other, speed });
             if (carHit && !k.other.body?.body) { damageCar(k.other, dmg); if (k.other.isPolice && c === active) emit('policeDamaged', { car: k.other }); }
             if (c === active && c.cfg.pose === 'moto' && speed > THROW.from && dolls && controls.mode === 'drive') throwRider(c, k.v0, speed);
             if (c === active) { audio.crash(Math.min(1, (speed - 3) / 18)); c.crashShake = Math.min(1, 0.25 + dmg / 8); controls.chase.shake?.(Math.min(0.8, dmg / 10)); }

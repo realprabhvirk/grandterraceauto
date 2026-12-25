@@ -11,6 +11,11 @@ Timestamped log of the autonomous Phase 1 build.
 
 ## CODEX LOG
 
+### 25 Dec 2026 - Task 023.23 (Claude): road rage, Sunny texts about the bank
+- **Road rage** (traffic/roadRage.js): hit somebody's car at 10 to 50 km/h and now and then the driver stops, gets out, shouts and comes for you, at
+  your car door or on foot. Drive off and they get back in; knock them out and the car stays, empty. Test: `crimetest rage`.
+- The bank job is offered by a message from Sunny once SL Cleaner has paid.
+
 ### 25 Dec 2026 - Task 023.22 (Claude): the radio talks
 - **Surf FM** (audio/radioHost.js): in a car the host, adverts for the shops in town and the news come up every one to three minutes, the music steps
   back meanwhile. The news knows about chases, the bank, pigeons, jets, races, explosions, the club, the cash van and Dubai; the host about the hour

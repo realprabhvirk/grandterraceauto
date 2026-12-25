@@ -51,12 +51,13 @@ export function createMelee({ controls, combat, peds, police, army, vehicles, tr
   }
   /** One frame of a person who hits back (pedestrians.js calls this while ped.state is 'fight'). Returns { speed, action, k }. */
   function brawl(o, dt, step) {
-    const N = C.npc, f = o.fight, p = player.position, dx = p.x - o.pos.x, dz = p.z - o.pos.z, d = Math.hypot(dx, dz) || 1; f.t += dt; f.cd -= dt;
-    if (f.t > N.giveUp || d > 16 || combat.ko || controls.mode !== 'walk') { f.over = true; return { speed: 0, action: null }; }
+    const N = C.npc, f = o.fight; if (f.goal) { const gx = f.goal.x - o.pos.x, gz = f.goal.z - o.pos.z; f.t += dt; if (Math.hypot(gx, gz) < 0.95 || f.t > 18) { f.arrived = true; return { speed: 0, action: null }; } step(o, f.goal.x, f.goal.z, 3.6, dt); return { speed: o.cur, action: null }; } // an angry driver on the way back to his car (traffic/roadRage.js)
+    const car = f.rage && controls.mode === 'drive' ? controls.car : null, reach = N.reach + (car ? car.cfg.W / 2 + 0.25 : 0), p = car ? car.position : player.position, dx = p.x - o.pos.x, dz = p.z - o.pos.z, d = Math.hypot(dx, dz) || 1; f.t += dt; f.cd -= dt;
+    if (f.t > N.giveUp || d > (f.rage ? 26 : 16) || combat.ko || controls.mode !== 'walk' && !car) { f.over = true; return { speed: 0, action: null }; }
     let dy = Math.atan2(dx, dz) - o.yaw; o.yaw += wrap(dy) * Math.min(1, dt * 9);
-    if (f.swing != null) { f.swing += dt; const k = f.swing / (N.windup / 0.45); if (!f.hit && k >= 0.45) { f.hit = true; if (d < N.reach + 0.35) takeHit(o.pos, N.dmg * (0.8 + o.rng.next() * 0.5)); } if (k >= 1) { f.swing = null; f.cd = N.gap[0] + o.rng.next() * (N.gap[1] - N.gap[0]); } return { speed: 0, action: f.pose, k: Math.min(1, k) }; }
-    if (d > N.reach) { step(o, p.x, p.z, N.speed, dt); return { speed: o.cur, action: null }; }
-    o.cur = 0; if (d < 0.85) { o.pos.x -= dx / d * dt * 1.5; o.pos.z -= dz / d * dt * 1.5; } if (f.cd <= 0) { f.swing = 0; f.hit = false; f.pose = o.rng.pick(['jab', 'cross', 'hook']); } return { speed: 0, action: 'guard' };
+    if (f.swing != null) { f.swing += dt; const k = f.swing / (N.windup / 0.45); if (!f.hit && k >= 0.45) { f.hit = true; if (d < reach + 0.35) { if (car) { damageCar(car, 1.2); audio.thud(0.45); controls.shake(0.12); } else takeHit(o.pos, N.dmg * (0.8 + o.rng.next() * 0.5)); } } if (k >= 1) { f.swing = null; f.cd = N.gap[0] + o.rng.next() * (N.gap[1] - N.gap[0]); } return { speed: 0, action: f.pose, k: Math.min(1, k) }; }
+    if (d > reach) { step(o, p.x, p.z, N.speed, dt); return { speed: o.cur, action: null }; }
+    o.cur = 0; if (d < 0.85 && !car) { o.pos.x -= dx / d * dt * 1.5; o.pos.z -= dz / d * dt * 1.5; } if (f.cd <= 0) { f.swing = 0; f.hit = false; f.pose = o.rng.pick(['jab', 'cross', 'hook']); } return { speed: 0, action: 'guard' };
   }
   peds.brawl = brawl;
   return {

@@ -56,7 +56,7 @@ export function updateDrivers(scene, eye, zoom) {
   if (!sets) sets = build(scene); if (!riders && list.some(({ t }) => t.cfg.pose === 'moto')) riders = build(scene, 'moto');
   for (const s of [...sets, ...(riders || [])]) for (const m of s) m.count = 0;
   for (const { t, model, k } of list) {
-    if (t.dead || !model.parent?.visible || !model.parent.parent) continue;
+    if (t.dead || t.noDriver || !model.parent?.visible || !model.parent.parent) continue;
     const d = Math.hypot(t.pos.x - eye.x, t.pos.z - eye.z) * zoom; if (d > DRIVERS.far) continue;
     const m = (t.cfg.pose === 'moto' ? riders : sets)[k][d < DRIVERS.near ? 0 : 1]; if (m.count >= DRIVERS.cap) continue;
     const [x, y, z] = t.cfg.seat; model.updateWorldMatrix(true, false);
