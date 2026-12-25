@@ -21,6 +21,7 @@ export function injectStyles() {
     .gta-out { text-shadow: -1px -1px 0 #0b0c0e, 1px -1px 0 #0b0c0e, -1px 1px 0 #0b0c0e, 1px 1px 0 #0b0c0e, 0 2px 5px rgba(0,0,0,.55); }
     .gta-key { display: inline-block; min-width: 1.45em; padding: 0 .4em; margin-right: .35em; text-align: center; background: ${UI.paper}; color: ${UI.solid}; font: 700 11px/1.65 ${UI.body}; box-shadow: 0 2px 0 rgba(0,0,0,.55); }
     .gta-fade { transition: opacity .22s ease, transform .22s ease; }
+    .gta-out .gta-key { text-shadow: none; -webkit-text-stroke: 0; paint-order: normal; }
     .gta-hud { transition: opacity .18s ease; }
     body.gta-menu .gta-hud, body.gta-photo .gta-hud, body.gta-quiet .gta-hud, body.gta-photo .gta-hud-keep, body.gta-photo .gta-msg { opacity: 0 !important; }
 
