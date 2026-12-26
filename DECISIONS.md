@@ -215,3 +215,4 @@ One line per judgment call made during the autonomous build.
 - Claude 025 (2026-12-25): Prabh speaks with an official Fish Audio voice, not with the "Prabh" voice in the owner's account: that may be a real person, and the recordings are public.
 - Claude 025 (2026-12-25): fines instead of arrests at one and two stars, no stars for small things (asked for by the owner); a stolen police car or ambulance still counts, and so does punching somebody.
 - Claude 025 (2026-12-25): the owner asked for the "Prabh" voice of the owner's own Fish Audio account for Prabh; replaces the earlier decision not to use it.
+- Claude 025 (2026-12-26): Haider's photos stay out of the public repo and his jacket has no brand on it; he is an adult like everybody in the game.

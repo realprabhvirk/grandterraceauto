@@ -21,7 +21,8 @@ export const CREW = {
   },
   haider: {
     id: 'haider', name: 'Haider', job: 'Engines', weapon: 'smg', hp: 260, aim: 1.8, fist: 24,
-    look: { skin: '#c08d63', skinShade: '#c08d63', hair: '#17120f', hairStyle: 'swept', eyes: '#3a2a1c', top: 'jacket', shirt: '#4a5138', shirtTrim: '#1f2124', shorts: '#2b3444', legs: '#2b3444', belt: '#2a1d14', socks: '#1a1b1d', shoes: '#3d2a1c', soles: '#17130f', feet: 'boot', extras: ['face.beard.m'] },
+    // Thick dark hair falling into the forehead, strong brows, clean-shaven; a black down jacket over a cream cable knit, dark jeans.
+    look: { build: 'm', head: 'q', skin: '#cf9d76', skinShade: '#cf9d76', hair: '#15110f', hairStyle: 'fringe', eyes: '#3a2517', top: 'puffer', shirt: '#26282e', shirtTrim: '#e9e1d0', shorts: '#191c25', legs: '#191c25', belt: '#111113', socks: '#1a1b1d', shoes: '#17181b', soles: '#d9d5cb' },
   },
   /** The Esplanade Boys: hoodies, tracksuits, no plan. */
   gang: ['#2a2f3d', '#3a2228', '#24352e', '#31313a'].map((c, i) => ({ skin: ['#d9a27c', '#8a5a3c', '#c48f68', '#e2b08c'][i], skinShade: ['#d9a27c', '#8a5a3c', '#c48f68', '#e2b08c'][i], hair: ['#2a1d14', '#120e0c', '#1c1613', '#5a3a22'][i], hairStyle: ['cap', 'short', 'bald', 'cap'][i], cap: ['#15171b', '#15171b', '#15171b', '#e8e4da'][i], eyes: '#2b2420', top: ['hoodie', 'jacket', 'hoodie', 'jacket'][i], shirt: c, shirtTrim: '#d8d4ca', shorts: '#1f2126', legs: '#1f2126', belt: '#111113', socks: '#efe9de', shoes: '#e9e6df', soles: '#c9c5bb', build: 'm' })),

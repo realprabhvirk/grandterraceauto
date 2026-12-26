@@ -19,6 +19,7 @@ Timestamped log of the autonomous Phase 1 build.
 - **Homes**: Bahrs Scrub and Windaroo south of Grand Terrace, Haider and his aunty in the Hoodlands flats. Angry Jack's on Bridge St (used to be the diner).
 - **Errands** both ways, from the Crew app on the phone and from texts. Sometimes one goes wrong and has to be sorted out.
 - Harmz starts with $678. Profile pictures on the phone are photos taken in the game. He says "jeez" a lot.
+- Haider has a new look after two photos from the owner: his own head (`head.q`), thick hair with an uneven fringe (`hair.fringe.m`), an open down jacket over a cable knit (`top.puffer.m`). An outfit can name its own `head`.
 - Rain is off (`weatherConfig.wet`), it cost frames. Police: one star is a $100 fine on the spot, two stars $300, an arrest only from three (`wantedConfig.fines`). No stars for running somebody over, for an empty parked car or for the footpath; taking a car from its driver is one star, however often (`ignored`, `most`). `phase5test fine`.
 - Prabh's first mission and everyday lines are spoken by the owner's own "Prabh" voice (asked for by the owner); the other 21 lines still have the old voice until there are Fish Audio credits again (72 left).
 - The crew was too hard to find (only a text, and only after SL Cleaner's job). Now Prabh writes after six seconds, and whoever waits with a crew job has a marker with their name and the metres, a place on the map and a route; walking in starts the job. Shorter waits between jobs. `crewtest find`.
